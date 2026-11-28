@@ -3,6 +3,9 @@ package com.example.f1app;
 import android.app.Application;
 import android.content.Context;
 
+import com.google.firebase.FirebaseApp;
+import com.google.firebase.auth.FirebaseAuth;
+
 /** Only keeps the application context for the on-disk API cache (see cachedJsonRequest). */
 public class ApexApp extends Application {
 
@@ -13,14 +16,19 @@ public class ApexApp extends Application {
         super.onCreate();
         appContext = getApplicationContext();
         themeStore.apply(this);
-        com.google.firebase.auth.FirebaseAuth.getInstance()
-                .addAuthStateListener(auth -> {
-                    widgetFavoriteDriver.updateAll(getApplicationContext());
 
-                    if (widgetFavoriteDriver.exists(getApplicationContext())) {
-                        widgetRefreshWorker.runNow(getApplicationContext());
-                    }
-                });
+        // The ":remote" process (NotifyReceiver) has no default FirebaseApp.
+        if (FirebaseApp.getApps(this).isEmpty()) {
+            return;
+        }
+
+        FirebaseAuth.getInstance().addAuthStateListener(auth -> {
+            widgetFavoriteDriver.updateAll(getApplicationContext());
+
+            if (widgetFavoriteDriver.exists(getApplicationContext())) {
+                widgetRefreshWorker.runNow(getApplicationContext());
+            }
+        });
     }
 
     static Context context() {
