@@ -340,13 +340,13 @@ public class teamPageActivity extends AppCompatActivity {
     }
 
     private static void notifyWidgets(Context context, String field) {
-        if (!"choiceDriver".equals(field)) {
+        if (!"choiceDriver".equals(field) && !"choiceTeam".equals(field)) {
             return;
         }
 
         Context app = context.getApplicationContext();
 
-        if (widgetFavoriteDriver.exists(app)) {
+        if (widgetRegistry.hasFavorite(app)) {
             widgetRefreshWorker.runFresh(app);
         }
     }

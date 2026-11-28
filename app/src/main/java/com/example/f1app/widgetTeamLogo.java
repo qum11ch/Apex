@@ -71,7 +71,6 @@ final class widgetTeamLogo {
 
             try {
                 File target = file(app, teamId);
-                removeOthers(app, target);
 
                 boolean fresh = target.exists()
                         && System.currentTimeMillis() - target.lastModified() < KEEP_MS;
@@ -114,7 +113,7 @@ final class widgetTeamLogo {
         });
     }
 
-    private static void removeOthers(Context context, File keep) {
+    static void clearAll(Context context) {
         File[] files = context.getFilesDir().listFiles();
 
         if (files == null) {
@@ -122,7 +121,7 @@ final class widgetTeamLogo {
         }
 
         for (File file : files) {
-            if (file.getName().startsWith(PREFIX) && !file.equals(keep)) {
+            if (file.getName().startsWith(PREFIX)) {
                 //noinspection ResultOfMethodCallIgnored
                 file.delete();
             }

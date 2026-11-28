@@ -50,9 +50,6 @@ public class nextRaceWidgetProvider extends AppWidgetProvider {
     @Override
     public void onDisabled(Context context) {
         widgetNextRace.cancelTick(context);
-
-        if (!widgetRegistry.hasAny(context)) {
-            widgetRefreshWorker.cancel(context);
-        }
+        widgetRegistry.onProviderDisabled(context);
     }
 }

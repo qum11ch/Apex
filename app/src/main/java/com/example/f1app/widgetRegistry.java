@@ -34,4 +34,18 @@ final class widgetRegistry {
         widgetSnapshotBuilder.refresh(app, season, false, () ->
                 widgetFavoriteDriver.refresh(app, () -> updateAll(app)));
     }
+
+    static boolean hasFavorite(Context context) {
+        return widgetFavoriteDriver.exists(context.getApplicationContext());
+    }
+
+    /** Called by every provider when its last widget is removed. */
+    static void onProviderDisabled(Context context) {
+        if (hasAny(context)) {
+            return;
+        }
+
+        widgetRefreshWorker.cancel(context);
+        widgetTeamLogo.clearAll(context);
+    }
 }

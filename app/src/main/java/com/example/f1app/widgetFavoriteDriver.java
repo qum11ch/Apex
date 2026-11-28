@@ -730,7 +730,7 @@ final class widgetFavoriteDriver {
         for (File file : files) {
             String name = file.getName();
 
-            if (name.startsWith("widget_photo_") || name.startsWith("widget_logo_")) {
+            if (name.startsWith("widget_photo_")) {
                 //noinspection ResultOfMethodCallIgnored
                 file.delete();
             }

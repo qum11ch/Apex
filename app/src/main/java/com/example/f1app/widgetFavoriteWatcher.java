@@ -14,7 +14,10 @@ import com.google.firebase.database.ValueEventListener;
 
 /** Follows the favorite driver of the signed-in user, whichever screen changes it. */
 final class widgetFavoriteWatcher {
-
+    private static DatabaseReference driverRef;
+    private static DatabaseReference teamRef;
+    private static ValueEventListener driverListener;
+    private static ValueEventListener teamListener;
     private static DatabaseReference reference;
     private static ValueEventListener listener;
 
@@ -32,11 +35,11 @@ final class widgetFavoriteWatcher {
         }
 
         String uid = user.getUid();
+        DatabaseReference profile = FirebaseDatabase.getInstance().getReference()
+                .child("users").child(uid);
 
-        reference = FirebaseDatabase.getInstance().getReference()
-                .child("users").child(uid).child("choiceDriver");
-
-        listener = new ValueEventListener() {
+        driverRef = profile.child("choiceDriver");
+        driverListener = new ValueEventListener() {
             private boolean initial = true;
 
             @Override
@@ -62,15 +65,44 @@ final class widgetFavoriteWatcher {
             }
         };
 
-        reference.addValueEventListener(listener);
+        teamRef = profile.child("choiceTeam");
+        teamListener = new ValueEventListener() {
+            private boolean initial = true;
+
+            @Override
+            public void onDataChange(@NonNull DataSnapshot snapshot) {
+                if (initial) {
+                    initial = false;
+                    return;
+                }
+
+                if (widgetRegistry.hasFavorite(app)) {
+                    widgetRefreshWorker.runFresh(app);
+                }
+            }
+
+            @Override
+            public void onCancelled(@NonNull DatabaseError error) {
+                // the periodic refresh still catches up
+            }
+        };
+
+        driverRef.addValueEventListener(driverListener);
+        teamRef.addValueEventListener(teamListener);
     }
 
     static void detach() {
-        if (reference != null && listener != null) {
-            reference.removeEventListener(listener);
+        if (driverRef != null && driverListener != null) {
+            driverRef.removeEventListener(driverListener);
         }
 
-        reference = null;
-        listener = null;
+        if (teamRef != null && teamListener != null) {
+            teamRef.removeEventListener(teamListener);
+        }
+
+        driverRef = null;
+        teamRef = null;
+        driverListener = null;
+        teamListener = null;
     }
 }
