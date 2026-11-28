@@ -166,6 +166,34 @@ final class widgetFavoriteDriver {
         });
     }
 
+    static void requestRefresh(Context context) {
+        Context app = context.getApplicationContext();
+
+        if (exists(app)) {
+            widgetRefreshWorker.runFresh(app);
+        }
+    }
+
+    /** Safety net: runs when any screen reads the profile choice. */
+    static void profileChoiceSeen(Context context, String uid, String driverOrNull) {
+        Context app = context.getApplicationContext();
+
+        if (!exists(app)) {
+            return;
+        }
+
+        JSONObject state = read(app);
+        String wanted = driverOrNull == null ? "" : driverOrNull;
+
+        boolean same = state != null
+                && uid.equals(state.optString("uid"))
+                && wanted.equals(state.optString("driver"));
+
+        if (!same) {
+            widgetRefreshWorker.runFresh(app);
+        }
+    }
+
     private static void save(Context context, String uid, String driver,
                              int season, String status, JSONObject data,
                              boolean stale) {

@@ -535,6 +535,9 @@ public class accountPageActivity extends AppCompatActivity {
                                         ? null
                                         : choiceTeam;
 
+                        widgetFavoriteDriver.profileChoiceSeen(
+                                getApplicationContext(), uid, currentDriverChoice);
+
                         showMainContent(publicUsername);
 
                         setUserStats(uid);
@@ -1828,6 +1831,7 @@ public class accountPageActivity extends AppCompatActivity {
                     }
 
                     if ("choiceTeam".equals(field)) {
+                        widgetFavoriteDriver.requestRefresh(getApplicationContext());
                         currentTeamChoice = valueOrNull;
 
                         if (isNullChoice(valueOrNull)) {
