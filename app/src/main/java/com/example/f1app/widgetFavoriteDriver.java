@@ -28,6 +28,21 @@ final class widgetFavoriteDriver {
     private static int generation;
     private static final String PREFS = "widget_favorite_driver";
     private static final String KEY = "state";
+    private static final int[] WIDTHS = {180, 240, 360};
+    private static final int[] HEIGHTS = {140, 190, 200, 230, 260, 280};
+
+    /** The largest step that still fits, like the variant the system picks on Android 12+. */
+    private static int snap(int value, int[] steps) {
+        int best = steps[0];
+
+        for (int step : steps) {
+            if (value >= step) {
+                best = step;
+            }
+        }
+
+        return best;
+    }
 
     private widgetFavoriteDriver() {
     }
@@ -256,11 +271,9 @@ final class widgetFavoriteDriver {
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             Map<SizeF, RemoteViews> views = new LinkedHashMap<>();
-            int[] widths = {180, 240, 360};
-            int[] heights = {140, 200, 230, 280};
 
-            for (int w : widths) {
-                for (int h : heights) {
+            for (int w : WIDTHS) {
+                for (int h : HEIGHTS) {
                     views.put(new SizeF(w, h), build(context, state, w, h));
                 }
             }
@@ -280,7 +293,10 @@ final class widgetFavoriteDriver {
                 ? AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT
                 : AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 230);
 
-        manager.updateAppWidget(id, build(context, state, width, height));
+        android.util.Log.d("FavoriteDriverWidget", "raw size " + width + "x" + height);
+
+        manager.updateAppWidget(id,
+                build(context, state, snap(width, WIDTHS), snap(height, HEIGHTS)));
     }
 
     private static RemoteViews build(Context context, JSONObject state,
@@ -372,7 +388,22 @@ final class widgetFavoriteDriver {
         int season = state.optInt("season");
         String label = context.getString(R.string.wd_label);
         String teamName = data.optString("teamName");
-        boolean inlineTeam = wide && !teamName.isEmpty();
+        boolean hasTeam = !teamName.isEmpty();
+
+        boolean extras = wide ? height >= 190 : height >= 200;
+
+        JSONArray recentRows = data.optJSONArray("recent");
+        boolean recent = wide
+                && height >= 260
+                && recentRows != null
+                && recentRows.length() > 0;
+
+// 24 padding + 14 header + stats rows + recent results; the row needs 58dp above the chips
+        int used = 24 + 14 + (extras ? 110 : 53) + (recent ? 70 : 0);
+        boolean room = height - used >= 58;
+
+        boolean below = hasTeam && ((wide || medium) ? room : height >= 200);
+        boolean inlineTeam = wide && hasTeam && !below;
 
         if (wide) {
             v.setTextViewText(R.id.wd_header, label);
@@ -382,7 +413,7 @@ final class widgetFavoriteDriver {
             v.setTextViewText(R.id.wd_header, label + " · " + season);
         }
 
-        // The portrait exists only in the medium layout.
+// The portrait exists only in the medium layout.
         boolean photo = medium && widgetDriverPhoto.bind(
                 context, v, R.id.wd_photo, data.optString("driverId"), season);
 
@@ -407,24 +438,14 @@ final class widgetFavoriteDriver {
         metric(context, v, R.id.wd_points, data.optString("points", "—"), width);
         metric(context, v, R.id.wd_wins, data.optString("wins", "—"), width);
 
-        boolean extras = wide ? height >= 230 : height >= 200;
         v.setViewVisibility(R.id.wd_extra, extras ? View.VISIBLE : View.GONE);
 
         if (extras) {
-            metric(context, v, R.id.wd_podiums,
-                    data.optString("podiums", "—"), width);
-            metric(context, v, R.id.wd_poles,
-                    data.optString("poles", "—"), width);
+            metric(context, v, R.id.wd_podiums, data.optString("podiums", "—"), width);
+            metric(context, v, R.id.wd_poles, data.optString("poles", "—"), width);
         }
 
-        JSONArray recentRows = data.optJSONArray("recent");
-        boolean recent = wide
-                && height >= 230
-                && recentRows != null
-                && recentRows.length() > 0;
-
-        v.setViewVisibility(R.id.wd_recent_group,
-                recent ? View.VISIBLE : View.GONE);
+        v.setViewVisibility(R.id.wd_recent_group, recent ? View.VISIBLE : View.GONE);
 
         // Always clear children: the host may reuse the previous layout.
         v.removeAllViews(R.id.wd_recent);
@@ -432,21 +453,6 @@ final class widgetFavoriteDriver {
         if (recent) {
             drawRecent(context, v, recentRows, width);
         }
-
-        // Team under the name: tall small cards and medium cards that have room.
-        boolean below;
-
-        if (wide) {
-            below = false;
-        } else if (medium) {
-            // 24 padding + 14 header + stats rows + recent results; the row needs 58dp above the chips
-            int used = 24 + 14 + (extras ? 110 : 53) + (recent ? 70 : 0);
-            below = height - used >= 58;
-        } else {
-            below = height >= 200;
-        }
-
-        below = below && !teamName.isEmpty();
 
         v.setViewVisibility(R.id.wd_team_row, below ? View.VISIBLE : View.GONE);
 
@@ -459,9 +465,7 @@ final class widgetFavoriteDriver {
             v.setViewVisibility(R.id.wd_team_logo, logo ? View.VISIBLE : View.GONE);
         }
 
-        // Team at the right end of the name line in wide.
-        v.setViewVisibility(R.id.wd_team_row_wide,
-                inlineTeam ? View.VISIBLE : View.GONE);
+        v.setViewVisibility(R.id.wd_team_row_wide, inlineTeam ? View.VISIBLE : View.GONE);
 
         if (inlineTeam) {
             v.setTextViewText(R.id.wd_team_name_wide, teamName);
@@ -469,8 +473,7 @@ final class widgetFavoriteDriver {
             boolean logo = widgetTeamLogo.bind(
                     context, v, R.id.wd_team_logo_wide, data.optString("teamId"));
 
-            v.setViewVisibility(R.id.wd_team_logo_wide,
-                    logo ? View.VISIBLE : View.GONE);
+            v.setViewVisibility(R.id.wd_team_logo_wide, logo ? View.VISIBLE : View.GONE);
         }
 
         v.setViewVisibility(R.id.wd_stale,

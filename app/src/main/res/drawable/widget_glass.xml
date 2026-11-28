@@ -12,7 +12,7 @@
         </shape>
     </item>
 
-    <!-- the glass: denser at the bottom so the dark wallpaper does not show through the text -->
+    <!-- the glass: a diagonal sheen, denser toward the bottom right for the text -->
     <item
         android:bottom="0.8dp"
         android:left="0.8dp"
@@ -20,9 +20,10 @@
         android:top="0.8dp">
         <shape android:shape="rectangle">
             <gradient
-                android:angle="270"
-                android:endColor="#D6E8EFF8"
-                android:startColor="#CCF8FBFF" />
+                android:angle="315"
+                android:startColor="#F2FFFFFF"
+                android:centerColor="#E6EAF2FC"
+                android:endColor="#D9DCE6F5" />
             <corners android:radius="19.2dp" />
         </shape>
     </item>
