@@ -6,6 +6,7 @@ import android.content.Intent;
 import android.net.Uri;
 import android.os.Handler;
 import android.os.Looper;
+import android.util.Log;
 import android.view.View;
 import android.widget.Toast;
 
@@ -19,8 +20,6 @@ import ru.rustore.sdk.appupdate.model.AppUpdateOptions;
 import ru.rustore.sdk.appupdate.model.AppUpdateType;
 import ru.rustore.sdk.appupdate.model.InstallStatus;
 import ru.rustore.sdk.appupdate.model.UpdateAvailability;
-
-import android.util.Log;
 
 /** Updates the app through RuStore; opens the store page when that is not possible. */
 final class appUpdater {

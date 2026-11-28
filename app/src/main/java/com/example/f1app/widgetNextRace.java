@@ -20,13 +20,12 @@ import android.widget.RemoteViews;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
+import java.time.ZoneOffset;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.Locale;
 import java.util.Map;
-
-import java.time.ZoneOffset;
 
 /**
  * The "next stage" widget, always two rows high; three cards by the width: SMALL (two columns),

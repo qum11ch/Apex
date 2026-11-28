@@ -17,10 +17,9 @@ import android.widget.RemoteViews;
 
 import androidx.core.content.ContextCompat;
 import androidx.core.content.res.ResourcesCompat;
+import androidx.core.graphics.ColorUtils;
 
 import java.util.Locale;
-
-import androidx.core.graphics.ColorUtils;
 
 /**
  * The launcher inflates the widgets and does not apply the fonts of the app, so the text is drawn
