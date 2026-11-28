@@ -172,6 +172,21 @@ final class widgetFavoriteDriver {
                                 snapshot.optString("code"),
                                 requestedSeason,
                                 changed -> {
+                                    widgetDriverPhoto.ensure(app,
+                                            snapshot.optString("driverId"),
+                                            snapshot.optString("code"),
+                                            requestedSeason,
+                                            photoChanged -> widgetTeamLogo.ensure(
+                                                    app,
+                                                    snapshot.optString("teamId"),
+                                                    logoChanged -> {
+                                                        if ((photoChanged || logoChanged) && mine == generation) {
+                                                            updateAll(app);
+                                                        }
+
+                                                        done.run();
+                                                    }));
+
                                     if (changed && mine == generation) {
                                         updateAll(app);
                                     }
@@ -252,7 +267,7 @@ final class widgetFavoriteDriver {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             Map<SizeF, RemoteViews> views = new LinkedHashMap<>();
             int[] widths = {180, 240, 360};
-            int[] heights = {140, 200, 230};
+            int[] heights = {140, 200, 230, 280};
 
             for (int w : widths) {
                 for (int h : heights) {
@@ -332,6 +347,11 @@ final class widgetFavoriteDriver {
         }
 
         if (!"ready".equals(status)) {
+            if ("no_entry".equals(status)) {
+                v.setViewVisibility(R.id.wd_title, View.VISIBLE);
+                v.setTextViewText(R.id.wd_title, state.optString("driver"));
+            }
+
             int text = "loading".equals(status)
                     ? R.string.wd_loading : R.string.wd_error;
 
@@ -415,6 +435,25 @@ final class widgetFavoriteDriver {
 
         if (recent) {
             drawRecent(context, v, recentRows, width);
+        }
+
+        String teamName = data.optString("teamName");
+
+        // 24 padding + 14 header + stats rows + recent results; the row needs 58dp above the chips
+        int used = 24 + 14 + (extras ? 110 : 53) + (recent ? 70 : 0);
+        boolean showTeam = width >= 240
+                && !teamName.isEmpty()
+                && height - used >= 58;
+
+        v.setViewVisibility(R.id.wd_team_row, showTeam ? View.VISIBLE : View.GONE);
+
+        if (showTeam) {
+            v.setTextViewText(R.id.wd_team_name, teamName);
+
+            boolean logo = widgetTeamLogo.bind(
+                    context, v, R.id.wd_team_logo, data.optString("teamId"));
+
+            v.setViewVisibility(R.id.wd_team_logo, logo ? View.VISIBLE : View.GONE);
         }
 
         v.setViewVisibility(R.id.wd_stale,

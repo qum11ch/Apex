@@ -129,10 +129,30 @@ final class widgetDriverSeasonLoader {
                         driverId = driver.getString("driverId");
 
                         snapshot = new JSONObject();
-                        snapshot.put("v", 1);
+                        snapshot.put("v", 2);
                         snapshot.put("season", season);
                         snapshot.put("fullName", fullName);
                         snapshot.put("driverId", driverId);
+
+                        JSONArray constructors = entry.optJSONArray("Constructors");
+                        String teamId = "";
+                        String teamName = "";
+
+                        if (constructors != null && constructors.length() > 0) {
+                            JSONObject team = constructors.getJSONObject(constructors.length() - 1);
+                            teamId = team.optString("constructorId", "");
+                            teamName = team.optString("name", "");
+                        }
+
+                        // the same rename the driver page applies from 2026
+                        if (season >= 2026 && ("sauber".equals(teamId) || teamName.contains("Sauber"))) {
+                            teamId = "audi";
+                            teamName = "Audi";
+                        }
+
+                        snapshot.put("teamId", teamId);
+                        snapshot.put("teamName", teamName);
+
                         snapshot.put("code", driver.optString("code", ""));
                         snapshot.put("position", entry.getString("positionText"));
                         snapshot.put("points", entry.getString("points"));
@@ -300,7 +320,7 @@ final class widgetDriverSeasonLoader {
 
         try {
             JSONObject value = new JSONObject(raw);
-            return value.optInt("v") == 1 ? value : null;
+            return value.optInt("v") == 2 ? value : null;
         } catch (JSONException error) {
             return null;
         }
