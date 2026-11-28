@@ -142,9 +142,9 @@ final class widgetFavoriteDriver {
                             return;
                         }
 
-                        if (owner.equals(uid())) {
-                            String status;
+                        String status = "error";
 
+                        if (owner.equals(uid())) {
                             switch (state) {
                                 case READY:
                                     status = "ready";
@@ -161,7 +161,23 @@ final class widgetFavoriteDriver {
                         }
 
                         updateAll(app);
-                        done.run();
+
+                        if (!"ready".equals(status) || snapshot == null) {
+                            done.run();
+                            return;
+                        }
+
+                        widgetDriverPhoto.ensure(app,
+                                snapshot.optString("driverId"),
+                                snapshot.optString("code"),
+                                requestedSeason,
+                                changed -> {
+                                    if (changed && mine == generation) {
+                                        updateAll(app);
+                                    }
+
+                                    done.run();
+                                });
                     });
         });
     }
@@ -236,6 +252,7 @@ final class widgetFavoriteDriver {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             Map<SizeF, RemoteViews> views = new LinkedHashMap<>();
             views.put(new SizeF(180, 140), build(context, state, 180, 140));
+            views.put(new SizeF(240, 140), build(context, state, 240, 140));
             views.put(new SizeF(180, 230), build(context, state, 180, 230));
             views.put(new SizeF(240, 230), build(context, state, 240, 230));
             views.put(new SizeF(360, 230), build(context, state, 360, 230));
@@ -266,7 +283,7 @@ final class widgetFavoriteDriver {
 
         int[] hidden = {
                 R.id.wd_stats, R.id.wd_extra, R.id.wd_recent_group,
-                R.id.wd_action, R.id.wd_stale, R.id.wd_name, R.id.wd_season, R.id.wd_title
+                R.id.wd_action, R.id.wd_stale, R.id.wd_name, R.id.wd_season, R.id.wd_title, R.id.wd_photo
         };
 
         for (int id : hidden) {
@@ -333,9 +350,14 @@ final class widgetFavoriteDriver {
         v.setViewVisibility(R.id.wd_name, View.VISIBLE);
         v.setViewVisibility(R.id.wd_season, View.VISIBLE);
 
+        boolean photo = width >= 240 && widgetDriverPhoto.bind(
+                context, v, R.id.wd_photo, data.optString("driverId"));
+
+        v.setViewVisibility(R.id.wd_photo, photo ? View.VISIBLE : View.GONE);
+
         String fullName = state.optString("driver");
         image(context, v, R.id.wd_name, fullName,
-                R.font.good_timing_bd, 17, width - 24, 2);
+                R.font.good_timing_bd, 17, width - 24 - (photo ? 64 : 0), 2);
 
         v.setTextViewText(
                 R.id.wd_season,
