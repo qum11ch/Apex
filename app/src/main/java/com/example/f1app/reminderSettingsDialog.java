@@ -50,11 +50,12 @@ final class reminderSettingsDialog {
         dialog.setContentView(R.layout.dialog_reminder_settings);
 
         if (dialog.getWindow() != null) {
-            dialog.getWindow().setLayout(
-                    ViewGroup.LayoutParams.MATCH_PARENT,
-                    ViewGroup.LayoutParams.WRAP_CONTENT);
+            int margin = Math.round(16 * activity.getResources().getDisplayMetrics().density);
+            int width = activity.getResources().getDisplayMetrics().widthPixels - 2 * margin;
+
+            dialog.getWindow().setLayout(width, ViewGroup.LayoutParams.WRAP_CONTENT);
             dialog.getWindow().setBackgroundDrawable(
-                    activity.getDrawable(R.drawable.custom_dialog_bg));
+                    activity.getDrawable(R.drawable.reminder_dialog_bg));
         }
 
         SwitchCompat toggle = dialog.findViewById(R.id.reminderSwitch);
