@@ -36,11 +36,12 @@ final class widgetNextRace {
 
     static final String ACTION_TICK = "com.example.f1app.WIDGET_TICK";
 
+    private static final int TIMELINE_MIN_DP = 200;
+    private static final int SMALL_TITLE_MIN_DP = 175;
+    private static final int SMALL_WEATHER_MIN_DP = 210;
+    private static final int SMALL_FULL_MIN_DP = 232;
     private static final int MEDIUM_MIN_DP = 240;
     private static final int WIDE_MIN_DP = 360;
-    private static final int TIMELINE_MIN_DP = 235;
-    private static final int SMALL_TITLE_MIN_DP = 190;
-    private static final int SMALL_FULL_MIN_DP = 232;
     private static final long MINUTE_MS = 60_000L;
     private static final long HOUR_MS = 3_600_000L;
     private static final long DAY_MS = 24 * HOUR_MS;
@@ -51,8 +52,9 @@ final class widgetNextRace {
 
     /** Sizes (width, height in dp) at which the card changes; the launcher picks the one that fits. */
     private static final int[][] VARIANTS = {
-            {188, 100}, {188, 190}, {188, 232}, {240, 100}, {240, 175}, {240, 235},
-            {360, 100}, {360, 232}};
+            {188, 100}, {188, 175}, {188, 210}, {188, 232},
+            {240, 100}, {240, 200}, {240, 235},
+            {360, 100}, {360, 200}, {360, 232}};
 
     private static final int[] COL = {R.id.col_1, R.id.col_2, R.id.col_3,
             R.id.col_4, R.id.col_5, R.id.col_6};
@@ -213,7 +215,7 @@ final class widgetNextRace {
         widgetGlyphs.tint(context, v, R.id.countdown_img, timeColor);
 
         // the weather of the session
-        boolean showChip = hasWeather && (kind != SMALL || heightDp >= SMALL_FULL_MIN_DP);
+        boolean showChip = hasWeather && (kind != SMALL || heightDp >= SMALL_WEATHER_MIN_DP);
         v.setViewVisibility(R.id.weather_chip, showChip ? View.VISIBLE : View.GONE);
 
         if (showChip) {
@@ -240,7 +242,7 @@ final class widgetNextRace {
                     : dayTime.format(Instant.ofEpochMilli(shown.start)));
 
             boolean showTitle = heightDp >= SMALL_TITLE_MIN_DP;
-            boolean showDates = heightDp >= SMALL_FULL_MIN_DP;
+            boolean showDates = heightDp >= SMALL_TITLE_MIN_DP;
 
             v.setViewVisibility(R.id.title_img, showTitle ? View.VISIBLE : View.GONE);
             v.setViewVisibility(R.id.dates, showDates ? View.VISIBLE : View.GONE);

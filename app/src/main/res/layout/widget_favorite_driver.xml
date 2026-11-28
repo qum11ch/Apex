@@ -54,7 +54,7 @@
         android:layout_weight="1"
         android:baselineAligned="false"
         android:clipChildren="false"
-        android:minHeight="40dp"
+        android:minHeight="36dp"
         android:orientation="horizontal">
 
         <LinearLayout
@@ -192,19 +192,35 @@
             android:layout_height="wrap_content"
             android:orientation="horizontal">
 
-            <LinearLayout style="@style/WidgetDriverMetric">
+            <LinearLayout android:id="@+id/wd_card_position" style="@style/WidgetDriverMetric">
                 <ImageView android:id="@+id/wd_position" style="@style/WidgetDriverValue" />
                 <TextView style="@style/WidgetDriverCaption" android:text="@string/wd_position" />
             </LinearLayout>
 
-            <LinearLayout style="@style/WidgetDriverMetric">
+            <LinearLayout android:id="@+id/wd_card_points" style="@style/WidgetDriverMetric">
                 <ImageView android:id="@+id/wd_points" style="@style/WidgetDriverValue" />
                 <TextView style="@style/WidgetDriverCaption" android:text="@string/wd_points" />
             </LinearLayout>
 
-            <LinearLayout style="@style/WidgetDriverMetric">
+            <LinearLayout android:id="@+id/wd_card_wins" style="@style/WidgetDriverMetric">
                 <ImageView android:id="@+id/wd_wins" style="@style/WidgetDriverValue" />
                 <TextView style="@style/WidgetDriverCaption" android:text="@string/wd_wins" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:id="@+id/wd_podiums_card"
+                style="@style/WidgetDriverMetric"
+                android:visibility="gone">
+                <ImageView android:id="@+id/wd_podiums_c" style="@style/WidgetDriverValue" />
+                <TextView style="@style/WidgetDriverCaption" android:text="@string/wd_podiums" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:id="@+id/wd_poles_card"
+                style="@style/WidgetDriverMetric"
+                android:visibility="gone">
+                <ImageView android:id="@+id/wd_poles_c" style="@style/WidgetDriverValue" />
+                <TextView style="@style/WidgetDriverCaption" android:text="@string/wd_poles" />
             </LinearLayout>
         </LinearLayout>
 
@@ -216,12 +232,12 @@
             android:orientation="horizontal"
             android:visibility="gone">
 
-            <LinearLayout style="@style/WidgetDriverMetric">
+            <LinearLayout android:id="@+id/wd_card_podiums" style="@style/WidgetDriverMetric">
                 <ImageView android:id="@+id/wd_podiums" style="@style/WidgetDriverValue" />
                 <TextView style="@style/WidgetDriverCaption" android:text="@string/wd_podiums" />
             </LinearLayout>
 
-            <LinearLayout style="@style/WidgetDriverMetric">
+            <LinearLayout android:id="@+id/wd_card_poles" style="@style/WidgetDriverMetric">
                 <ImageView android:id="@+id/wd_poles" style="@style/WidgetDriverValue" />
                 <TextView style="@style/WidgetDriverCaption" android:text="@string/wd_poles" />
             </LinearLayout>
@@ -232,7 +248,7 @@
         android:id="@+id/wd_recent_group"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="8dp"
+        android:layout_marginTop="6dp"
         android:orientation="vertical"
         android:visibility="gone">
 

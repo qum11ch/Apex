@@ -316,7 +316,8 @@ final class widgetFavoriteDriver {
                 R.id.wd_action, R.id.wd_stale, R.id.wd_name, R.id.wd_season,
                 R.id.wd_photo, R.id.wd_title,
                 R.id.wd_team_row, R.id.wd_team_row_wide,
-                R.id.wd_team_logo, R.id.wd_team_logo_wide
+                R.id.wd_team_logo, R.id.wd_team_logo_wide,
+                R.id.wd_podiums_card, R.id.wd_poles_card
         };
 
         for (int id : hidden) {
@@ -395,16 +396,20 @@ final class widgetFavoriteDriver {
         String teamName = data.optString("teamName");
         boolean hasTeam = !teamName.isEmpty();
 
-        boolean extras = wide ? height >= 190 : height >= 200;
+        // 190dp is the lowest step of the grid that fits five chips plus the results
+        boolean compact = wide && height >= 190 && height < 260;
+        boolean extras = wide ? height >= 260 : height >= 200;
 
         JSONArray recentRows = data.optJSONArray("recent");
         boolean recent = wide
-                && height >= 260
+                && height >= 190
                 && recentRows != null
                 && recentRows.length() > 0;
 
-        // 24 padding + 14 header + stats rows + recent results; the row needs 58dp above the chips
-        int used = 24 + 14 + (extras ? 110 : 53) + (recent ? 70 : 0);
+        // 24 padding + 14 header + stat rows + recent results; wide chips are 49dp, others 53dp
+        int chipRow = wide ? 49 : 53;
+        int rows = extras ? chipRow * 2 + 4 : chipRow;
+        int used = 24 + 14 + rows + (recent ? 64 : 0);
         boolean room = height - used >= 58;
         boolean roomMedium = height - used >= 52;
 
@@ -416,11 +421,23 @@ final class widgetFavoriteDriver {
             v.setTextViewText(R.id.wd_header, label);
             v.setViewVisibility(R.id.wd_season, View.VISIBLE);
             v.setTextViewText(R.id.wd_season, String.valueOf(season));
+
+            // tighter vertical padding of the chips, wide only
+            int pad = Math.round(5 * context.getResources().getDisplayMetrics().density);
+            int[] cards = {
+                    R.id.wd_card_position, R.id.wd_card_points, R.id.wd_card_wins,
+                    R.id.wd_card_podiums, R.id.wd_card_poles,
+                    R.id.wd_podiums_card, R.id.wd_poles_card
+            };
+
+            for (int card : cards) {
+                v.setViewPadding(card, 0, pad, 0, pad);
+            }
         } else {
             v.setTextViewText(R.id.wd_header, label + " · " + season);
         }
 
-// The portrait exists only in the medium layout.
+        // The portrait exists only in the medium layout.
         boolean photo = medium && widgetDriverPhoto.bind(
                 context, v, R.id.wd_photo, data.optString("driverId"), season);
 
@@ -441,9 +458,19 @@ final class widgetFavoriteDriver {
                     width - 24 - (inlineTeam ? 130 : 0), 2);
         }
 
-        metric(context, v, R.id.wd_position, data.optString("position", "—"), width, 3);
-        metric(context, v, R.id.wd_points, data.optString("points", "—"), width, 3);
-        metric(context, v, R.id.wd_wins, data.optString("wins", "—"), width, 3);
+        int top = compact ? 5 : 3;
+
+        metric(context, v, R.id.wd_position, data.optString("position", "—"), width, top);
+        metric(context, v, R.id.wd_points, data.optString("points", "—"), width, top);
+        metric(context, v, R.id.wd_wins, data.optString("wins", "—"), width, top);
+
+        v.setViewVisibility(R.id.wd_podiums_card, compact ? View.VISIBLE : View.GONE);
+        v.setViewVisibility(R.id.wd_poles_card, compact ? View.VISIBLE : View.GONE);
+
+        if (compact) {
+            metric(context, v, R.id.wd_podiums_c, data.optString("podiums", "—"), width, 5);
+            metric(context, v, R.id.wd_poles_c, data.optString("poles", "—"), width, 5);
+        }
 
         v.setViewVisibility(R.id.wd_extra, extras ? View.VISIBLE : View.GONE);
 
