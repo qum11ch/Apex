@@ -251,12 +251,14 @@ final class widgetFavoriteDriver {
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             Map<SizeF, RemoteViews> views = new LinkedHashMap<>();
-            views.put(new SizeF(180, 140), build(context, state, 180, 140));
-            views.put(new SizeF(240, 140), build(context, state, 240, 140));
-            views.put(new SizeF(180, 230), build(context, state, 180, 230));
-            views.put(new SizeF(360, 140), build(context, state, 360, 140));
-            views.put(new SizeF(240, 230), build(context, state, 240, 230));
-            views.put(new SizeF(360, 230), build(context, state, 360, 230));
+            int[] widths = {180, 240, 360};
+            int[] heights = {140, 200, 230};
+
+            for (int w : widths) {
+                for (int h : heights) {
+                    views.put(new SizeF(w, h), build(context, state, w, h));
+                }
+            }
             manager.updateAppWidget(id, new RemoteViews(views));
             return;
         }
@@ -284,7 +286,7 @@ final class widgetFavoriteDriver {
 
         int[] hidden = {
                 R.id.wd_stats, R.id.wd_extra, R.id.wd_recent_group, R.id.wd_photo_wide,
-                R.id.wd_action, R.id.wd_stale, R.id.wd_name, R.id.wd_season, R.id.wd_title, R.id.wd_photo
+                R.id.wd_action, R.id.wd_stale, R.id.wd_name, R.id.wd_title, R.id.wd_photo
         };
 
         for (int id : hidden) {
@@ -349,7 +351,6 @@ final class widgetFavoriteDriver {
         v.setViewVisibility(R.id.wd_info, View.GONE);
         v.setViewVisibility(R.id.wd_stats, View.VISIBLE);
         v.setViewVisibility(R.id.wd_name, View.VISIBLE);
-        v.setViewVisibility(R.id.wd_season, View.VISIBLE);
 
         String driverId = data.optString("driverId");
         boolean wide = width >= 360;
@@ -359,16 +360,24 @@ final class widgetFavoriteDriver {
         v.setViewVisibility(R.id.wd_photo, photo && !wide ? View.VISIBLE : View.GONE);
         v.setViewVisibility(R.id.wd_photo_wide, photo && wide ? View.VISIBLE : View.GONE);
 
-        int photoWidth = !photo ? 0 : (wide ? 124 : 76);
+        int photoWidth = !photo ? 0 : (wide ? 154 : 108);
 
         String fullName = state.optString("driver");
-        image(context, v, R.id.wd_name, fullName,
-                R.font.good_timing_bd, 17, width - 24 - photoWidth, 2);
 
-        v.setTextViewText(
-                R.id.wd_season,
-                String.valueOf(state.optInt("season"))
-        );
+        if (photo) {
+            boolean longName = fullName.length() > 17;
+            image(context, v, R.id.wd_name, fullName,
+                    R.font.good_timing_bd, 17,
+                    longName ? width - 24 - photoWidth : 600,
+                    longName ? 2 : 1);
+        } else {
+            image(context, v, R.id.wd_name, fullName,
+                    R.font.good_timing_bd, 17, width - 24 - photoWidth, 2);
+        }
+
+        v.setTextViewText(R.id.wd_header,
+                context.getString(R.string.wd_label) + " · "
+                        + state.optInt("season"));
 
         metric(context, v, R.id.wd_position, data.optString("position", "—"),
                 width);
@@ -377,7 +386,7 @@ final class widgetFavoriteDriver {
         metric(context, v, R.id.wd_wins, data.optString("wins", "—"),
                 width);
 
-        boolean extras = width >= 240 && height >= 230;
+        boolean extras = wide ? height >= 230 : height >= 200;
         v.setViewVisibility(R.id.wd_extra, extras ? View.VISIBLE : View.GONE);
 
         if (extras) {
@@ -388,7 +397,7 @@ final class widgetFavoriteDriver {
         }
 
         JSONArray recentRows = data.optJSONArray("recent");
-        boolean recent = width >= 360
+        boolean recent = wide
                 && height >= 230
                 && recentRows != null
                 && recentRows.length() > 0;

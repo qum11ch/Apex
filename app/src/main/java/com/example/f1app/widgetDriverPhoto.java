@@ -32,7 +32,7 @@ final class widgetDriverPhoto {
     private static final String PREFS = "widget_driver_photo";
     private static final String PREFIX = "widget_photo_";
     private static final long RECHECK_MS = 24L * 60 * 60 * 1000;
-    private static final int MAX_PX = 240;
+    private static final int MAX_PX = 360;
 
     private static final ExecutorService IO = Executors.newSingleThreadExecutor();
     private static final Handler MAIN = new Handler(Looper.getMainLooper());
@@ -45,7 +45,7 @@ final class widgetDriverPhoto {
     }
 
     private static File file(Context context, String id) {
-        return new File(context.getFilesDir(), PREFIX + safe(id) + ".png");
+        return new File(context.getFilesDir(), PREFIX + "v2_" + safe(id) + ".png");
     }
 
     /** Reads the saved picture; false means the layout must work without it. */
