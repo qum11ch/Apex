@@ -406,8 +406,10 @@ final class widgetFavoriteDriver {
 // 24 padding + 14 header + stats rows + recent results; the row needs 58dp above the chips
         int used = 24 + 14 + (extras ? 110 : 53) + (recent ? 70 : 0);
         boolean room = height - used >= 58;
+        boolean roomMedium = height - used >= 52;
 
-        boolean below = hasTeam && ((wide || medium) ? room : height >= 200);
+        boolean below = hasTeam
+                && (wide ? room : medium ? roomMedium : height >= 200);
         boolean inlineTeam = wide && hasTeam && !below;
 
         if (wide) {
@@ -463,6 +465,10 @@ final class widgetFavoriteDriver {
 
         if (below) {
             v.setTextViewText(R.id.wd_team_name, teamName);
+
+            if (medium) {
+                widgetGlyphs.textColor(context, v, R.id.wd_team_name, R.color.hero_text_secondary);
+            }
 
             boolean logo = widgetTeamLogo.bind(
                     context, v, R.id.wd_team_logo, data.optString("teamId"));
