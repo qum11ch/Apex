@@ -215,7 +215,7 @@ final class widgetNextRace {
         widgetGlyphs.tint(context, v, R.id.countdown_img, timeColor);
 
         // the weather of the session
-        boolean showChip = hasWeather && (kind != SMALL || heightDp >= SMALL_WEATHER_MIN_DP);
+        boolean showChip = hasWeather;
         v.setViewVisibility(R.id.weather_chip, showChip ? View.VISIBLE : View.GONE);
 
         if (showChip) {
@@ -241,8 +241,8 @@ final class widgetNextRace {
                     ? context.getString(R.string.widget_until_end)
                     : dayTime.format(Instant.ofEpochMilli(shown.start)));
 
-            boolean showTitle = heightDp >= SMALL_TITLE_MIN_DP;
-            boolean showDates = heightDp >= SMALL_TITLE_MIN_DP;
+            boolean showTitle = true;
+            boolean showDates = true;
 
             v.setViewVisibility(R.id.title_img, showTitle ? View.VISIBLE : View.GONE);
             v.setViewVisibility(R.id.dates, showDates ? View.VISIBLE : View.GONE);
