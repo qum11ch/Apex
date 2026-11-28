@@ -68,6 +68,15 @@ public class widgetRefreshWorker extends ListenableWorker {
         });
     }
 
+    static void runFresh(Context context) {
+        OneTimeWorkRequest request = new OneTimeWorkRequest.Builder(widgetRefreshWorker.class)
+                .setConstraints(network())
+                .build();
+
+        WorkManager.getInstance(context.getApplicationContext())
+                .enqueueUniqueWork(NOW, ExistingWorkPolicy.REPLACE, request);
+    }
+
     static void schedule(Context context) {
         PeriodicWorkRequest request = new PeriodicWorkRequest.Builder(
                 widgetRefreshWorker.class, 3, TimeUnit.HOURS, 30, TimeUnit.MINUTES)

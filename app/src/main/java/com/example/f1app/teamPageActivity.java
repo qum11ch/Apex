@@ -312,6 +312,14 @@ public class teamPageActivity extends AppCompatActivity {
         userRef.child(field)
                 .setValue(valueOrNull)
                 .addOnSuccessListener(unused -> {
+                    notifyWidgets(context, field);
+
+                    if (context instanceof Activity
+                            && (((Activity) context).isFinishing()
+                            || ((Activity) context).isDestroyed())) {
+                        return;
+                    }
+
                     if (context instanceof Activity
                             && (((Activity) context).isFinishing()
                             || ((Activity) context).isDestroyed())) {
@@ -346,6 +354,18 @@ public class teamPageActivity extends AppCompatActivity {
         Toast.makeText(context, message, Toast.LENGTH_SHORT).show();
     }
 
+    private static void notifyWidgets(Context context, String field) {
+        if (!"choiceDriver".equals(field)) {
+            return;
+        }
+
+        Context app = context.getApplicationContext();
+
+        if (widgetFavoriteDriver.exists(app)) {
+            widgetRefreshWorker.runFresh(app);
+        }
+    }
+
     public static void deleteChoice(String field, String valueOrNull,
                                     ToggleButton toggleButton, Context context) {
         FirebaseUser user = FirebaseAuth.getInstance().getCurrentUser();
@@ -377,6 +397,14 @@ public class teamPageActivity extends AppCompatActivity {
         userRef.child(field)
                 .setValue(null)
                 .addOnSuccessListener(unused -> {
+                    notifyWidgets(context, field);
+
+                    if (context instanceof Activity
+                            && (((Activity) context).isFinishing()
+                            || ((Activity) context).isDestroyed())) {
+                        return;
+                    }
+
                     if (context instanceof Activity
                             && (((Activity) context).isFinishing()
                             || ((Activity) context).isDestroyed())) {
