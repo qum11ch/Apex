@@ -1449,11 +1449,13 @@
     <string name="widget_preview_place">Лусаил, Катар</string>
     <string name="widget_preview_label">3-я практика начнётся через</string>
 
+    <string name="wd_signin_title">Следите за пилотом</string>
+    <string name="wd_signin_message">Войдите, чтобы выбрать любимого.</string>
+    <string name="wd_choose_title">Выберите любимого</string>
+    <string name="wd_choose_message">Здесь появится его сезон.</string>
     <string name="wd_label">Любимый пилот</string>
     <string name="wd_description">Статистика любимого пилота за сезон</string>
-    <string name="wd_signin_message">Войдите, чтобы выбрать любимого пилота и следить за его сезоном.</string>
     <string name="wd_signin">Войти</string>
-    <string name="wd_choose_message">Выберите любимого пилота в профиле Apex.</string>
     <string name="wd_choose">Выбрать пилота</string>
     <string name="wd_loading">Загружаем статистику пилота…</string>
     <string name="wd_error">Не удалось обновить статистику. Попробуйте позже.</string>

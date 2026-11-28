@@ -266,19 +266,22 @@ final class widgetFavoriteDriver {
 
         int[] hidden = {
                 R.id.wd_stats, R.id.wd_extra, R.id.wd_recent_group,
-                R.id.wd_action, R.id.wd_stale, R.id.wd_name, R.id.wd_season
+                R.id.wd_action, R.id.wd_stale, R.id.wd_name, R.id.wd_season, R.id.wd_title
         };
 
         for (int id : hidden) {
             v.setViewVisibility(id, View.GONE);
         }
 
-        v.setViewVisibility(R.id.wd_message, View.VISIBLE);
+        v.setViewVisibility(R.id.wd_info, View.VISIBLE);
         v.setOnClickPendingIntent(R.id.wd_root, null);
 
         String currentUid = uid();
 
         if (currentUid.isEmpty()) {
+            v.setViewVisibility(R.id.wd_title, View.VISIBLE);
+            v.setTextViewText(R.id.wd_title,
+                    context.getString(R.string.wd_signin_title));
             v.setTextViewText(R.id.wd_message,
                     context.getString(R.string.wd_signin_message));
             action(context, v, R.string.wd_signin,
@@ -295,6 +298,9 @@ final class widgetFavoriteDriver {
         String status = state.optString("status");
 
         if ("choose".equals(status)) {
+            v.setViewVisibility(R.id.wd_title, View.VISIBLE);
+            v.setTextViewText(R.id.wd_title,
+                    context.getString(R.string.wd_choose_title));
             v.setTextViewText(R.id.wd_message,
                     context.getString(R.string.wd_choose_message));
             action(context, v, R.string.wd_choose,
@@ -322,7 +328,7 @@ final class widgetFavoriteDriver {
             return v;
         }
 
-        v.setViewVisibility(R.id.wd_message, View.GONE);
+        v.setViewVisibility(R.id.wd_info, View.GONE);
         v.setViewVisibility(R.id.wd_stats, View.VISIBLE);
         v.setViewVisibility(R.id.wd_name, View.VISIBLE);
         v.setViewVisibility(R.id.wd_season, View.VISIBLE);
