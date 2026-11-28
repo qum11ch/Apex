@@ -204,6 +204,21 @@
 
             <LinearLayout style="@style/WidgetDriverMetric">
                 <ImageView android:id="@+id/wd_wins" style="@style/WidgetDriverValue" />
+                <LinearLayout
+                    android:id="@+id/wd_podiums_card"
+                    style="@style/WidgetDriverMetric"
+                    android:visibility="gone">
+                    <ImageView android:id="@+id/wd_podiums_c" style="@style/WidgetDriverValue" />
+                    <TextView style="@style/WidgetDriverCaption" android:text="@string/wd_podiums" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:id="@+id/wd_poles_card"
+                    style="@style/WidgetDriverMetric"
+                    android:visibility="gone">
+                    <ImageView android:id="@+id/wd_poles_c" style="@style/WidgetDriverValue" />
+                    <TextView style="@style/WidgetDriverCaption" android:text="@string/wd_poles" />
+                </LinearLayout>
                 <TextView style="@style/WidgetDriverCaption" android:text="@string/wd_wins" />
             </LinearLayout>
         </LinearLayout>
