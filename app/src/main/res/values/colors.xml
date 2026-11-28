@@ -137,7 +137,12 @@
 
     <color name="widget_text">#0F172A</color>
     <color name="widget_text_secondary">#334155</color>
-    <color name="widget_podium_gold">#C99700</color>
-    <color name="widget_podium_silver">#8A94A3</color>
-    <color name="widget_podium_bronze">#A8631F</color>
+    <color name="widget_result_gold">#F5C542</color>
+    <color name="widget_result_silver">#C0C7D1</color>
+    <color name="widget_result_bronze">#D9904A</color>
+    <color name="widget_result_issue">#B3261E</color>
+    <color name="widget_on_result">#1A1A1A</color>
+    <color name="widget_on_result_secondary">#B31A1A1A</color>
+    <color name="widget_on_issue">#FFFFFF</color>
+    <color name="widget_on_issue_secondary">#CCFFFFFF</color>
 </resources>

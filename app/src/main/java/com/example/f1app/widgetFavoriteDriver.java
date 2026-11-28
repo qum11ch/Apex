@@ -370,27 +370,47 @@ final class widgetFavoriteDriver {
             String result = resultLabel(positionText, position);
 
             boolean classified = String.valueOf(position).equals(positionText.trim());
-            int color = R.color.widget_text;
+            boolean issue = "DNF".equals(result)
+                    || "DSQ".equals(result)
+                    || "DNS".equals(result);
+
+            int background = R.drawable.widget_chip;
+            int main = R.color.widget_text;
+            int secondary = R.color.widget_text_secondary;
 
             if (classified && position == 1) {
-                color = R.color.widget_podium_gold;
+                background = R.drawable.widget_chip_gold;
             } else if (classified && position == 2) {
-                color = R.color.widget_podium_silver;
+                background = R.drawable.widget_chip_silver;
             } else if (classified && position == 3) {
-                color = R.color.widget_podium_bronze;
+                background = R.drawable.widget_chip_bronze;
+            }
+
+            if (background != R.drawable.widget_chip) {
+                main = R.color.widget_on_result;
+                secondary = R.color.widget_on_result_secondary;
+            } else if (issue) {
+                background = R.drawable.widget_chip_issue;
+                main = R.color.widget_on_issue;
+                secondary = R.color.widget_on_issue_secondary;
             }
 
             String raceName = predictionRaceNameFormatter.getName(
                     context, row.optString("raceName"));
 
+            chip.setInt(R.id.wdr_root, "setBackgroundResource", background);
             chip.setTextViewText(R.id.wdr_round, raceCode(row.optString("raceName")));
+            chip.setTextColor(
+                    R.id.wdr_round,
+                    androidx.core.content.ContextCompat.getColor(context, secondary)
+            );
 
             chip.setImageViewBitmap(
                     R.id.wdr_result,
                     widgetGlyphs.fit(context, result, R.font.audiowide, 18, textWidth)
             );
 
-            widgetGlyphs.tint(context, chip, R.id.wdr_result, color);
+            widgetGlyphs.tint(context, chip, R.id.wdr_result, main);
 
             chip.setContentDescription(
                     R.id.wdr_root,
