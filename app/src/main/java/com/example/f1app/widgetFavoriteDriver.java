@@ -29,7 +29,8 @@ final class widgetFavoriteDriver {
     private static final String PREFS = "widget_favorite_driver";
     private static final String KEY = "state";
     private static final int[] WIDTHS = {180, 240, 360};
-    private static final int[] HEIGHTS = {140, 190, 200, 230, 260, 280};
+    // RemoteViews accepts at most 16 size variants: keep WIDTHS * HEIGHTS <= 16
+    private static final int[] HEIGHTS = {140, 190, 200, 230, 260};
 
     /** The largest step that still fits, like the variant the system picks on Android 12+. */
     private static int snap(int value, int[] steps) {
@@ -271,6 +272,10 @@ final class widgetFavoriteDriver {
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             Map<SizeF, RemoteViews> views = new LinkedHashMap<>();
+
+            if (WIDTHS.length * HEIGHTS.length > 16) {
+                throw new IllegalStateException("RemoteViews accepts at most 16 size variants");
+            }
 
             for (int w : WIDTHS) {
                 for (int h : HEIGHTS) {
