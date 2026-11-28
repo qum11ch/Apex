@@ -65,6 +65,19 @@ final class widgetGlyphs {
         }
     }
 
+    static void textColor(Context context, RemoteViews v, int viewId, int colorRes) {
+        int light = ContextCompat.getColor(themed(context, false), colorRes);
+        int dark = ContextCompat.getColor(themed(context, true), colorRes);
+
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            v.setColorInt(viewId, "setTextColor", light, dark);
+        } else {
+            boolean night = (context.getResources().getConfiguration().uiMode
+                    & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
+            v.setTextColor(viewId, night ? dark : light);
+        }
+    }
+
     /** "4 ч 42 мин": the numbers big, the units smaller and paler, one baseline; shrinks to fit. */
     static Bitmap time(Context context, String[] numbers, String[] units, int fontRes,
                        float numberSp, float unitSp, int maxDp) {

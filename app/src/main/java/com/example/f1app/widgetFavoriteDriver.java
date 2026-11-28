@@ -219,6 +219,8 @@ final class widgetFavoriteDriver {
         RemoteViews v = new RemoteViews(
                 context.getPackageName(), R.layout.widget_favorite_driver);
 
+        widgetGlyphs.tint(context, v, R.id.wd_heart, R.color.widget_text_secondary);
+
         int[] hidden = {
                 R.id.wd_stats, R.id.wd_extra, R.id.wd_recent_group,
                 R.id.wd_action, R.id.wd_stale, R.id.wd_name, R.id.wd_season
@@ -400,12 +402,11 @@ final class widgetFavoriteDriver {
             String raceName = predictionRaceNameFormatter.getName(
                     context, row.optString("raceName"));
 
-            chip.setInt(R.id.wdr_root, "setBackgroundResource", background);
+            if (background != R.drawable.widget_chip) {
+                chip.setInt(R.id.wdr_root, "setBackgroundResource", background);
+            }
             chip.setTextViewText(R.id.wdr_round, raceCode(row.optString("raceName")));
-            chip.setTextColor(
-                    R.id.wdr_round,
-                    androidx.core.content.ContextCompat.getColor(context, secondary)
-            );
+            widgetGlyphs.textColor(context, chip, R.id.wdr_round, secondary);
 
             chip.setImageViewBitmap(
                     R.id.wdr_result,
