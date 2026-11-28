@@ -55,7 +55,7 @@ public class widgetRefreshWorker extends ListenableWorker {
                     return;
                 }
 
-                widgetFavoriteDriver.refresh(app, () -> {
+                widgetRegistry.refreshFavorites(app, () -> {
                     if (finished.compareAndSet(false, true)) {
                         main.removeCallbacks(giveUp);
                         widgetRegistry.updateAll(app);

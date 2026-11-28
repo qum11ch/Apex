@@ -36,7 +36,7 @@ final class widgetTeamSeasonLoader {
     private static final String BASE = "https://api.jolpi.ca/ergast/f1/";
     private static final String TAG = "WidgetTeamSeason";
     private static final long TTL_MS = 3 * 60 * 60 * 1000L;
-    private static final int VERSION = 1;
+    private static final int VERSION = 2;
     private static final int RECENT = 5;
 
     private widgetTeamSeasonLoader() {
@@ -348,17 +348,25 @@ final class widgetTeamSeasonLoader {
         }
 
         void loadColor() {
-            String cached = teamColors.get(teamId);
+            FirebaseDatabase.getInstance().getReference()
+                    .child("constructors").child(teamId).child("color")
+                    .addListenerForSingleValueEvent(new ValueEventListener() {
+                        @Override
+                        public void onDataChange(@NonNull DataSnapshot data) {
+                            if (finished) {
+                                return;
+                            }
 
-            if (cached != null) {
-                saveColor(cached);
-                return;
-            }
-
-            teamColors.fetch(FirebaseDatabase.getInstance().getReference(), teamId,
-                    color -> {
-                        if (!finished) {
+                            String color = teamColors.normalize(pastTeamPalette.resolve(
+                                    teamId, data.getValue(String.class)));
                             saveColor(color == null ? "" : color);
+                        }
+
+                        @Override
+                        public void onCancelled(@NonNull DatabaseError error) {
+                            if (!finished) {
+                                saveColor("");
+                            }
                         }
                     });
         }

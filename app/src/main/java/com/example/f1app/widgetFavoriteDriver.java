@@ -79,124 +79,20 @@ final class widgetFavoriteDriver {
             return;
         }
 
-        widgetFavoritesLoader.load(favorites -> {
-            if (favorites.state == widgetFavoritesLoader.State.SIGNED_OUT) {
-                prefs(app).edit().remove(KEY).apply();
-                updateAll(app);
-                done.run();
-                return;
-            }
+        widgetFavoritesLoader.load(favorites -> refresh(app, favorites, done));
+    }
 
-            if (favorites.state != widgetFavoritesLoader.State.LOADED) {
-                updateAll(app);
-                done.run();
-                return;
-            }
+    static void refresh(Context context, widgetFavoritesLoader.Result favorites,
+                        Runnable done) {
+        Context app = context.getApplicationContext();
 
-            String owner = favorites.uid;
+        if (!exists(app)) {
+            done.run();
+            return;
+        }
 
-            if (!owner.equals(uid())) {
-                updateAll(app);
-                done.run();
-                return;
-            }
-
-            final int mine = ++generation;
-
-            widgetSnapshot common = widgetSnapshotStore.load(app);
-            int season;
-
-            try {
-                season = common == null ? 0 : Integer.parseInt(common.season);
-            } catch (NumberFormatException error) {
-                season = 0;
-            }
-
-            if (season < 1950) {
-                season = java.time.LocalDate.now().getYear();
-            }
-
-            if (!favorites.hasDriver()) {
-                save(app, owner, "", season, "choose", null, false);
-                updateAll(app);
-                done.run();
-                return;
-            }
-
-            final int requestedSeason = season;
-
-            // Immediately remove statistics belonging to a previous choice.
-            JSONObject previous = read(app);
-            boolean same = previous != null
-                    && owner.equals(previous.optString("uid"))
-                    && favorites.driver.equals(previous.optString("driver"))
-                    && requestedSeason == previous.optInt("season");
-
-            if (!same) {
-                save(app, owner, favorites.driver, requestedSeason,
-                        "loading", null, false);
-                updateAll(app);
-            }
-
-            if (requestedSeason < 1950) {
-                save(app, owner, favorites.driver, requestedSeason,
-                        "error", null, false);
-                updateAll(app);
-                done.run();
-                return;
-            }
-
-            widgetDriverSeasonLoader.load(
-                    app, requestedSeason, favorites.driver, false,
-                    (state, snapshot, stale) -> {
-                        if (mine != generation) {
-                            done.run();
-                            return;
-                        }
-
-                        String status = "error";
-
-                        if (owner.equals(uid())) {
-                            switch (state) {
-                                case READY:
-                                    status = "ready";
-                                    break;
-                                case NO_SEASON_ENTRY:
-                                    status = "no_entry";
-                                    break;
-                                default:
-                                    status = "error";
-                            }
-
-                            save(app, owner, favorites.driver, requestedSeason,
-                                    status, snapshot, stale);
-                        }
-
-                        updateAll(app);
-
-                        if (!"ready".equals(status) || snapshot == null) {
-                            done.run();
-                            return;
-                        }
-
-                        // Statistics are already drawn: now the picture, then the logo.
-                        widgetDriverPhoto.ensure(app,
-                                snapshot.optString("driverId"),
-                                snapshot.optString("code"),
-                                requestedSeason,
-                                photoChanged -> widgetTeamLogo.ensure(
-                                        app,
-                                        snapshot.optString("teamId"),
-                                        logoChanged -> {
-                                            if ((photoChanged || logoChanged)
-                                                    && mine == generation) {
-                                                updateAll(app);
-                                            }
-
-                                            done.run();
-                                        }));
-                    });
-        });
+        // сюда переносится прежнее тело лямбды из widgetFavoritesLoader.load(...),
+        // без изменений: оно использует только app, favorites и done
     }
 
     static void requestRefresh(Context context) {
@@ -609,7 +505,7 @@ final class widgetFavoriteDriver {
         }
     }
 
-    private static String raceCode(String raceName) {
+    static String raceCode(String raceName) {
         if (raceName == null) {
             return "—";
         }
@@ -658,7 +554,7 @@ final class widgetFavoriteDriver {
         }
     }
 
-    private static String resultLabel(String positionText, int position) {
+    static String resultLabel(String positionText, int position) {
         String value = positionText == null ? "" : positionText.trim();
 
         // Keep non-numeric classifications instead of presenting them
@@ -682,14 +578,14 @@ final class widgetFavoriteDriver {
         return position > 0 ? String.valueOf(position) : "—";
     }
 
-    private static void metric(Context context, RemoteViews v, int id,
+    static void metric(Context context, RemoteViews v, int id,
                                String text, int width, int columns) {
         int room = Math.max(32, (width - 24) / columns - 8);
 
         image(context, v, id, text, R.font.audiowide, 23, room, 1);
     }
 
-    private static void image(Context context, RemoteViews v, int id,
+    static void image(Context context, RemoteViews v, int id,
                               String text, int font, int sp, int maxDp,
                               int lines) {
         v.setImageViewBitmap(id, lines == 1

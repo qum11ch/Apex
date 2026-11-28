@@ -16,12 +16,32 @@ final class widgetRegistry {
 
         return manager.getAppWidgetIds(
                 new ComponentName(app, nextRaceWidgetProvider.class)).length > 0
-                || widgetFavoriteDriver.exists(app);
+                || hasFavorite(app);
+    }
+
+    static boolean hasFavorite(Context context) {
+        Context app = context.getApplicationContext();
+        return widgetFavoriteDriver.exists(app) || widgetFavoriteTeam.exists(app);
     }
 
     static void updateAll(Context context) {
         widgetNextRace.updateAll(context);
         widgetFavoriteDriver.updateAll(context);
+        widgetFavoriteTeam.updateAll(context);
+    }
+
+    /** One read of the profile for both favorite widgets. */
+    static void refreshFavorites(Context context, Runnable done) {
+        Context app = context.getApplicationContext();
+
+        if (!hasFavorite(app)) {
+            done.run();
+            return;
+        }
+
+        widgetFavoritesLoader.load(favorites ->
+                widgetFavoriteDriver.refresh(app, favorites, () ->
+                        widgetFavoriteTeam.refresh(app, favorites, done)));
     }
 
     /** Called by the app: does nothing when there is no widget on the screen. */
@@ -32,11 +52,7 @@ final class widgetRegistry {
 
         Context app = context.getApplicationContext();
         widgetSnapshotBuilder.refresh(app, season, false, () ->
-                widgetFavoriteDriver.refresh(app, () -> updateAll(app)));
-    }
-
-    static boolean hasFavorite(Context context) {
-        return widgetFavoriteDriver.exists(context.getApplicationContext());
+                refreshFavorites(app, () -> updateAll(app)));
     }
 
     /** Called by every provider when its last widget is removed. */

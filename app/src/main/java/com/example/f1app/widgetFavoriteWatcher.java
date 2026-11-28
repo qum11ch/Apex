@@ -52,10 +52,13 @@ final class widgetFavoriteWatcher {
 
                 if (initial) {
                     initial = false;
-                    widgetFavoriteDriver.profileChoiceSeen(app, uid, value);
+                    String team = snapshot.getValue(String.class);
+                    widgetFavoriteTeam.profileChoiceSeen(
+                            app, uid, team == null || team.isEmpty() || "null".equals(team) ? null : team);
                     return;
                 }
 
+                widgetFavoriteTeam.requestRefresh(app);
                 widgetFavoriteDriver.requestRefresh(app);
             }
 

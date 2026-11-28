@@ -1491,4 +1491,11 @@
 
     <string name="wd_preview_name" translatable="false">Alex Morgan</string>
     <string name="wd_preview_season" translatable="false">2026</string>
+
+    <string name="wt_label">Favorite team</string>
+    <string name="wt_description">Your favorite team: standings, line-up and the latest results of both drivers</string>
+    <string name="wt_choose_title">Choose a favorite team</string>
+    <string name="wt_choose_message">Tap the heart on a team page and it will appear here.</string>
+    <string name="wt_choose">Choose a team</string>
+    <string name="wt_no_entry">No data for the %1$d season yet</string>
 </resources>

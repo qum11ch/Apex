@@ -1,6 +1,7 @@
 package com.example.f1app;
 
 import android.content.Context;
+import android.content.res.ColorStateList;
 import android.content.res.Configuration;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
@@ -13,6 +14,7 @@ import android.text.StaticLayout;
 import android.text.TextPaint;
 import android.text.TextUtils;
 import android.util.TypedValue;
+import android.view.View;
 import android.widget.RemoteViews;
 
 import androidx.core.content.ContextCompat;
@@ -91,6 +93,19 @@ final class widgetGlyphs {
                     & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
             v.setTextColor(viewId, night ? dark : light);
         }
+    }
+
+    /** A light wash of the team colour over a chip; Android 12+, older ones keep the plain chip. */
+    static void teamTint(RemoteViews v, int viewId, int color) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S || color == 0) {
+            v.setViewVisibility(viewId, View.GONE);
+            return;
+        }
+
+        v.setViewVisibility(viewId, View.VISIBLE);
+        v.setColorStateList(viewId, "setImageTintList",
+                ColorStateList.valueOf(ColorUtils.setAlphaComponent(color, 36)),
+                ColorStateList.valueOf(ColorUtils.setAlphaComponent(color, 58)));
     }
 
     private static int scaleAlpha(int color, float factor) {
