@@ -28,6 +28,8 @@ public class ApexApp extends Application {
             if (widgetFavoriteDriver.exists(getApplicationContext())) {
                 widgetRefreshWorker.runNow(getApplicationContext());
             }
+
+            widgetFavoriteWatcher.attach(getApplicationContext());
         });
     }
 
