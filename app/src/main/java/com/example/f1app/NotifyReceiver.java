@@ -79,11 +79,14 @@ public class NotifyReceiver extends BroadcastReceiver {
     @SuppressLint("UnsafeProtectedBroadcastReceiver")
     @Override
     public void onReceive(Context context, Intent intent) {
-        if (Intent.ACTION_BOOT_COMPLETED.equals(intent.getAction())) {
+        Log.i("NotifyReceiver", "received " + intent.getAction());
+
+        if (Intent.ACTION_BOOT_COMPLETED.equals(intent.getAction())
+                || Intent.ACTION_MY_PACKAGE_REPLACED.equals(intent.getAction())) {
             try {
-                reminderSettings.reschedule(context);
+                BootService.scheduleAll(context);
             } catch (RuntimeException error) {
-                Log.w("NotifyReceiver", "Cannot restart reminders after boot", error);
+                Log.w("NotifyReceiver", "Cannot restart reminders", error);
             }
             return;
         }
