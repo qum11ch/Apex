@@ -24,8 +24,9 @@
 
         <TextView
             android:id="@+id/wd_header"
-            android:layout_width="wrap_content"
+            android:layout_width="0dp"
             android:layout_height="wrap_content"
+            android:layout_weight="1"
             android:includeFontPadding="false"
             android:maxLines="1"
             android:text="@string/wd_label"
@@ -34,6 +35,16 @@
             android:textSize="10sp"
             android:textStyle="bold"
             android:letterSpacing="0.08" />
+
+        <TextView
+            android:id="@+id/wd_season"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:includeFontPadding="false"
+            android:textColor="@color/widget_text_secondary"
+            android:textSize="10sp"
+            android:textStyle="bold"
+            android:visibility="gone" />
     </LinearLayout>
 
     <LinearLayout
@@ -94,15 +105,7 @@
             android:id="@+id/wd_photo"
             android:layout_width="104dp"
             android:layout_height="match_parent"
-            android:contentDescription="@null"
-            android:scaleType="fitEnd"
-            android:visibility="gone" />
-
-        <ImageView
-            android:id="@+id/wd_photo_wide"
-            android:layout_width="150dp"
-            android:layout_height="match_parent"
-            android:layout_marginTop="-20dp"
+            android:layout_marginBottom="-5dp"
             android:contentDescription="@null"
             android:scaleType="fitEnd"
             android:visibility="gone" />

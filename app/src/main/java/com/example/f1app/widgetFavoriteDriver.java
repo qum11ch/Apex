@@ -285,8 +285,9 @@ final class widgetFavoriteDriver {
         widgetGlyphs.tint(context, v, R.id.wd_heart, R.color.widget_text_secondary);
 
         int[] hidden = {
-                R.id.wd_stats, R.id.wd_extra, R.id.wd_recent_group, R.id.wd_photo_wide,
-                R.id.wd_action, R.id.wd_stale, R.id.wd_name, R.id.wd_title, R.id.wd_photo
+                R.id.wd_stats, R.id.wd_extra, R.id.wd_recent_group,
+                R.id.wd_action, R.id.wd_stale, R.id.wd_name, R.id.wd_season,
+                R.id.wd_photo, R.id.wd_title
         };
 
         for (int id : hidden) {
@@ -352,39 +353,43 @@ final class widgetFavoriteDriver {
         v.setViewVisibility(R.id.wd_stats, View.VISIBLE);
         v.setViewVisibility(R.id.wd_name, View.VISIBLE);
 
-        String driverId = data.optString("driverId");
         boolean wide = width >= 360;
-        boolean photo = width >= 240 && widgetDriverPhoto.bind(
-                context, v, wide ? R.id.wd_photo_wide : R.id.wd_photo, driverId);
+        boolean medium = width >= 240 && !wide;
 
-        v.setViewVisibility(R.id.wd_photo, photo && !wide ? View.VISIBLE : View.GONE);
-        v.setViewVisibility(R.id.wd_photo_wide, photo && wide ? View.VISIBLE : View.GONE);
+        int season = state.optInt("season");
+        String label = context.getString(R.string.wd_label);
 
-        int photoWidth = !photo ? 0 : (wide ? 154 : 108);
+        if (wide) {
+            v.setTextViewText(R.id.wd_header, label);
+            v.setViewVisibility(R.id.wd_season, View.VISIBLE);
+            v.setTextViewText(R.id.wd_season, String.valueOf(season));
+        } else {
+            v.setTextViewText(R.id.wd_header, label + " · " + season);
+        }
+
+        // The portrait exists only in the medium layout.
+        boolean photo = medium && widgetDriverPhoto.bind(
+                context, v, R.id.wd_photo, data.optString("driverId"), season);
+
+        v.setViewVisibility(R.id.wd_photo, photo ? View.VISIBLE : View.GONE);
 
         String fullName = state.optString("driver");
 
         if (photo) {
             boolean longName = fullName.length() > 17;
+
             image(context, v, R.id.wd_name, fullName,
                     R.font.good_timing_bd, 17,
-                    longName ? width - 24 - photoWidth : 600,
+                    longName ? width - 24 - 108 : 600,
                     longName ? 2 : 1);
         } else {
             image(context, v, R.id.wd_name, fullName,
-                    R.font.good_timing_bd, 17, width - 24 - photoWidth, 2);
+                    R.font.good_timing_bd, 17, width - 24, 2);
         }
 
-        v.setTextViewText(R.id.wd_header,
-                context.getString(R.string.wd_label) + " · "
-                        + state.optInt("season"));
-
-        metric(context, v, R.id.wd_position, data.optString("position", "—"),
-                width);
-        metric(context, v, R.id.wd_points, data.optString("points", "—"),
-                width);
-        metric(context, v, R.id.wd_wins, data.optString("wins", "—"),
-                width);
+        metric(context, v, R.id.wd_position, data.optString("position", "—"), width);
+        metric(context, v, R.id.wd_points, data.optString("points", "—"), width);
+        metric(context, v, R.id.wd_wins, data.optString("wins", "—"), width);
 
         boolean extras = wide ? height >= 230 : height >= 200;
         v.setViewVisibility(R.id.wd_extra, extras ? View.VISIBLE : View.GONE);
@@ -402,10 +407,8 @@ final class widgetFavoriteDriver {
                 && recentRows != null
                 && recentRows.length() > 0;
 
-        v.setViewVisibility(
-                R.id.wd_recent_group,
-                recent ? View.VISIBLE : View.GONE
-        );
+        v.setViewVisibility(R.id.wd_recent_group,
+                recent ? View.VISIBLE : View.GONE);
 
         // Always clear children: the host may reuse the previous layout.
         v.removeAllViews(R.id.wd_recent);
@@ -424,8 +427,7 @@ final class widgetFavoriteDriver {
                     .putExtra("driverName", fullName.substring(0, split))
                     .putExtra("driverFamilyName", fullName.substring(split + 1))
                     .putExtra("driverCode", data.optString("code"))
-                    .putExtra("currentSeason",
-                            String.valueOf(state.optInt("season")));
+                    .putExtra("currentSeason", String.valueOf(season));
 
             v.setOnClickPendingIntent(R.id.wd_root,
                     pending(context, open, "driver/" + data.optString("driverId")));
