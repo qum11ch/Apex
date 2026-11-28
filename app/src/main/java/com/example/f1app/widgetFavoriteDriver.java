@@ -30,7 +30,7 @@ final class widgetFavoriteDriver {
     private static final String KEY = "state";
     private static final int[] WIDTHS = {180, 240, 360};
     // RemoteViews accepts at most 16 size variants: keep WIDTHS * HEIGHTS <= 16
-    private static final int[] HEIGHTS = {140, 195, 200, 230, 260};
+    private static final int[] HEIGHTS = {140, 190, 200, 230, 260};
 
     /** The largest step that still fits, like the variant the system picks on Android 12+. */
     private static int snap(int value, int[] steps) {
@@ -316,8 +316,7 @@ final class widgetFavoriteDriver {
                 R.id.wd_action, R.id.wd_stale, R.id.wd_name, R.id.wd_season,
                 R.id.wd_photo, R.id.wd_title,
                 R.id.wd_team_row, R.id.wd_team_row_wide,
-                R.id.wd_team_logo, R.id.wd_team_logo_wide,
-                R.id.wd_podiums_card, R.id.wd_poles_card
+                R.id.wd_team_logo, R.id.wd_team_logo_wide
         };
 
         for (int id : hidden) {
@@ -396,12 +395,11 @@ final class widgetFavoriteDriver {
         String teamName = data.optString("teamName");
         boolean hasTeam = !teamName.isEmpty();
 
-        boolean compact = wide && height >= 195 && height < 260;
-        boolean extras = wide ? height >= 260 : height >= 200;
+        boolean extras = wide ? height >= 190 : height >= 200;
 
         JSONArray recentRows = data.optJSONArray("recent");
         boolean recent = wide
-                && height >= 195
+                && height >= 260
                 && recentRows != null
                 && recentRows.length() > 0;
 
@@ -443,19 +441,9 @@ final class widgetFavoriteDriver {
                     width - 24 - (inlineTeam ? 130 : 0), 2);
         }
 
-        int top = compact ? 5 : 3;
-
-        metric(context, v, R.id.wd_position, data.optString("position", "—"), width, top);
-        metric(context, v, R.id.wd_points, data.optString("points", "—"), width, top);
-        metric(context, v, R.id.wd_wins, data.optString("wins", "—"), width, top);
-
-        v.setViewVisibility(R.id.wd_podiums_card, compact ? View.VISIBLE : View.GONE);
-        v.setViewVisibility(R.id.wd_poles_card, compact ? View.VISIBLE : View.GONE);
-
-        if (compact) {
-            metric(context, v, R.id.wd_podiums_c, data.optString("podiums", "—"), width, 5);
-            metric(context, v, R.id.wd_poles_c, data.optString("poles", "—"), width, 5);
-        }
+        metric(context, v, R.id.wd_position, data.optString("position", "—"), width, 3);
+        metric(context, v, R.id.wd_points, data.optString("points", "—"), width, 3);
+        metric(context, v, R.id.wd_wins, data.optString("wins", "—"), width, 3);
 
         v.setViewVisibility(R.id.wd_extra, extras ? View.VISIBLE : View.GONE);
 

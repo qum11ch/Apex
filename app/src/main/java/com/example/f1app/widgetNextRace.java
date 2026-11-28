@@ -206,7 +206,8 @@ final class widgetNextRace {
                 : kind == MEDIUM ? widthDp - 32 - (hasWeather ? 130 : 0) : widthDp - 24;
 
         v.setImageViewBitmap(R.id.countdown_img, widgetGlyphs.time(context, parts[0], parts[1],
-                R.font.audiowide, kind == SMALL ? (heightDp >= 230 ? 28 : 24) : 32,
+                R.font.audiowide, kind == SMALL ? (heightDp >= 230 ? 28 : 24)
+                        : (kind == WIDE && heightDp < 232 ? 28 : 32),
                 kind == SMALL ? 12 : 14, Math.max(60, timeMax)));
         v.setContentDescription(R.id.countdown_img, describe(parts));
         widgetGlyphs.tint(context, v, R.id.countdown_img, timeColor);
@@ -280,7 +281,8 @@ final class widgetNextRace {
                     predictionRaceNameFormatter.getNameWithSeason(context, s.raceName, s.season));
 
             int circuitRes = getStringByName(s.circuitId + "_text");
-            v.setViewVisibility(R.id.circuit_name, circuitRes != 0 ? View.VISIBLE : View.GONE);
+            v.setViewVisibility(R.id.circuit_name,
+                    circuitRes != 0 && heightDp >= 232 ? View.VISIBLE : View.GONE);
 
             if (circuitRes != 0) {
                 v.setTextViewText(R.id.circuit_name, context.getString(circuitRes));
