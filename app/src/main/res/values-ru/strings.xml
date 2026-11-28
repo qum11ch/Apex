@@ -1458,7 +1458,6 @@
     <string name="wd_loading">Загружаем статистику пилота…</string>
     <string name="wd_error">Не удалось обновить статистику. Попробуйте позже.</string>
     <string name="wd_no_entry">У пилота нет позиции в чемпионате %1$d года.</string>
-    <string name="wd_season">Сезон %1$d</string>
     <string name="wd_position">Место</string>
     <string name="wd_points">Очки</string>
     <string name="wd_wins">Победы</string>

@@ -1477,7 +1477,6 @@
     <string name="wd_loading">Loading driver statistics…</string>
     <string name="wd_error">Could not update the statistics. Try again later.</string>
     <string name="wd_no_entry">No championship entry for this driver in %1$d.</string>
-    <string name="wd_season">Season %1$d</string>
     <string name="wd_position">Position</string>
     <string name="wd_points">Points</string>
     <string name="wd_wins">Wins</string>

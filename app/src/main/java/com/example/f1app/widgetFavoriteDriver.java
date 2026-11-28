@@ -286,8 +286,10 @@ final class widgetFavoriteDriver {
         image(context, v, R.id.wd_name, fullName,
                 R.font.good_timing_bd, 17, width - 24, 2);
 
-        v.setTextViewText(R.id.wd_season,
-                context.getString(R.string.wd_season, state.optInt("season")));
+        v.setTextViewText(
+                R.id.wd_season,
+                String.valueOf(state.optInt("season"))
+        );
 
         metric(context, v, R.id.wd_position, data.optString("position", "—"),
                 width);
