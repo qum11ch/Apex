@@ -149,10 +149,6 @@ final class widgetFavoriteDriver {
             widgetDriverSeasonLoader.load(
                     app, requestedSeason, favorites.driver, false,
                     (state, snapshot, stale) -> {
-                        android.util.Log.w("FavoriteDriverWidget",
-                                "driver=" + favorites.driver + " season=" + requestedSeason
-                                        + " state=" + state + " stale=" + stale);
-
                         if (mine != generation) {
                             done.run();
                             return;
@@ -297,8 +293,6 @@ final class widgetFavoriteDriver {
         int height = options.getInt(landscape
                 ? AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT
                 : AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 230);
-
-        android.util.Log.d("FavoriteDriverWidget", "raw size " + width + "x" + height);
 
         manager.updateAppWidget(id,
                 build(context, state, snap(width, WIDTHS), snap(height, HEIGHTS)));
