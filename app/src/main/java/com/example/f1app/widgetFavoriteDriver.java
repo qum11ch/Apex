@@ -7,7 +7,6 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.res.Configuration;
-import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.util.SizeF;
@@ -167,32 +166,22 @@ final class widgetFavoriteDriver {
                             return;
                         }
 
+                        // Statistics are already drawn: now the picture, then the logo.
                         widgetDriverPhoto.ensure(app,
                                 snapshot.optString("driverId"),
                                 snapshot.optString("code"),
                                 requestedSeason,
-                                changed -> {
-                                    widgetDriverPhoto.ensure(app,
-                                            snapshot.optString("driverId"),
-                                            snapshot.optString("code"),
-                                            requestedSeason,
-                                            photoChanged -> widgetTeamLogo.ensure(
-                                                    app,
-                                                    snapshot.optString("teamId"),
-                                                    logoChanged -> {
-                                                        if ((photoChanged || logoChanged) && mine == generation) {
-                                                            updateAll(app);
-                                                        }
+                                photoChanged -> widgetTeamLogo.ensure(
+                                        app,
+                                        snapshot.optString("teamId"),
+                                        logoChanged -> {
+                                            if ((photoChanged || logoChanged)
+                                                    && mine == generation) {
+                                                updateAll(app);
+                                            }
 
-                                                        done.run();
-                                                    }));
-
-                                    if (changed && mine == generation) {
-                                        updateAll(app);
-                                    }
-
-                                    done.run();
-                                });
+                                            done.run();
+                                        }));
                     });
         });
     }
@@ -274,6 +263,7 @@ final class widgetFavoriteDriver {
                     views.put(new SizeF(w, h), build(context, state, w, h));
                 }
             }
+
             manager.updateAppWidget(id, new RemoteViews(views));
             return;
         }
@@ -302,7 +292,9 @@ final class widgetFavoriteDriver {
         int[] hidden = {
                 R.id.wd_stats, R.id.wd_extra, R.id.wd_recent_group,
                 R.id.wd_action, R.id.wd_stale, R.id.wd_name, R.id.wd_season,
-                R.id.wd_photo, R.id.wd_title
+                R.id.wd_photo, R.id.wd_title,
+                R.id.wd_team_row, R.id.wd_team_row_wide,
+                R.id.wd_team_logo, R.id.wd_team_logo_wide
         };
 
         for (int id : hidden) {
@@ -378,6 +370,8 @@ final class widgetFavoriteDriver {
 
         int season = state.optInt("season");
         String label = context.getString(R.string.wd_label);
+        String teamName = data.optString("teamName");
+        boolean inlineTeam = wide && !teamName.isEmpty();
 
         if (wide) {
             v.setTextViewText(R.id.wd_header, label);
@@ -404,7 +398,8 @@ final class widgetFavoriteDriver {
                     longName ? 2 : 1);
         } else {
             image(context, v, R.id.wd_name, fullName,
-                    R.font.good_timing_bd, 17, width - 24, 2);
+                    R.font.good_timing_bd, 17,
+                    width - 24 - (inlineTeam ? 130 : 0), 2);
         }
 
         metric(context, v, R.id.wd_position, data.optString("position", "—"), width);
@@ -437,23 +432,44 @@ final class widgetFavoriteDriver {
             drawRecent(context, v, recentRows, width);
         }
 
-        String teamName = data.optString("teamName");
+        // Team under the name: tall small cards and medium cards that have room.
+        boolean below;
 
-        // 24 padding + 14 header + stats rows + recent results; the row needs 58dp above the chips
-        int used = 24 + 14 + (extras ? 110 : 53) + (recent ? 70 : 0);
-        boolean showTeam = width >= 240
-                && !teamName.isEmpty()
-                && height - used >= 58;
+        if (wide) {
+            below = false;
+        } else if (medium) {
+            // 24 padding + 14 header + stats rows + recent results; the row needs 58dp above the chips
+            int used = 24 + 14 + (extras ? 110 : 53) + (recent ? 70 : 0);
+            below = height - used >= 58;
+        } else {
+            below = height >= 200;
+        }
 
-        v.setViewVisibility(R.id.wd_team_row, showTeam ? View.VISIBLE : View.GONE);
+        below = below && !teamName.isEmpty();
 
-        if (showTeam) {
+        v.setViewVisibility(R.id.wd_team_row, below ? View.VISIBLE : View.GONE);
+
+        if (below) {
             v.setTextViewText(R.id.wd_team_name, teamName);
 
             boolean logo = widgetTeamLogo.bind(
                     context, v, R.id.wd_team_logo, data.optString("teamId"));
 
             v.setViewVisibility(R.id.wd_team_logo, logo ? View.VISIBLE : View.GONE);
+        }
+
+        // Team at the right end of the name line in wide.
+        v.setViewVisibility(R.id.wd_team_row_wide,
+                inlineTeam ? View.VISIBLE : View.GONE);
+
+        if (inlineTeam) {
+            v.setTextViewText(R.id.wd_team_name_wide, teamName);
+
+            boolean logo = widgetTeamLogo.bind(
+                    context, v, R.id.wd_team_logo_wide, data.optString("teamId"));
+
+            v.setViewVisibility(R.id.wd_team_logo_wide,
+                    logo ? View.VISIBLE : View.GONE);
         }
 
         v.setViewVisibility(R.id.wd_stale,
@@ -532,6 +548,7 @@ final class widgetFavoriteDriver {
             if (background != R.drawable.widget_chip) {
                 chip.setInt(R.id.wdr_root, "setBackgroundResource", background);
             }
+
             chip.setTextViewText(R.id.wdr_round, raceCode(row.optString("raceName")));
             widgetGlyphs.textColor(context, chip, R.id.wdr_round, secondary);
 
@@ -635,16 +652,7 @@ final class widgetFavoriteDriver {
         int columns = secondRow ? 2 : 3;
         int room = Math.max(32, (width - 24) / columns - 8);
 
-        image(
-                context,
-                v,
-                id,
-                text,
-                R.font.audiowide,
-                23,
-                room,
-                1
-        );
+        image(context, v, id, text, R.font.audiowide, 23, room, 1);
     }
 
     private static void image(Context context, RemoteViews v, int id,
