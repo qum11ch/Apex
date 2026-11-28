@@ -25,7 +25,7 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 
 final class widgetFavoriteDriver {
-
+    private static int generation;
     private static final String PREFS = "widget_favorite_driver";
     private static final String KEY = "state";
 
@@ -85,6 +85,8 @@ final class widgetFavoriteDriver {
                 return;
             }
 
+            final int mine = ++generation;
+
             widgetSnapshot common = widgetSnapshotStore.load(app);
             int season;
 
@@ -92,6 +94,10 @@ final class widgetFavoriteDriver {
                 season = common == null ? 0 : Integer.parseInt(common.season);
             } catch (NumberFormatException error) {
                 season = 0;
+            }
+
+            if (season < 1950) {
+                season = java.time.LocalDate.now().getYear();
             }
 
             if (!favorites.hasDriver()) {
@@ -127,6 +133,15 @@ final class widgetFavoriteDriver {
             widgetDriverSeasonLoader.load(
                     app, requestedSeason, favorites.driver, false,
                     (state, snapshot, stale) -> {
+                        android.util.Log.w("FavoriteDriverWidget",
+                                "driver=" + favorites.driver + " season=" + requestedSeason
+                                        + " state=" + state + " stale=" + stale);
+
+                        if (mine != generation) {
+                            done.run();
+                            return;
+                        }
+
                         if (owner.equals(uid())) {
                             String status;
 
