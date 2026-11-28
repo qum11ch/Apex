@@ -368,48 +368,29 @@ final class widgetFavoriteDriver {
             int position = row.optInt("position", 0);
             String positionText = row.optString("positionText", "—");
             String result = resultLabel(positionText, position);
-            boolean podium = position >= 1
-                    && position <= 3
-                    && String.valueOf(position).equals(positionText);
 
-            chip.setTextViewText(
-                    R.id.wdr_round,
-                    context.getString(
-                            R.string.wd_result_round,
-                            row.optInt("round")
-                    )
-            );
+            boolean classified = String.valueOf(position).equals(positionText.trim());
+            int color = R.color.widget_text;
 
-            chip.setInt(
-                    R.id.wdr_root,
-                    "setBackgroundResource",
-                    podium
-                            ? R.drawable.widget_chip_selected
-                            : R.drawable.widget_chip
-            );
+            if (classified && position == 1) {
+                color = R.color.widget_podium_gold;
+            } else if (classified && position == 2) {
+                color = R.color.widget_podium_silver;
+            } else if (classified && position == 3) {
+                color = R.color.widget_podium_bronze;
+            }
+
+            String raceName = predictionRaceNameFormatter.getName(
+                    context, row.optString("raceName"));
+
+            chip.setTextViewText(R.id.wdr_round, raceCode(row.optString("raceName")));
 
             chip.setImageViewBitmap(
                     R.id.wdr_result,
-                    widgetGlyphs.fit(
-                            context,
-                            result,
-                            R.font.audiowide,
-                            18,
-                            textWidth
-                    )
+                    widgetGlyphs.fit(context, result, R.font.audiowide, 18, textWidth)
             );
 
-            widgetGlyphs.tint(
-                    context,
-                    chip,
-                    R.id.wdr_result,
-                    podium ? R.color.hero_accent : R.color.widget_text
-            );
-
-            String raceName = predictionRaceNameFormatter.getName(
-                    context,
-                    row.optString("raceName")
-            );
+            widgetGlyphs.tint(context, chip, R.id.wdr_result, color);
 
             chip.setContentDescription(
                     R.id.wdr_root,
@@ -422,6 +403,55 @@ final class widgetFavoriteDriver {
             );
 
             parent.addView(R.id.wd_recent, chip);
+        }
+    }
+
+    private static String raceCode(String raceName) {
+        if (raceName == null) {
+            return "—";
+        }
+
+        String name = raceName.toLowerCase(java.util.Locale.ROOT)
+                .replace(" grand prix", "")
+                .trim();
+
+        switch (name) {
+            case "australian": return "AUS";
+            case "chinese": return "CHN";
+            case "japanese": return "JPN";
+            case "bahrain": return "BHR";
+            case "saudi arabian": return "SAU";
+            case "miami": return "MIA";
+            case "emilia romagna": return "EMI";
+            case "monaco": return "MON";
+            case "spanish": return "ESP";
+            case "madrid": return "MAD";
+            case "canadian": return "CAN";
+            case "austrian": return "AUT";
+            case "british": return "GBR";
+            case "belgian": return "BEL";
+            case "hungarian": return "HUN";
+            case "dutch": return "NED";
+            case "italian": return "ITA";
+            case "azerbaijan": return "AZE";
+            case "singapore": return "SIN";
+            case "united states": return "USA";
+            case "mexico city":
+            case "mexican": return "MEX";
+            case "são paulo":
+            case "sao paulo":
+            case "brazilian": return "BRA";
+            case "las vegas": return "LVG";
+            case "qatar": return "QAT";
+            case "abu dhabi": return "ABU";
+            case "french": return "FRA";
+            case "portuguese": return "POR";
+            case "turkish": return "TUR";
+            default:
+                String letters = name.replaceAll("[^\\p{L}]", "");
+                return letters.length() >= 3
+                        ? letters.substring(0, 3).toUpperCase(java.util.Locale.ROOT)
+                        : letters.toUpperCase(java.util.Locale.ROOT);
         }
     }
 
