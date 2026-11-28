@@ -254,6 +254,7 @@ final class widgetFavoriteDriver {
             views.put(new SizeF(180, 140), build(context, state, 180, 140));
             views.put(new SizeF(240, 140), build(context, state, 240, 140));
             views.put(new SizeF(180, 230), build(context, state, 180, 230));
+            views.put(new SizeF(360, 140), build(context, state, 360, 140));
             views.put(new SizeF(240, 230), build(context, state, 240, 230));
             views.put(new SizeF(360, 230), build(context, state, 360, 230));
             manager.updateAppWidget(id, new RemoteViews(views));
@@ -282,7 +283,7 @@ final class widgetFavoriteDriver {
         widgetGlyphs.tint(context, v, R.id.wd_heart, R.color.widget_text_secondary);
 
         int[] hidden = {
-                R.id.wd_stats, R.id.wd_extra, R.id.wd_recent_group,
+                R.id.wd_stats, R.id.wd_extra, R.id.wd_recent_group, R.id.wd_photo_wide,
                 R.id.wd_action, R.id.wd_stale, R.id.wd_name, R.id.wd_season, R.id.wd_title, R.id.wd_photo
         };
 
@@ -350,14 +351,19 @@ final class widgetFavoriteDriver {
         v.setViewVisibility(R.id.wd_name, View.VISIBLE);
         v.setViewVisibility(R.id.wd_season, View.VISIBLE);
 
+        String driverId = data.optString("driverId");
+        boolean wide = width >= 360;
         boolean photo = width >= 240 && widgetDriverPhoto.bind(
-                context, v, R.id.wd_photo, data.optString("driverId"));
+                context, v, wide ? R.id.wd_photo_wide : R.id.wd_photo, driverId);
 
-        v.setViewVisibility(R.id.wd_photo, photo ? View.VISIBLE : View.GONE);
+        v.setViewVisibility(R.id.wd_photo, photo && !wide ? View.VISIBLE : View.GONE);
+        v.setViewVisibility(R.id.wd_photo_wide, photo && wide ? View.VISIBLE : View.GONE);
+
+        int photoWidth = !photo ? 0 : (wide ? 124 : 76);
 
         String fullName = state.optString("driver");
         image(context, v, R.id.wd_name, fullName,
-                R.font.good_timing_bd, 17, width - 24 - (photo ? 64 : 0), 2);
+                R.font.good_timing_bd, 17, width - 24 - photoWidth, 2);
 
         v.setTextViewText(
                 R.id.wd_season,
