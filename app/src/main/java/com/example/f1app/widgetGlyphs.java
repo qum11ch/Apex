@@ -20,6 +20,8 @@ import androidx.core.content.res.ResourcesCompat;
 
 import java.util.Locale;
 
+import androidx.core.graphics.ColorUtils;
+
 /**
  * The launcher inflates the widgets and does not apply the fonts of the app, so the text is drawn
  * here in white with the font of the app; the colour is set on the picture by tint(), separately for
@@ -76,6 +78,24 @@ final class widgetGlyphs {
                     & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
             v.setTextColor(viewId, night ? dark : light);
         }
+    }
+
+    static void textColorAlpha(Context context, RemoteViews v, int viewId, int colorRes,
+                               float lightFactor, float darkFactor) {
+        int light = scaleAlpha(ContextCompat.getColor(themed(context, false), colorRes), lightFactor);
+        int dark = scaleAlpha(ContextCompat.getColor(themed(context, true), colorRes), darkFactor);
+
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            v.setColorInt(viewId, "setTextColor", light, dark);
+        } else {
+            boolean night = (context.getResources().getConfiguration().uiMode
+                    & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
+            v.setTextColor(viewId, night ? dark : light);
+        }
+    }
+
+    private static int scaleAlpha(int color, float factor) {
+        return ColorUtils.setAlphaComponent(color, Math.round(Color.alpha(color) * factor));
     }
 
     /** "4 ч 42 мин": the numbers big, the units smaller and paler, one baseline; shrinks to fit. */

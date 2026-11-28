@@ -20,6 +20,7 @@ import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
 
+import java.io.File;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
@@ -681,5 +682,25 @@ final class widgetFavoriteDriver {
                 "favorite-driver/" + route,
                 intent.getStringExtra("currentSeason")
         );
+    }
+
+    static void clearStored(Context context) {
+        Context app = context.getApplicationContext();
+        prefs(app).edit().clear().apply();
+
+        File[] files = app.getFilesDir().listFiles();
+
+        if (files == null) {
+            return;
+        }
+
+        for (File file : files) {
+            String name = file.getName();
+
+            if (name.startsWith("widget_photo_") || name.startsWith("widget_logo_")) {
+                //noinspection ResultOfMethodCallIgnored
+                file.delete();
+            }
+        }
     }
 }

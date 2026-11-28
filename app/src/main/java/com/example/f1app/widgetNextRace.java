@@ -301,7 +301,9 @@ final class widgetNextRace {
                 v.setTextViewText(RT[i], dayTime.format(Instant.ofEpochMilli(x.start)));
                 v.setInt(ROW[i], "setBackgroundResource",
                         selected ? R.drawable.widget_chip_selected : R.drawable.widget_chip);
-                v.setFloat(ROW[i], "setAlpha", done && !selected ? doneAlpha : 1f);
+                dim(context, v, ROW[i], done && !selected, doneAlpha,
+                        new int[]{RL[i], RT[i]},
+                        new int[]{R.color.widget_text, R.color.widget_text_secondary});
             }
 
             return v;
@@ -334,7 +336,9 @@ final class widgetNextRace {
                 v.setTextViewText(TM[i], time.format(Instant.ofEpochMilli(x.start)));
                 v.setInt(COL[i], "setBackgroundResource",
                         selected ? R.drawable.widget_chip_selected : R.drawable.widget_chip);
-                v.setFloat(COL[i], "setAlpha", done && !selected ? doneAlpha : 1f);
+                dim(context, v, COL[i], done && !selected, doneAlpha,
+                        new int[]{LBL[i], DY[i], TM[i]},
+                        new int[]{R.color.widget_text, R.color.widget_text_secondary, R.color.widget_text});
             }
         }
 
@@ -531,6 +535,20 @@ final class widgetNextRace {
         v.setImageViewBitmap(R.id.headline, widgetGlyphs.text(context, message,
                 R.font.good_timing_bd, 20, kind == WIDE ? widthDp - 194 : widthDp - 32, 2, false));
         widgetGlyphs.tint(context, v, R.id.headline, R.color.widget_text);
+    }
+
+    /** setAlpha is not remotable before Android 12, so older versions dim the texts instead. */
+    private static void dim(Context context, RemoteViews v, int container, boolean dimmed,
+                            float alpha, int[] texts, int[] colors) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            v.setFloat(container, "setAlpha", dimmed ? alpha : 1f);
+            return;
+        }
+
+        for (int i = 0; i < texts.length; i++) {
+            widgetGlyphs.textColorAlpha(context, v, texts[i], colors[i],
+                    dimmed ? 0.62f : 1f, dimmed ? 0.45f : 1f);
+        }
     }
 
     /** The same rule as the schedule lists: the city and the country, no city for Monaco and Singapore. */

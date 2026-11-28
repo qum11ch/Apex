@@ -32,6 +32,8 @@ public class favoriteDriverWidgetProvider extends AppWidgetProvider {
 
     @Override
     public void onDisabled(Context context) {
+        widgetFavoriteDriver.clearStored(context);
+
         if (!widgetRegistry.hasAny(context)) {
             widgetRefreshWorker.cancel(context);
         }
