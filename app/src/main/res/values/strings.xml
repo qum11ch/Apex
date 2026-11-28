@@ -1488,4 +1488,7 @@
     <string name="wd_stale">Saved data</string>
     <string name="wd_result_round">R%1$d</string>
     <string name="wd_result_accessibility">%1$s, result %2$s. %3$s</string>
+
+    <string name="wd_preview_name" translatable="false">Alex Morgan</string>
+    <string name="wd_preview_season" translatable="false">2026</string>
 </resources>
