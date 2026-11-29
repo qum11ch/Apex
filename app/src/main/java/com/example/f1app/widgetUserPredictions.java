@@ -30,7 +30,9 @@ import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
 
+import java.io.File;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
@@ -46,7 +48,8 @@ import java.util.concurrent.atomic.AtomicInteger;
 /** The widget of the prediction game: the numbers, the open predictions and the last results. */
 final class widgetUserPredictions {
     static final String ACTION_TICK = "com.example.f1app.WIDGET_PREDICTIONS_TICK";
-
+    private static final int WHEN_MIN_WIDTH = 360;
+    private static final String WAITING = "—";
     private static final String PREFS = "widget_user_predictions";
     private static final String KEY = "state";
     private static final int[] WIDTHS = {180, 240, 360};
@@ -130,6 +133,14 @@ final class widgetUserPredictions {
             return;
         }
 
+        String demo = demoMode(app);
+
+        if (demo != null) {
+            applyDemo(app, owner, demo);
+            done.run();
+            return;
+        }
+
         final int mine = ++generation;
         DatabaseReference root = FirebaseDatabase.getInstance().getReference();
 
@@ -183,8 +194,7 @@ final class widgetUserPredictions {
                     userPredictionAnswer answer = answers.get(entry.getKey());
 
                     row.put("r", answer != null);
-                    row.put("a", answer == null || answer.getOptionTitle() == null
-                            ? "" : answer.getOptionTitle());
+                    row.put("a", pick(answer, row.optString("o")));
                     rows.add(row);
                 }
 
@@ -310,6 +320,8 @@ final class widgetUserPredictions {
                                 row.put("p", points);
                                 row.put("te", title == null || title.getEn() == null ? "" : title.getEn());
                                 row.put("tr", title == null || title.getRu() == null ? "" : title.getRu());
+                                row.put("o", child.child("optionType").getValue(String.class) == null
+                                        ? "" : child.child("optionType").getValue(String.class));
                                 open.put(child.getKey(), row);
                             } catch (JSONException ignored) {
                                 // this prediction is skipped
@@ -371,6 +383,49 @@ final class widgetUserPredictions {
         } catch (JSONException error) {
             android.util.Log.e("PredictionsWidget", "Cannot save state", error);
         }
+    }
+
+    /** The chosen option as a short text: the title, or the readable id (the surname for a driver). */
+    private static String pick(userPredictionAnswer answer, String optionType) {
+        if (answer == null) {
+            return "";
+        }
+
+        String title = answer.getOptionTitle();
+
+        if (title != null && !title.trim().isEmpty()) {
+            return title.trim();
+        }
+
+        String id = answer.getOptionId();
+
+        if (id == null || id.trim().isEmpty()) {
+            return "";
+        }
+
+        String[] parts = id.trim().split("[_\\-\\s]+");
+
+        if ("driver".equals(optionType)) {
+            return capital(parts[parts.length - 1]);
+        }
+
+        StringBuilder out = new StringBuilder();
+
+        for (String part : parts) {
+            if (out.length() > 0) {
+                out.append(' ');
+            }
+
+            out.append(capital(part));
+        }
+
+        return out.toString();
+    }
+
+    private static String capital(String word) {
+        return word.isEmpty() ? word
+                : word.substring(0, 1).toUpperCase(Locale.ROOT)
+                + word.substring(1).toLowerCase(Locale.ROOT);
     }
 
     private static JSONObject read(Context context) {
@@ -701,7 +756,7 @@ final class widgetUserPredictions {
         v.setViewVisibility(R.id.wp_rows, shown > 0 ? View.VISIBLE : View.GONE);
 
         if (shown > 0) {
-            drawRows(context, v, rows, shown);
+            drawRows(context, v, rows, shown, width >= WHEN_MIN_WIDTH);
         }
 
         boolean sub = shown == 0 && afterRibbon >= 18;
@@ -731,7 +786,8 @@ final class widgetUserPredictions {
         }
     }
 
-    private static void drawRows(Context context, RemoteViews v, JSONArray rows, int shown) {
+    private static void drawRows(Context context, RemoteViews v, JSONArray rows, int shown,
+                                 boolean withDate) {
         boolean ru = "ru".equals(Locale.getDefault().getLanguage());
 
         for (int i = 0; i < shown; i++) {
@@ -751,21 +807,25 @@ final class widgetUserPredictions {
                 title = row.optString(ru ? "te" : "tr");
             }
 
-            String answer = row.optString("a");
-
-            if (answered && !answer.isEmpty()) {
-                title = title + " · " + answer;
-            }
-
+            String pick = answered ? row.optString("a") : "";
             double max = row.optDouble("p", 0);
-            String time = when(row.optLong("d"));
 
-            if (!answered && max > 0) {
-                time = "+" + formatPoints(max) + " · " + time;
+            // the right side: the date only where there is room for it
+            String right;
+
+            if (answered) {
+                right = withDate ? when(row.optLong("d")) : WAITING;
+            } else {
+                String points = max > 0 ? "+" + formatPoints(max) : "";
+                right = withDate
+                        ? (points.isEmpty() ? "" : points + " · ") + when(row.optLong("d"))
+                        : (points.isEmpty() ? WAITING : points);
             }
 
             item.setTextViewText(R.id.wpr_title, title);
-            item.setTextViewText(R.id.wpr_time, time);
+            item.setViewVisibility(R.id.wpr_pick, pick.isEmpty() ? View.GONE : View.VISIBLE);
+            item.setTextViewText(R.id.wpr_pick, "· " + pick);
+            item.setTextViewText(R.id.wpr_time, right);
             widgetGlyphs.tint(context, item, R.id.wpr_dot,
                     answered ? R.color.widget_text_secondary : R.color.hero_accent);
             v.addView(R.id.wp_rows, item);
@@ -792,7 +852,7 @@ final class widgetUserPredictions {
 
             int background = R.drawable.widget_chip;
             int color = R.color.widget_text_secondary;
-            String text = "…";
+            String text = WAITING;
 
             if ("correct".equals(result)) {
                 background = R.drawable.widget_chip_correct;
@@ -813,5 +873,81 @@ final class widgetUserPredictions {
             widgetGlyphs.textColor(context, chip, R.id.wpx_chip, color);
             v.addView(R.id.wp_ribbon, chip);
         }
+    }
+
+    // ---------- debug demo: files/widget_demo switches it on ----------
+
+    private static String demoMode(Context context) {
+        if (!BuildConfig.DEBUG) {
+            return null;
+        }
+
+        File file = new File(context.getFilesDir(), "widget_demo");
+
+        if (!file.exists()) {
+            return null;
+        }
+
+        try (java.io.BufferedReader reader = new java.io.BufferedReader(
+                new java.io.FileReader(file))) {
+            String line = reader.readLine();
+            return line == null || line.trim().isEmpty() ? "ready" : line.trim();
+        } catch (java.io.IOException error) {
+            return "ready";
+        }
+    }
+
+    private static JSONObject sampleData(long now, boolean withRows) throws JSONException {
+        long hour = 3_600_000L;
+
+        JSONObject data = new JSONObject();
+        data.put("points", "184");
+        data.put("count", 38);
+        data.put("correct", 27);
+        data.put("incorrect", 9);
+        data.put("seasonRank", 12);
+        data.put("globalRank", 148);
+
+        JSONArray rows = new JSONArray();
+
+        if (withRows) {
+            rows.put(new JSONObject().put("d", now + 5 * hour).put("p", 10)
+                    .put("te", "Race winner").put("tr", "Победитель гонки")
+                    .put("r", false).put("a", ""));
+            rows.put(new JSONObject().put("d", now + 28 * hour).put("p", 5)
+                    .put("te", "Safety car").put("tr", "Машина безопасности")
+                    .put("r", true).put("a", "Да"));
+            rows.put(new JSONObject().put("d", now + 52 * hour).put("p", 8)
+                    .put("te", "Norris vs Piastri").put("tr", "Норрис или Пиастри")
+                    .put("r", false).put("a", ""));
+        }
+
+        data.put("rows", rows);
+        data.put("recent", new JSONArray()
+                .put(new JSONObject().put("r", "correct").put("p", 10))
+                .put(new JSONObject().put("r", "incorrect").put("p", 0))
+                .put(new JSONObject().put("r", "correct").put("p", 5))
+                .put(new JSONObject().put("r", "tie").put("p", 2))
+                .put(new JSONObject().put("r", "pending").put("p", 0)));
+        return data;
+    }
+
+    private static void applyDemo(Context app, String owner, String mode) {
+        long now = System.currentTimeMillis();
+        String season = String.valueOf(LocalDate.now().getYear());
+
+        try {
+            if ("empty".equals(mode)) {
+                save(app, owner, season, "empty", sampleData(now, true));
+            } else if ("bare".equals(mode)) {
+                save(app, owner, season, "empty", sampleData(now, false));
+            } else {
+                save(app, owner, season, "ready", sampleData(now, true));
+            }
+        } catch (JSONException ignored) {
+            // the real state stays
+        }
+
+        updateAll(app);
     }
 }
