@@ -146,6 +146,8 @@
     <color name="widget_on_issue">#FFFFFF</color>
     <color name="widget_on_issue_secondary">#CCFFFFFF</color>
 
-    <color name="widget_prediction_question">#FF475569</color>
-    <color name="widget_prediction_pick">#FF000000</color>
+    <color name="pred_text_light">#FF475569</color>
+    <color name="pred_accent_light">#FF000000</color>
+    <color name="pred_text_dark">#B3FFFFFF</color>
+    <color name="pred_accent_dark">#FFFFFFFF</color>
 </resources>

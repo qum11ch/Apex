@@ -712,11 +712,12 @@ final class widgetUserPredictions {
 
     private static void fill(Context context, RemoteViews v, JSONObject data, int season,
                              int width, int height, long now, boolean preview) {
-
-        // the preview draws its own theme, the widget follows the theme of the system
-        Context colors = preview ? context : bySystemTheme(context);
+        boolean night = isNight(context, preview);
         boolean five = width >= 360;
         int columns = five ? 5 : 3;
+
+        android.util.Log.d("PredictionsWidget", "night system="
+                + isNight(context, false) + " context=" + isNight(context, true));
 
         long count = data.optLong("count");
         long correct = data.optLong("correct");
@@ -769,7 +770,7 @@ final class widgetUserPredictions {
         v.setViewVisibility(R.id.wp_rows, shown > 0 ? View.VISIBLE : View.GONE);
 
         if (shown > 0) {
-            drawRows(context, colors, v, rows, shown, width);
+            drawRows(context, night, v, rows, shown, width);
         }
 
         boolean sub = shown == 0 && afterRibbon >= 18;
@@ -799,7 +800,7 @@ final class widgetUserPredictions {
         }
     }
 
-    private static void drawRows(Context context, Context colors, RemoteViews v, JSONArray rows,
+    private static void drawRows(Context context, boolean night, RemoteViews v, JSONArray rows,
                                  int shown, int width) {
         boolean ru = "ru".equals(Locale.getDefault().getLanguage());
         boolean withDate = width >= WHEN_MIN_WIDTH;
@@ -832,7 +833,7 @@ final class widgetUserPredictions {
                 right = max > 0 ? right + " · " + when(row.optLong("d")) : when(row.optLong("d"));
             }
 
-            item.setTextViewText(R.id.wpr_title, leftText(colors, title, pick));
+            item.setTextViewText(R.id.wpr_title, leftText(context, night, title, pick));
             item.setTextViewText(R.id.wpr_time, right);
             widgetGlyphs.tint(context, item, R.id.wpr_dot,
                     answered ? R.color.widget_text_secondary : R.color.hero_accent);
@@ -840,14 +841,24 @@ final class widgetUserPredictions {
         }
     }
 
-    /** One text: the question is dim, the chosen option is bright and bold; only the end is cut. */
-    private static CharSequence leftText(Context colors, String title, String pick) {
+    /** The widget is drawn by the launcher: the theme of the system decides, not the one of the app. */
+    private static boolean isNight(Context context, boolean preview) {
+        int mode = preview
+                ? context.getResources().getConfiguration().uiMode
+                : Resources.getSystem().getConfiguration().uiMode;
+
+        return (mode & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
+    }
+
+    private static CharSequence leftText(Context context, boolean night, String title, String pick) {
         if (pick.isEmpty()) {
             return title;
         }
 
-        int question = ContextCompat.getColor(colors, R.color.widget_prediction_question);
-        int bright = ContextCompat.getColor(colors, R.color.widget_prediction_pick);
+        int question = ContextCompat.getColor(context,
+                night ? R.color.pred_text_dark : R.color.pred_text_light);
+        int bright = ContextCompat.getColor(context,
+                night ? R.color.pred_accent_dark : R.color.pred_accent_light);
 
         SpannableStringBuilder text = new SpannableStringBuilder(title);
         text.setSpan(new ForegroundColorSpan(question), 0, title.length(),
