@@ -135,7 +135,7 @@ final class widgetDriverSeasonLoader {
                         driverId = driver.getString("driverId");
 
                         snapshot = new JSONObject();
-                        snapshot.put("v", 3);
+                        snapshot.put("v", 4);
                         snapshot.put("season", season);
                         snapshot.put("fullName", fullName);
                         snapshot.put("driverId", driverId);
@@ -177,6 +177,9 @@ final class widgetDriverSeasonLoader {
                 JSONArray races = races(response);
                 List<JSONObject> results = new ArrayList<>();
                 int podiums = 0;
+                int scored = 0;
+                int best = 0;
+                int retired = 0;
 
                 for (int i = 0; i < races.length(); i++) {
                     JSONObject race = races.getJSONObject(i);
@@ -188,6 +191,20 @@ final class widgetDriverSeasonLoader {
 
                     JSONObject row = rows.getJSONObject(0);
                     int position = row.getInt("position");
+
+                    String finishText = row.getString("positionText");
+
+                    if (row.optDouble("points", 0) > 0) {
+                        scored++;
+                    }
+
+                    if (String.valueOf(position).equals(finishText) && (best == 0 || position < best)) {
+                        best = position;
+                    }
+
+                    if ("R".equals(finishText)) {
+                        retired++;
+                    }
 
                     if (position >= 1 && position <= 3) {
                         podiums++;
@@ -213,6 +230,9 @@ final class widgetDriverSeasonLoader {
                 }
 
                 snapshot.put("podiums", podiums);
+                snapshot.put("scored", scored);
+                snapshot.put("best", best);
+                snapshot.put("retired", retired);
                 snapshot.put("raceResultsCount", results.size());
                 snapshot.put("recent", recent);
 
@@ -367,7 +387,7 @@ final class widgetDriverSeasonLoader {
 
         try {
             JSONObject value = new JSONObject(raw);
-            return value.optInt("v") == 3 ? value : null;
+            return value.optInt("v") == 4 ? value : null;
         } catch (JSONException error) {
             return null;
         }

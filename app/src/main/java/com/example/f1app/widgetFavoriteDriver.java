@@ -310,7 +310,7 @@ final class widgetFavoriteDriver {
         int[] hidden = {
                 R.id.wd_stats, R.id.wd_extra, R.id.wd_recent_group,
                 R.id.wd_action, R.id.wd_stale, R.id.wd_name, R.id.wd_season,
-                R.id.wd_photo, R.id.wd_title, R.id.wd_wash,
+                R.id.wd_photo, R.id.wd_title, R.id.wd_wash, R.id.wd_summary,
                 R.id.wd_team_row, R.id.wd_team_row_wide,
                 R.id.wd_logo_box, R.id.wd_logo_box_wide,
                 R.id.wd_podiums_card, R.id.wd_poles_card
@@ -416,6 +416,24 @@ final class widgetFavoriteDriver {
         boolean below = hasTeam
                 && (wide ? room : medium ? roomMedium : height >= 200);
         boolean inlineTeam = wide && hasTeam && !below;
+
+        // free height under the name and the team line, in dp
+        int slack = height - used - 36 - (below ? 22 : 0);
+        boolean summary = wide && slack >= 24 && data.has("scored");
+
+        v.setViewVisibility(R.id.wd_summary, summary ? View.VISIBLE : View.GONE);
+
+        if (summary) {
+            int best = data.optInt("best");
+            int retired = data.optInt("retired");
+
+            v.setTextViewText(R.id.wd_summary, context.getString(
+                    R.string.wd_summary,
+                    data.optInt("scored"),
+                    data.optInt("raceResultsCount"),
+                    best > 0 ? "P" + best : "—",
+                    retired > 0 ? String.valueOf(retired) : "—"));
+        }
 
         if (wide) {
             v.setTextViewText(R.id.wd_header, label);

@@ -1481,4 +1481,6 @@
     <string name="wt_error">Не удалось загрузить статистику команды</string>
     <string name="wt_signin_title">Войдите в аккаунт</string>
     <string name="wt_signin_message">Чтобы видеть любимую команду, войдите в аккаунт</string>
+
+    <string name="wd_summary">Очки: %1$d/%2$d · Лучший: %3$s · DNF: %4$s</string>
 </resources>
