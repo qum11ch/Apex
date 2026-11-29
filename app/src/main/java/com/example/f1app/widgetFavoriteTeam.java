@@ -358,7 +358,7 @@ final class widgetFavoriteTeam {
         boolean extras = !wide && height >= 200;
 
         int statsHeight = extras ? 110 : 53;
-        int resultsHeight = showResults ? 34 * drivers + 3 * (drivers - 1) + 6 : 0;
+        int resultsHeight = showResults ? 14 + 26 * drivers + 3 * (drivers - 1) + 6 : 0;
         int top = height - 38 - statsHeight - resultsHeight;
 
         boolean showLineup = drivers > 0 && top >= 54;
@@ -460,6 +460,7 @@ final class widgetFavoriteTeam {
         // always clear children: the host may reuse the previous layout
         v.removeAllViews(R.id.wt_row_a);
         v.removeAllViews(R.id.wt_row_b);
+        v.removeAllViews(R.id.wt_race_codes);
 
         if (showResults) {
             drawResults(context, v, lineup, recent, drivers, width, tint);
@@ -487,6 +488,20 @@ final class widgetFavoriteTeam {
         int first = Math.max(0, recent.length() - 5);
         int count = recent.length() - first;
         int textWidth = Math.max(20, (width - 24 - 32) / Math.max(1, count) - 12);
+
+        for (int i = first; i < recent.length(); i++) {
+            JSONObject race = recent.optJSONObject(i);
+
+            if (race == null) {
+                continue;
+            }
+
+            RemoteViews cell = new RemoteViews(
+                    context.getPackageName(), R.layout.widget_team_race_code);
+            cell.setTextViewText(R.id.wtc_code,
+                    widgetFavoriteDriver.raceCode(race.optString("raceName")));
+            v.addView(R.id.wt_race_codes, cell);
+        }
 
         for (int d = 0; d < drivers; d++) {
             JSONObject driver = lineup.optJSONObject(d);
@@ -549,7 +564,6 @@ final class widgetFavoriteTeam {
 
         int background = 0;
         int main = R.color.widget_text;
-        int secondary = R.color.widget_text_secondary;
 
         if (classified && position == 1) {
             background = R.drawable.widget_chip_gold;
@@ -561,11 +575,9 @@ final class widgetFavoriteTeam {
 
         if (background != 0) {
             main = R.color.widget_on_result;
-            secondary = R.color.widget_on_result_secondary;
         } else if (issue) {
             background = R.drawable.widget_chip_issue;
             main = R.color.widget_on_issue;
-            secondary = R.color.widget_on_issue_secondary;
         }
 
 
@@ -581,11 +593,8 @@ final class widgetFavoriteTeam {
         String raceName = predictionRaceNameFormatter.getName(
                 context, race.optString("raceName"));
 
-        chip.setTextViewText(R.id.wtr_round, widgetFavoriteDriver.raceCode(race.optString("raceName")));
-        widgetGlyphs.textColor(context, chip, R.id.wtr_round, secondary);
-
         chip.setImageViewBitmap(R.id.wtr_result,
-                widgetGlyphs.fit(context, result, R.font.audiowide, 14, textWidth));
+                widgetGlyphs.fit(context, result, R.font.audiowide, 16, textWidth));
         widgetGlyphs.tint(context, chip, R.id.wtr_result, main);
 
         chip.setContentDescription(R.id.wtr_root, context.getString(
