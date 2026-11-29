@@ -312,8 +312,8 @@ final class widgetDriverPhoto {
         Paint mask = new Paint();
         mask.setShader(new LinearGradient(
                 0f, 0f, 0f, height,
-                new int[]{Color.BLACK, Color.BLACK, Color.TRANSPARENT},
-                new float[]{0f, 0.55f, 1f},
+                new int[]{Color.BLACK, Color.BLACK, Color.TRANSPARENT, Color.TRANSPARENT},
+                new float[]{0f, 0.45f, 0.78f, 1f},
                 Shader.TileMode.CLAMP));
         mask.setXfermode(new PorterDuffXfermode(PorterDuff.Mode.DST_IN));
 
