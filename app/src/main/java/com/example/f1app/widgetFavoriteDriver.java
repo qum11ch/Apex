@@ -465,8 +465,12 @@ final class widgetFavoriteDriver {
         String fullName = state.optString("driver");
 
         if (photo) {
+            boolean longName = fullName.length() > 17;
+
             image(context, v, R.id.wd_name, fullName,
-                    R.font.good_timing_bd, 17, width - 24 - 108, 2);
+                    R.font.good_timing_bd, 17,
+                    longName ? width - 24 - 90 : 600,
+                    longName ? 2 : 1);
         } else {
             image(context, v, R.id.wd_name, fullName,
                     R.font.good_timing_bd, 17,
@@ -519,8 +523,11 @@ final class widgetFavoriteDriver {
             widgetTeamLogo.plate(v, R.id.wd_logo_plate, teamId, logo);
         }
 
-        int teamPad = photo ? Math.round(100 * context.getResources().getDisplayMetrics().density) : 0;
-        v.setViewPadding(R.id.wd_team_row, 0, 0, teamPad, 0);
+        int photoPad = photo
+                ? Math.round(90 * context.getResources().getDisplayMetrics().density) : 0;
+
+        v.setViewPadding(R.id.wd_name_row, 0, 0, photoPad, 0);
+        v.setViewPadding(R.id.wd_team_row, 0, 0, photoPad, 0);
 
         v.setViewVisibility(R.id.wd_team_row_wide, inlineTeam ? View.VISIBLE : View.GONE);
 
