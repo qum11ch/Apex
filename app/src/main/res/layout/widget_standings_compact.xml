@@ -18,7 +18,7 @@
         android:layout_height="match_parent"
         android:contentDescription="@null"
         android:scaleType="fitXY"
-        android:src="@drawable/widget_card_glow_start" />
+        android:src="@drawable/widget_card_glow_scale" />
 
     <ImageView
         android:id="@+id/wsk_accent"
@@ -79,15 +79,4 @@
                 android:contentDescription="@null" />
         </LinearLayout>
     </LinearLayout>
-
-    <ImageView
-        android:id="@+id/wsk_bar"
-        android:layout_width="match_parent"
-        android:layout_height="2dp"
-        android:layout_gravity="bottom"
-        android:layout_marginStart="12dp"
-        android:layout_marginEnd="8dp"
-        android:layout_marginBottom="1dp"
-        android:contentDescription="@null"
-        android:scaleType="fitXY" />
 </FrameLayout>

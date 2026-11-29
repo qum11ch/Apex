@@ -17,6 +17,7 @@ import android.widget.RemoteViews;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 
 import android.graphics.Canvas;
@@ -41,6 +42,7 @@ final class widgetStandings {
     private static final int CAR_DP = 64;
     private static final int MAX_ROWS = 6;
     private static final int FILL_ALPHA = 0xCC;
+    private static final int CAR_WIDE_DP = 44;
 
     private widgetStandings() {
     }
@@ -49,27 +51,21 @@ final class widgetStandings {
     private static final class Prepared {
         final Map<String, Bitmap> media = new HashMap<>();
         final Map<String, PendingIntent> taps = new HashMap<>();
-        private final Map<String, Bitmap> bars = new HashMap<>();
+    }
 
-        /** The thin strip: the share of the points of the leader in the colour of the team; one Bitmap per colour and percent. */
-        Bitmap bar(int color, int percent) {
-            String key = color + ":" + percent;
-            Bitmap bar = bars.get(key);
+    private static final Map<String, Integer> BRAND = new HashMap<>();
 
-            if (bar == null) {
-                bar = Bitmap.createBitmap(200, 4, Bitmap.Config.ARGB_8888);
-                Canvas canvas = new Canvas(bar);
-                Paint paint = new Paint();
-
-                paint.setColor(0x33FFFFFF);
-                canvas.drawRect(0, 0, 200, 4, paint);
-                paint.setColor(color);
-                canvas.drawRect(0, 0, 200f * percent / 100f, 4, paint);
-                bars.put(key, bar);
-            }
-
-            return bar;
-        }
+    static {
+        BRAND.put("mercedes", 0xFF27F4D2);
+        BRAND.put("ferrari", 0xFFE80020);
+        BRAND.put("red_bull", 0xFF3671C6);
+        BRAND.put("mclaren", 0xFFFF8000);
+        BRAND.put("aston_martin", 0xFF229971);
+        BRAND.put("alpine", 0xFF0093CC);
+        BRAND.put("williams", 0xFF64C4FF);
+        BRAND.put("rb", 0xFF6692FF);
+        BRAND.put("haas", 0xFFB6BABD);
+        BRAND.put("sauber", 0xFF52E252);
     }
 
     static void updateAll(Context context) {
@@ -217,7 +213,7 @@ final class widgetStandings {
             widgetSnapshot.Standing x = list.get(i);
             RemoteViews row = small
                     ? compact(context, x, i, mode, columnDp, leader, p)
-                    : card(context, x, i, mode, columnDp, medium, leader, p);
+                    : card(context, x, mode, columnDp, medium, wide, leader, p);
 
             v.addView(i < perColumn ? R.id.ws_list : R.id.ws_list_2, row);
         }
@@ -231,16 +227,18 @@ final class widgetStandings {
         return v;
     }
 
-    private static RemoteViews card(Context context, widgetSnapshot.Standing x, int index, int mode,
-                                    int columnDp, boolean medium, double leader, Prepared p) {
+    private static RemoteViews card(Context context, widgetSnapshot.Standing x, int mode,
+                                    int columnDp, boolean medium, boolean wide, double leader,
+                                    Prepared p) {
         boolean drivers = mode == DRIVERS;
         RemoteViews c = new RemoteViews(context.getPackageName(), drivers
-                ? R.layout.widget_standings_card_driver : R.layout.widget_standings_card_team);
-        float density = context.getResources().getDisplayMetrics().density;
+                ? R.layout.widget_standings_card_driver
+                : wide ? R.layout.widget_standings_card_team_wide
+                : R.layout.widget_standings_card_team);
 
-        int glow = glow(x.color);
-        c.setInt(R.id.wsc_glow, "setColorFilter", glow);
-        c.setImageViewBitmap(R.id.wsc_bar, p.bar(glow, percent(x, leader)));
+        // the glow is the progress: its length is the share of the points of the leader
+        c.setInt(R.id.wsc_glow, "setColorFilter", glow(x));
+        c.setInt(R.id.wsc_glow, "setImageLevel", percent(x, leader) * 100);
         c.setImageViewBitmap(R.id.wsc_pos, widgetGlyphs.fit(context,
                 String.valueOf(x.position), R.font.audiowide, 20, 26));
 
@@ -253,41 +251,19 @@ final class widgetStandings {
             c.setImageViewBitmap(pictureId, picture);
         }
 
-        // 6 start margin + 26 place + 6 gap + 8 end margin
+        int carDp = wide ? CAR_WIDE_DP : CAR_DP;
+
+        // 6 start margin + 26 place + 6 gap + 8 end margin, and a reserve of the picture
         int used = 6 + 26 + 6 + 8 + (picture == null ? 0
-                : drivers ? PHOTO_DP : CAR_DP + 4);
+                : drivers ? PHOTO_DP : carDp + 6);
         int textMax = Math.max(40, columnDp - used);
         String name = drivers && !x.familyName.isEmpty() ? x.familyName : shortTeam(x.label);
 
-        Bitmap nameBitmap = widgetGlyphs.fit(context, name, R.font.good_timing_bd, 15, textMax);
-        c.setImageViewBitmap(R.id.wsc_name, nameBitmap);
+        c.setImageViewBitmap(R.id.wsc_name, widgetGlyphs.fit(context, name,
+                R.font.good_timing_bd, medium ? 16 : 15, textMax));
         c.setContentDescription(R.id.wsc_name, drivers ? name : x.label);
-
-        if (drivers) {
-            // medium: the team next to the surname, small and pale
-            int teamMax = textMax - Math.round(nameBitmap.getWidth() / density) - 5;
-            boolean team = medium && !x.teamName.isEmpty() && teamMax >= 30;
-
-            c.setViewVisibility(R.id.wsc_team, team ? View.VISIBLE : View.GONE);
-
-            if (team) {
-                c.setImageViewBitmap(R.id.wsc_team, widgetGlyphs.fit(context,
-                        "· " + shortTeam(x.teamName), R.font.good_timing_bd, 11, teamMax));
-            }
-        }
-
-        // medium: the gap to the leader next to the points
-        boolean gap = medium && index > 0;
-
-        c.setViewVisibility(R.id.wsc_gap, gap ? View.VISIBLE : View.GONE);
-
-        if (gap) {
-            c.setImageViewBitmap(R.id.wsc_gap, widgetGlyphs.fit(context,
-                    "−" + trim(leader - number(x.points)), R.font.audiowide, 11, 40));
-        }
-
-        c.setImageViewBitmap(R.id.wsc_pts, pointsLine(context, x.points, 16, 11,
-                textMax - (gap ? 46 : 0)));
+        c.setImageViewBitmap(R.id.wsc_pts, pointsLine(context, x.points,
+                medium ? 18 : 16, medium ? 12 : 11, textMax));
 
         PendingIntent tap = drivers ? p.taps.get(x.label) : null;
 
@@ -302,11 +278,11 @@ final class widgetStandings {
                                        int mode, int columnDp, double leader, Prepared p) {
         boolean drivers = mode == DRIVERS;
         RemoteViews c = new RemoteViews(context.getPackageName(), R.layout.widget_standings_compact);
+        int glow = glow(x);
 
-        int glow = glow(x.color);
         c.setInt(R.id.wsk_glow, "setColorFilter", glow);
+        c.setInt(R.id.wsk_glow, "setImageLevel", percent(x, leader) * 100);
         c.setInt(R.id.wsk_accent, "setColorFilter", glow);
-        c.setImageViewBitmap(R.id.wsk_bar, p.bar(glow, percent(x, leader)));
         c.setImageViewBitmap(R.id.wsk_pos, widgetGlyphs.fit(context,
                 String.valueOf(x.position), R.font.audiowide, 16, 22));
 
@@ -338,10 +314,25 @@ final class widgetStandings {
         return c;
     }
 
-    /** The colour of the team for the glow, the strip and the mark: a missing one is light grey, a very dark one is lightened. */
-    private static int glow(String color) {
-        String hex = teamColors.normalize(color);
-        int opaque = 0xFF000000 | (hex == null ? 0x9E9E9E : Color.parseColor(hex) & 0xFFFFFF);
+    /**
+     * The colour of the team for the glow and the mark. A missing or almost colourless one
+     * is replaced by the colour of the brand; a very dark one is lightened.
+     */
+    private static int glow(widgetSnapshot.Standing x) {
+        Integer brand = BRAND.get(x.constructorId.toLowerCase(Locale.ROOT));
+        String hex = teamColors.normalize(x.color);
+
+        if (hex == null) {
+            return brand != null ? brand : 0xFF9E9E9E;
+        }
+
+        int opaque = 0xFF000000 | (Color.parseColor(hex) & 0xFFFFFF);
+        float[] hsl = new float[3];
+        ColorUtils.colorToHSL(opaque, hsl);
+
+        if (brand != null && hsl[1] < 0.2f) {
+            return brand;
+        }
 
         return ColorUtils.calculateLuminance(opaque) < 0.12
                 ? ColorUtils.blendARGB(opaque, Color.WHITE, 0.3f) : opaque;

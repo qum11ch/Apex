@@ -371,8 +371,7 @@ final class widgetSnapshotBuilder {
 
     /** The saved table has no round or no team names: it is asked again once. */
     private static boolean staleStandings(widgetSnapshot old) {
-        return !old.drivers.isEmpty()
-                && (old.standingsRound == 0 || old.drivers.get(0).teamName.isEmpty());
+        return !old.drivers.isEmpty() && old.standingsRound == 0;
     }
 
     /** The number of the last finished round of the table, 0 when it is not known. */
