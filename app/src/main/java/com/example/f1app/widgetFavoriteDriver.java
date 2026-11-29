@@ -33,19 +33,6 @@ final class widgetFavoriteDriver {
     // RemoteViews accepts at most 16 size variants: keep WIDTHS * HEIGHTS <= 16
     private static final int[] HEIGHTS = {140, 190, 210, 230, 260};
 
-    /** The largest step that still fits, like the variant the system picks on Android 12+. */
-    private static int snap(int value, int[] steps) {
-        int best = steps[0];
-
-        for (int step : steps) {
-            if (value >= step) {
-                best = step;
-            }
-        }
-
-        return best;
-    }
-
     private widgetFavoriteDriver() {
     }
 

@@ -38,18 +38,6 @@ final class widgetFavoriteTeam {
     private widgetFavoriteTeam() {
     }
 
-    private static int snap(int value, int[] steps) {
-        int best = steps[0];
-
-        for (int step : steps) {
-            if (value >= step) {
-                best = step;
-            }
-        }
-
-        return best;
-    }
-
     static boolean exists(Context context) {
         return ids(context).length > 0;
     }
