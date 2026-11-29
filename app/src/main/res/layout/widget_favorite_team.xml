@@ -191,7 +191,11 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="horizontal">
-
+            <FrameLayout
+                android:id="@+id/wt_stats_pad"
+                android:layout_width="32dp"
+                android:layout_height="1dp"
+                android:visibility="gone" />
             <FrameLayout android:id="@+id/wt_card_position" style="@style/WidgetTeamMetric">
                 <ImageView android:id="@+id/wt_tint_position" style="@style/WidgetTeamTint" />
                 <LinearLayout style="@style/WidgetTeamMetricContent">

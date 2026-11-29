@@ -364,8 +364,9 @@ final class widgetFavoriteTeam {
         boolean showLineup = drivers > 0 && top >= 54;
 
         int band = top - 36 - (showLineup ? 18 : 0) - 6;
-        boolean carBand = band >= 16;
-        boolean carSide = !carBand && width >= 240 && top >= 56;
+        boolean allowCar = !wide;
+        boolean carBand = allowCar && band >= 16;
+        boolean carSide = allowCar && !carBand && width >= 240 && top >= 56;
         boolean wantCar = band >= 28;
 
         String teamId = data.optString("teamId");
@@ -422,23 +423,27 @@ final class widgetFavoriteTeam {
             v.setTextViewText(R.id.wt_lineup, names.toString());
         }
 
+        boolean aligned = showResults;
+        int statsWidth = width - (aligned ? 32 : 0);
+        v.setViewVisibility(R.id.wt_stats_pad, aligned ? View.VISIBLE : View.GONE);
+
         int columns = compact ? 5 : 3;
 
         widgetFavoriteDriver.metric(context, v, R.id.wt_position,
-                data.optString("position", "—"), width, columns);
+                data.optString("position", "—"), statsWidth, columns);
         widgetFavoriteDriver.metric(context, v, R.id.wt_points,
-                data.optString("points", "—"), width, columns);
+                data.optString("points", "—"), statsWidth, columns);
         widgetFavoriteDriver.metric(context, v, R.id.wt_wins,
-                data.optString("wins", "—"), width, columns);
+                data.optString("wins", "—"), statsWidth, columns);
 
         v.setViewVisibility(R.id.wt_podiums_card, compact ? View.VISIBLE : View.GONE);
         v.setViewVisibility(R.id.wt_poles_card, compact ? View.VISIBLE : View.GONE);
 
         if (compact) {
             widgetFavoriteDriver.metric(context, v, R.id.wt_podiums_c,
-                    data.optString("podiums", "—"), width, 5);
+                    data.optString("podiums", "—"), statsWidth, 5);
             widgetFavoriteDriver.metric(context, v, R.id.wt_poles_c,
-                    data.optString("poles", "—"), width, 5);
+                    data.optString("poles", "—"), statsWidth, 5);
         }
 
         v.setViewVisibility(R.id.wt_extra, extras ? View.VISIBLE : View.GONE);
