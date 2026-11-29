@@ -11,4 +11,4 @@
     android:widgetCategory="home_screen"
     android:description="@string/widget_next_race_description"
     android:initialLayout="@layout/widget_next_race_medium"
-    android:previewLayout="@layout/widget_next_race_preview" />
+    android:previewImage="@drawable/widget_preview_next_race" />

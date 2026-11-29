@@ -19,6 +19,7 @@ import android.widget.RemoteViews;
 
 import java.time.Instant;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.time.ZoneOffset;
 import java.time.format.DateTimeFormatter;
@@ -443,6 +444,42 @@ final class widgetNextRace {
         long step = left % unit + 1 + 500;
 
         return delay > 0 ? Math.min(delay, step) : Math.max(1000, step);
+    }
+
+    /** The card for the widget picker: a fixed weekend, drawn by the same code as the real widget. */
+    static RemoteViews previewViews(Context context) {
+        ZoneId zone = ZoneId.systemDefault();
+
+        widgetSnapshot s = new widgetSnapshot();
+        s.season = "2026";
+        s.raceName = "Qatar Grand Prix";
+        s.circuitId = "lusail";
+        s.round = 22;
+        s.totalRounds = 24;
+        s.location = "Lusail";
+        s.country = "Qatar";
+
+        String[] keys = {"first_practice_event", "second_practice_event",
+                "third_practice_event", "quali_event", "race_event"};
+        int[][] at = {{27, 13, 30}, {27, 17, 0}, {28, 14, 30}, {28, 18, 0}, {29, 16, 0}};
+        int[] minutes = {60, 60, 60, 60, 120};
+
+        for (int i = 0; i < keys.length; i++) {
+            widgetSnapshot.Session x = new widgetSnapshot.Session();
+            x.key = keys[i];
+            x.start = LocalDateTime.of(2026, 11, at[i][0], at[i][1], at[i][2])
+                    .atZone(zone).toInstant().toEpochMilli();
+            x.end = x.start + minutes[i] * 60_000L;
+            x.temp = "24°";
+            x.rain = "0%";
+            x.icon = "ic_weather_clear";
+            s.sessions.add(x);
+        }
+
+        long race = s.sessions.get(s.sessions.size() - 1).start;
+        long now = race - (3 * 60 + 18) * 60_000L;
+
+        return build(context, s, 270, 210, now);
     }
 
     static void scheduleTick(Context context, widgetSnapshot s, long now) {

@@ -1445,10 +1445,6 @@
     <string name="widget_unit_minute">мин</string>
     <string name="widget_until_end">до конца</string>
 
-    <string name="widget_preview_dates">27-29 нояб.</string>
-    <string name="widget_preview_place">Лусаил, Катар</string>
-    <string name="widget_preview_label">3-я практика начнётся через</string>
-
     <string name="wd_signin_title">Следите за пилотом</string>
     <string name="wd_signin_message">Войдите, чтобы выбрать любимого.</string>
     <string name="wd_choose_title">Выберите любимого</string>

@@ -1464,10 +1464,6 @@
     <string name="widget_unit_minute">min</string>
     <string name="widget_until_end">until the end</string>
 
-    <string name="widget_preview_dates">27-29 Nov</string>
-    <string name="widget_preview_place">Lusail, Qatar</string>
-    <string name="widget_preview_label">Practice 3 starts in</string>
-
     <string name="wd_signin_title">Follow a driver</string>
     <string name="wd_signin_message">Sign in to pick your favorite.</string>
     <string name="wd_choose_title">Pick a favorite</string>
