@@ -118,10 +118,12 @@ final class widgetGlyphs {
             return;
         }
 
+        boolean bright = ColorUtils.calculateLuminance(color) > 0.45;
+
         v.setViewVisibility(viewId, View.VISIBLE);
         v.setColorStateList(viewId, "setImageTintList",
                 ColorStateList.valueOf(ColorUtils.setAlphaComponent(color, 45)),
-                ColorStateList.valueOf(ColorUtils.setAlphaComponent(color, 60)));
+                ColorStateList.valueOf(ColorUtils.setAlphaComponent(color, bright ? 28 : 60)));
     }
 
     /** "4 ч 42 мин": the numbers big, the units smaller and paler, one baseline; shrinks to fit. */
