@@ -440,7 +440,8 @@ final class widgetFavoriteTeam {
             for (int i = 0; i < drivers; i++) {
                 String full = lineup.optJSONObject(i).optString("name");
                 String[] parts = driverNameFormatter.split(full);
-                String shown = wide || parts.length < 2 ? full : parts[1];
+                String shown = wide || parts.length < 2
+                        ? driverNameFormatter.displayName(full) : parts[1];
 
                 if (i > 0) {
                     names.append(" · ");

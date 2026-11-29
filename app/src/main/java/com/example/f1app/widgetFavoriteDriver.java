@@ -467,16 +467,17 @@ final class widgetFavoriteDriver {
         v.setViewVisibility(R.id.wd_photo, photo ? View.VISIBLE : View.GONE);
 
         String fullName = state.optString("driver");
+        String shownName = driverNameFormatter.displayName(fullName);
 
         if (photo) {
-            boolean longName = fullName.length() > 17;
+            boolean longName = shownName.length() > 17;
 
-            image(context, v, R.id.wd_name, fullName,
+            image(context, v, R.id.wd_name, shownName,
                     R.font.good_timing_bd, 17,
                     longName ? width - 24 - 90 : 600,
                     longName ? 2 : 1);
         } else {
-            image(context, v, R.id.wd_name, fullName,
+            image(context, v, R.id.wd_name, shownName,
                     R.font.good_timing_bd, 17,
                     width - 24 - (inlineTeam ? 130 : 0), 2);
         }
