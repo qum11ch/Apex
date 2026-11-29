@@ -53,7 +53,8 @@ final class widgetNextRace {
 
     /** Sizes (width, height in dp) at which the card changes; the launcher picks the one that fits. */
     private static final int[][] VARIANTS = {
-            {188, 100}, {188, 175}, {188, 210}, {188, 232},
+            {150, 100}, {150, 175}, {150, 210}, {150, 232},
+            {176, 100}, {176, 175}, {176, 210}, {176, 232},
             {240, 100}, {240, 200}, {240, 235},
             {360, 100}, {360, 200}, {360, 232}};
 
