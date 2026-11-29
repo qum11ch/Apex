@@ -27,6 +27,7 @@ public class widgetRefreshWorker extends ListenableWorker {
     private static final String PERIODIC = "widget_refresh_periodic";
     private static final String NOW = "widget_refresh_now";
     private static final long GIVE_UP_MS = 120_000L;
+    private static final String LATER = "widget_refresh_later";
 
     public widgetRefreshWorker(@NonNull Context context, @NonNull WorkerParameters params) {
         super(context, params);
@@ -75,6 +76,16 @@ public class widgetRefreshWorker extends ListenableWorker {
 
         WorkManager.getInstance(context.getApplicationContext())
                 .enqueueUniqueWork(NOW, ExistingWorkPolicy.REPLACE, request);
+    }
+
+    static void runFreshLater(Context context, long seconds) {
+        OneTimeWorkRequest request = new OneTimeWorkRequest.Builder(widgetRefreshWorker.class)
+                .setConstraints(network())
+                .setInitialDelay(seconds, TimeUnit.SECONDS)
+                .build();
+
+        WorkManager.getInstance(context.getApplicationContext())
+                .enqueueUniqueWork(LATER, ExistingWorkPolicy.REPLACE, request);
     }
 
     static void schedule(Context context) {

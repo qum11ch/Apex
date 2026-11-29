@@ -1490,7 +1490,7 @@
     <string name="wup_count">Всего</string>
     <string name="wup_accuracy">Точность</string>
     <string name="wup_rank">Место</string>
-    <string name="wup_sub">Точность %1$s · Мировой рейтинг %2$s</string>
+    <string name="wup_sub">Точность %1$s · Глобальный рейтинг %2$s</string>
     <string name="wup_signin_title">Прогнозы</string>
     <string name="wup_signin_message">Войдите, чтобы увидеть очки и место</string>
     <string name="wup_empty_title">Пока нет прогнозов</string>
@@ -1498,4 +1498,7 @@
     <string name="wup_open">Открыть</string>
     <string name="wup_loading">Загрузка…</string>
     <string name="wup_error">Не удалось загрузить прогнозы</string>
+    <string name="wup_available">Открыто %1$d · до %2$s</string>
+    <string name="wup_make">Сделать прогноз</string>
+    <string name="wup_none_open">Новые прогнозы скоро появятся</string>
 </resources>
