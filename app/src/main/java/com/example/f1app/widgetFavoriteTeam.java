@@ -280,7 +280,7 @@ final class widgetFavoriteTeam {
         int[] hidden = {
                 R.id.wt_stats, R.id.wt_extra, R.id.wt_results_group, R.id.wt_action,
                 R.id.wt_stale, R.id.wt_name, R.id.wt_season, R.id.wt_car, R.id.wt_car_side,
-                R.id.wt_title,
+                R.id.wt_title, R.id.wt_wash,
                 R.id.wt_logo_box, R.id.wt_lineup, R.id.wt_podiums_card, R.id.wt_poles_card
         };
 
@@ -371,6 +371,7 @@ final class widgetFavoriteTeam {
         String teamId = data.optString("teamId");
         String hex = teamColors.normalize(data.optString("color"));
         int tint = hex == null ? 0 : Color.parseColor(hex);
+        widgetGlyphs.teamWash(v, R.id.wt_wash, tint);
 
         String label = context.getString(R.string.wt_label);
 
@@ -447,16 +448,6 @@ final class widgetFavoriteTeam {
                     data.optString("podiums", "—"), width, 2);
             widgetFavoriteDriver.metric(context, v, R.id.wt_poles,
                     data.optString("poles", "—"), width, 2);
-        }
-
-        int[] tints = {
-                R.id.wt_tint_position, R.id.wt_tint_points, R.id.wt_tint_wins,
-                R.id.wt_tint_podiums_c, R.id.wt_tint_poles_c,
-                R.id.wt_tint_podiums, R.id.wt_tint_poles
-        };
-
-        for (int id : tints) {
-            widgetGlyphs.teamTint(v, id, tint);
         }
 
         v.setViewVisibility(R.id.wt_results_group, showResults ? View.VISIBLE : View.GONE);
@@ -580,8 +571,6 @@ final class widgetFavoriteTeam {
 
         if (background != 0) {
             chip.setInt(R.id.wtr_root, "setBackgroundResource", background);
-        } else {
-            widgetGlyphs.teamTint(chip, R.id.wtr_tint, tint);
         }
 
         String raceName = predictionRaceNameFormatter.getName(

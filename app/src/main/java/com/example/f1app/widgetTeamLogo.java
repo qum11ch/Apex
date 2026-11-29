@@ -1,9 +1,11 @@
 package com.example.f1app;
 
 import android.content.Context;
+import android.content.res.ColorStateList;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.graphics.Color;
+import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
 import android.util.Log;
@@ -63,20 +65,27 @@ final class widgetTeamLogo {
 
     /** Shows the coloured plate behind a light logo; hides it for the others. */
     static void plate(RemoteViews views, int plateId, String teamId, boolean logo) {
-        views.setViewVisibility(plateId, logo ? View.VISIBLE : View.GONE);
-
         if (!logo) {
+            views.setViewVisibility(plateId, View.GONE);
             return;
         }
 
-        int color = 0xF2FFFFFF;
+        // the logo is made for a dark background: it needs a plate of the team colour
+        boolean light = needsPlate(teamId);
+        String color = teamColors.get(teamId);
+        int team = color == null ? 0xFF2B2B2B : Color.parseColor(color);
 
-        if (needsPlate(teamId)) {
-            String team = teamColors.get(teamId);
-            color = team == null ? 0xFF2B2B2B : Color.parseColor(team);
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            views.setViewVisibility(plateId, View.VISIBLE);
+            views.setColorStateList(plateId, "setImageTintList",
+                    ColorStateList.valueOf(light ? team : Color.TRANSPARENT),
+                    ColorStateList.valueOf(light ? team : 0x24FFFFFF));
+        } else if (light) {
+            views.setViewVisibility(plateId, View.VISIBLE);
+            views.setInt(plateId, "setColorFilter", team);
+        } else {
+            views.setViewVisibility(plateId, View.GONE);
         }
-
-        views.setInt(plateId, "setColorFilter", color);
     }
 
     static boolean bind(Context context, RemoteViews views, int viewId, String teamId) {
