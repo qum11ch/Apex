@@ -242,6 +242,7 @@ final class widgetFavoriteTeam {
     }
 
     static void update(Context context, AppWidgetManager manager, int id) {
+        Log.d("WidgetSize", id + " " + manager.getAppWidgetOptions(id));
         JSONObject state = read(context);
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
@@ -359,7 +360,7 @@ final class widgetFavoriteTeam {
         boolean showResults = wide && height >= 230 && drivers > 0
                 && recent != null && recent.length() > 0;
         boolean compact = wide && height >= 190;
-        boolean extras = !wide && height >= 200;
+        boolean extras = !wide && height >= 230;
 
         int statsHeight = extras ? 110 : 53;
         int resultsHeight = showResults ? 14 + 26 * drivers + 3 * (drivers - 1) + 6 : 0;

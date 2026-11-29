@@ -402,7 +402,7 @@ final class widgetFavoriteDriver {
 
         // 190dp is the lowest step of the grid that fits five chips plus the results
         boolean compact = wide && height >= 190 && height < 260;
-        boolean extras = wide ? height >= 260 : height >= 200;
+        boolean extras = wide ? height >= 260 : height >= 230;
 
         JSONArray recentRows = data.optJSONArray("recent");
         boolean recent = wide
