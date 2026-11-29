@@ -33,7 +33,7 @@ final class widgetFavoriteTeam {
     private static final String KEY = "state";
     private static final int[] WIDTHS = {180, 240, 360};
     // RemoteViews accepts at most 16 size variants: keep WIDTHS * HEIGHTS <= 16
-    private static final int[] HEIGHTS = {140, 190, 200, 230, 260};
+    private static final int[] HEIGHTS = {140, 190, 210, 230, 260};
 
     private widgetFavoriteTeam() {
     }
@@ -242,7 +242,15 @@ final class widgetFavoriteTeam {
     }
 
     static void update(Context context, AppWidgetManager manager, int id) {
-        Log.d("WidgetSize", id + " " + manager.getAppWidgetOptions(id));
+        Bundle options = manager.getAppWidgetOptions(id);
+
+        Log.d("WidgetSize", id
+                + " minW=" + options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH)
+                + " maxW=" + options.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_WIDTH)
+                + " minH=" + options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT)
+                + " maxH=" + options.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT)
+                + " sizes=" + options.getParcelableArrayList(AppWidgetManager.OPTION_APPWIDGET_SIZES));
+
         JSONObject state = read(context);
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
@@ -262,7 +270,6 @@ final class widgetFavoriteTeam {
             return;
         }
 
-        Bundle options = manager.getAppWidgetOptions(id);
         boolean landscape = context.getResources().getConfiguration().orientation
                 == Configuration.ORIENTATION_LANDSCAPE;
 
