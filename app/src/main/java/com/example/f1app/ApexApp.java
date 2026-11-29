@@ -2,6 +2,7 @@ package com.example.f1app;
 
 import android.app.Application;
 import android.content.Context;
+import android.content.res.Configuration;
 
 import com.google.firebase.FirebaseApp;
 import com.google.firebase.auth.FirebaseAuth;
@@ -32,6 +33,15 @@ public class ApexApp extends Application {
 
             widgetFavoriteWatcher.attach(getApplicationContext());
         });
+    }
+
+    @Override
+    public void onConfigurationChanged(Configuration newConfig) {
+        super.onConfigurationChanged(newConfig);
+
+        if (widgetRegistry.hasAny(this)) {
+            widgetRegistry.updateAll(this);
+        }
     }
 
     static Context context() {

@@ -842,8 +842,11 @@ final class widgetUserPredictions {
             return title;
         }
 
-        int bright = ContextCompat.getColor(context, R.color.widget_text);
-        int dim = ColorUtils.setAlphaComponent(bright, 170);
+        boolean night = (context.getResources().getConfiguration().uiMode
+                & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
+
+        int bright = night ? 0xFFFFFFFF : ContextCompat.getColor(context, R.color.widget_text);
+        int dim = night ? 0xCCFFFFFF : ColorUtils.setAlphaComponent(bright, 170);
 
         SpannableStringBuilder text = new SpannableStringBuilder(title);
         text.setSpan(new ForegroundColorSpan(dim), 0, title.length(),
