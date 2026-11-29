@@ -127,4 +127,20 @@ final class widgetTeamLogo {
             }
         }
     }
+
+    static boolean needsPlate(String teamId) {
+        if (teamId == null) {
+            return false;
+        }
+
+        switch (teamId.toLowerCase(Locale.ROOT)) {
+            case "alpine":
+            case "williams":
+            case "cadillac":
+            case "audi":
+                return true;
+            default:
+                return false;
+        }
+    }
 }

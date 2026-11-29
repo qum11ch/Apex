@@ -70,14 +70,30 @@
                 android:gravity="center_vertical"
                 android:orientation="horizontal">
 
-                <ImageView
-                    android:id="@+id/wt_logo"
-                    android:layout_width="24dp"
-                    android:layout_height="24dp"
+                <FrameLayout
+                    android:id="@+id/wt_logo_box"
+                    android:layout_width="26dp"
+                    android:layout_height="26dp"
                     android:layout_marginEnd="6dp"
-                    android:contentDescription="@null"
-                    android:scaleType="fitCenter"
-                    android:visibility="gone" />
+                    android:visibility="gone">
+
+                    <ImageView
+                        android:id="@+id/wt_logo_plate"
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent"
+                        android:contentDescription="@null"
+                        android:scaleType="fitXY"
+                        android:src="@drawable/widget_logo_plate"
+                        android:visibility="gone" />
+
+                    <ImageView
+                        android:id="@+id/wt_logo"
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent"
+                        android:contentDescription="@null"
+                        android:padding="3dp"
+                        android:scaleType="fitCenter" />
+                </FrameLayout>
 
                 <ImageView
                     android:id="@+id/wt_name"
@@ -135,6 +151,7 @@
             android:layout_width="112dp"
             android:layout_height="match_parent"
             android:layout_marginStart="4dp"
+            android:layout_marginBottom="4dp"
             android:contentDescription="@null"
             android:scaleType="fitEnd"
             android:visibility="gone" />

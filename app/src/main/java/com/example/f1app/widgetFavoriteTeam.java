@@ -14,6 +14,8 @@ import android.util.SizeF;
 import android.view.View;
 import android.widget.RemoteViews;
 
+import androidx.core.graphics.ColorUtils;
+
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.auth.FirebaseUser;
 
@@ -280,7 +282,7 @@ final class widgetFavoriteTeam {
         int[] hidden = {
                 R.id.wt_stats, R.id.wt_extra, R.id.wt_results_group, R.id.wt_action,
                 R.id.wt_stale, R.id.wt_name, R.id.wt_season, R.id.wt_car, R.id.wt_title,
-                R.id.wt_logo, R.id.wt_lineup, R.id.wt_podiums_card, R.id.wt_poles_card
+                R.id.wt_logo_box, R.id.wt_lineup, R.id.wt_podiums_card, R.id.wt_poles_card
         };
 
         for (int id : hidden) {
@@ -373,20 +375,30 @@ final class widgetFavoriteTeam {
             v.setTextViewText(R.id.wt_header, label);
             v.setViewVisibility(R.id.wt_season, View.VISIBLE);
             v.setTextViewText(R.id.wt_season, String.valueOf(season));
-        } else {
+        } else if (medium) {
             v.setTextViewText(R.id.wt_header, label + " · " + season);
+        } else {
+            v.setTextViewText(R.id.wt_header, label);
         }
 
         boolean logo = widgetTeamLogo.bind(context, v, R.id.wt_logo, teamId);
-        v.setViewVisibility(R.id.wt_logo, logo ? View.VISIBLE : View.GONE);
+        v.setViewVisibility(R.id.wt_logo_box, logo ? View.VISIBLE : View.GONE);
+
+        boolean plate = logo && tint != 0 && widgetTeamLogo.needsPlate(teamId);
+        v.setViewVisibility(R.id.wt_logo_plate, plate ? View.VISIBLE : View.GONE);
+
+        if (plate) {
+            v.setInt(R.id.wt_logo_plate, "setColorFilter",
+                    ColorUtils.blendARGB(tint, Color.BLACK, 0.25f));
+        }
 
         boolean car = wantCar && widgetTeamCar.bind(context, v, R.id.wt_car, teamId, season);
         v.setViewVisibility(R.id.wt_car, car ? View.VISIBLE : View.GONE);
 
         String name = team.isEmpty() ? data.optString("teamName") : team;
-        int nameWidth = width - 24 - (logo ? 30 : 0) - (car ? 116 : 0);
+        int nameWidth = width - 24 - (logo ? 32 : 0) - (car ? 116 : 0);
 
-        widgetFavoriteDriver.image(context, v, R.id.wt_name, name,
+        widgetFavoriteDriver.image(context, v, R.id.wt_name, shortName(name),
                 R.font.good_timing_bd, 17, Math.max(60, nameWidth), 2);
 
         if (showLineup) {
@@ -497,6 +509,10 @@ final class widgetFavoriteTeam {
                 }
             }
         }
+    }
+
+    private static String shortName(String name) {
+        return name.replaceAll("(?i)\\s+(f1|formula 1|formula one)\\s+team$", "").trim();
     }
 
     private static JSONObject carOf(JSONObject race, JSONObject driver) {
