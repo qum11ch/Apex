@@ -16,9 +16,14 @@ final class widgetRegistry {
 
         return manager.getAppWidgetIds(
                 new ComponentName(app, nextRaceWidgetProvider.class)).length > 0
+                || manager.getAppWidgetIds(
+                new ComponentName(app, driversStandingsWidgetProvider.class)).length > 0
+                || manager.getAppWidgetIds(
+                new ComponentName(app, teamsStandingsWidgetProvider.class)).length > 0
                 || hasFavorite(app)
                 || widgetUserPredictions.exists(app);
     }
+
 
     static boolean hasFavorite(Context context) {
         Context app = context.getApplicationContext();
@@ -30,6 +35,7 @@ final class widgetRegistry {
         widgetFavoriteDriver.updateAll(context);
         widgetFavoriteTeam.updateAll(context);
         widgetUserPredictions.updateAll(context);
+        widgetStandings.updateAll(context);
     }
 
     /** One read of the profile for both favorite widgets. */
