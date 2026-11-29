@@ -3,12 +3,15 @@ package com.example.f1app;
 import android.content.Context;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
+import android.graphics.Color;
 import android.os.Handler;
 import android.os.Looper;
 import android.util.Log;
+import android.view.View;
 import android.widget.RemoteViews;
 
 import com.bumptech.glide.request.FutureTarget;
+import com.google.firebase.database.FirebaseDatabase;
 import com.google.firebase.storage.FirebaseStorage;
 import com.google.firebase.storage.StorageReference;
 
@@ -41,6 +44,35 @@ final class widgetTeamLogo {
                 PREFIX + teamId.toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9_-]", "_") + ".png");
     }
 
+    /** These teams have a light logo made for a dark background. */
+    static boolean needsPlate(String teamId) {
+        if (teamId == null) {
+            return false;
+        }
+
+        switch (teamId.toLowerCase(Locale.ROOT)) {
+            case "alpine":
+            case "williams":
+            case "cadillac":
+            case "audi":
+                return true;
+            default:
+                return false;
+        }
+    }
+
+    /** Shows the coloured plate behind a light logo; hides it for the others. */
+    static void plate(RemoteViews views, int plateId, String teamId, boolean logo) {
+        boolean show = logo && needsPlate(teamId);
+        views.setViewVisibility(plateId, show ? View.VISIBLE : View.GONE);
+
+        if (show) {
+            String color = teamColors.get(teamId);
+            views.setInt(plateId, "setColorFilter",
+                    color == null ? 0xFF2B2B2B : Color.parseColor(color));
+        }
+    }
+
     static boolean bind(Context context, RemoteViews views, int viewId, String teamId) {
         if (teamId == null || teamId.isEmpty()) {
             return false;
@@ -66,8 +98,19 @@ final class widgetTeamLogo {
             return;
         }
 
+        // the plate colour is read once and kept by teamColors
+        if (needsPlate(teamId) && teamColors.get(teamId) == null) {
+            teamColors.fetch(FirebaseDatabase.getInstance().getReference(), teamId,
+                    color -> download(app, teamId, color != null, done));
+            return;
+        }
+
+        download(app, teamId, false, done);
+    }
+
+    private static void download(Context app, String teamId, boolean colorChanged, Done done) {
         IO.execute(() -> {
-            boolean changed = false;
+            boolean changed = colorChanged;
 
             try {
                 File target = file(app, teamId);
@@ -77,11 +120,9 @@ final class widgetTeamLogo {
 
                 if (!fresh) {
                     String id = teamId.toLowerCase(Locale.ROOT);
-                    boolean alt = "alpine".equals(id) || "williams".equals(id)
-                            || "cadillac".equals(id) || "audi".equals(id);
 
                     StorageReference ref = FirebaseStorage.getInstance().getReference()
-                            .child("teams/" + id + (alt ? "_logo_alt.png" : "_logo.png"));
+                            .child("teams/" + id + (needsPlate(id) ? "_logo_alt.png" : "_logo.png"));
 
                     FutureTarget<Bitmap> request = GlideApp.with(app)
                             .asBitmap()
@@ -99,7 +140,7 @@ final class widgetTeamLogo {
                             bitmap.compress(Bitmap.CompressFormat.PNG, 100, out);
                         }
 
-                        changed = tmp.renameTo(target);
+                        changed |= tmp.renameTo(target);
                     } finally {
                         GlideApp.with(app).clear(request);
                     }
@@ -125,22 +166,6 @@ final class widgetTeamLogo {
                 //noinspection ResultOfMethodCallIgnored
                 file.delete();
             }
-        }
-    }
-
-    static boolean needsPlate(String teamId) {
-        if (teamId == null) {
-            return false;
-        }
-
-        switch (teamId.toLowerCase(Locale.ROOT)) {
-            case "alpine":
-            case "williams":
-            case "cadillac":
-            case "audi":
-                return true;
-            default:
-                return false;
         }
     }
 }

@@ -88,14 +88,30 @@
                     android:orientation="horizontal"
                     android:visibility="gone">
 
-                    <ImageView
-                        android:id="@+id/wd_team_logo_wide"
-                        android:layout_width="14dp"
-                        android:layout_height="14dp"
+                    <FrameLayout
+                        android:id="@+id/wd_logo_box_wide"
+                        android:layout_width="16dp"
+                        android:layout_height="16dp"
                         android:layout_marginEnd="6dp"
-                        android:contentDescription="@null"
-                        android:scaleType="fitCenter"
-                        android:visibility="gone" />
+                        android:visibility="gone">
+
+                        <ImageView
+                            android:id="@+id/wd_logo_plate_wide"
+                            android:layout_width="match_parent"
+                            android:layout_height="match_parent"
+                            android:contentDescription="@null"
+                            android:scaleType="fitXY"
+                            android:src="@drawable/widget_logo_plate"
+                            android:visibility="gone" />
+
+                        <ImageView
+                            android:id="@+id/wd_team_logo_wide"
+                            android:layout_width="match_parent"
+                            android:layout_height="match_parent"
+                            android:contentDescription="@null"
+                            android:padding="2dp"
+                            android:scaleType="fitCenter" />
+                    </FrameLayout>
 
                     <TextView
                         android:id="@+id/wd_team_name_wide"
@@ -119,14 +135,30 @@
                 android:orientation="horizontal"
                 android:visibility="gone">
 
-                <ImageView
-                    android:id="@+id/wd_team_logo"
-                    android:layout_width="14dp"
-                    android:layout_height="14dp"
+                <FrameLayout
+                    android:id="@+id/wd_logo_box"
+                    android:layout_width="16dp"
+                    android:layout_height="16dp"
                     android:layout_marginEnd="6dp"
-                    android:contentDescription="@null"
-                    android:scaleType="fitCenter"
-                    android:visibility="gone" />
+                    android:visibility="gone">
+
+                    <ImageView
+                        android:id="@+id/wd_logo_plate"
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent"
+                        android:contentDescription="@null"
+                        android:scaleType="fitXY"
+                        android:src="@drawable/widget_logo_plate"
+                        android:visibility="gone" />
+
+                    <ImageView
+                        android:id="@+id/wd_team_logo"
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent"
+                        android:contentDescription="@null"
+                        android:padding="2dp"
+                        android:scaleType="fitCenter" />
+                </FrameLayout>
 
                 <TextView
                     android:id="@+id/wd_team_name"

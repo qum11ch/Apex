@@ -91,8 +91,113 @@ final class widgetFavoriteDriver {
             return;
         }
 
-        // сюда переносится прежнее тело лямбды из widgetFavoritesLoader.load(...),
-        // без изменений: оно использует только app, favorites и done
+        if (favorites.state == widgetFavoritesLoader.State.SIGNED_OUT) {
+            prefs(app).edit().remove(KEY).apply();
+            updateAll(app);
+            done.run();
+            return;
+        }
+
+        if (favorites.state != widgetFavoritesLoader.State.LOADED) {
+            updateAll(app);
+            done.run();
+            return;
+        }
+
+        String owner = favorites.uid;
+
+        if (!owner.equals(uid())) {
+            updateAll(app);
+            done.run();
+            return;
+        }
+
+        final int mine = ++generation;
+
+        widgetSnapshot common = widgetSnapshotStore.load(app);
+        int season;
+
+        try {
+            season = common == null ? 0 : Integer.parseInt(common.season);
+        } catch (NumberFormatException error) {
+            season = 0;
+        }
+
+        if (season < 1950) {
+            season = java.time.LocalDate.now().getYear();
+        }
+
+        if (!favorites.hasDriver()) {
+            save(app, owner, "", season, "choose", null, false);
+            updateAll(app);
+            done.run();
+            return;
+        }
+
+        final int requestedSeason = season;
+
+        // immediately remove statistics belonging to a previous choice
+        JSONObject previous = read(app);
+        boolean same = previous != null
+                && owner.equals(previous.optString("uid"))
+                && favorites.driver.equals(previous.optString("driver"))
+                && requestedSeason == previous.optInt("season");
+
+        if (!same) {
+            save(app, owner, favorites.driver, requestedSeason, "loading", null, false);
+            updateAll(app);
+        }
+
+        widgetDriverSeasonLoader.load(
+                app, requestedSeason, favorites.driver, false,
+                (state, snapshot, stale) -> {
+                    if (mine != generation) {
+                        done.run();
+                        return;
+                    }
+
+                    String status = "error";
+
+                    if (owner.equals(uid())) {
+                        switch (state) {
+                            case READY:
+                                status = "ready";
+                                break;
+                            case NO_SEASON_ENTRY:
+                                status = "no_entry";
+                                break;
+                            default:
+                                status = "error";
+                        }
+
+                        save(app, owner, favorites.driver, requestedSeason,
+                                status, snapshot, stale);
+                    }
+
+                    updateAll(app);
+
+                    if (!"ready".equals(status) || snapshot == null) {
+                        done.run();
+                        return;
+                    }
+
+                    // statistics are already drawn: now the picture, then the logo
+                    widgetDriverPhoto.ensure(app,
+                            snapshot.optString("driverId"),
+                            snapshot.optString("code"),
+                            requestedSeason,
+                            photoChanged -> widgetTeamLogo.ensure(
+                                    app,
+                                    snapshot.optString("teamId"),
+                                    logoChanged -> {
+                                        if ((photoChanged || logoChanged)
+                                                && mine == generation) {
+                                            updateAll(app);
+                                        }
+
+                                        done.run();
+                                    }));
+                });
     }
 
     static void requestRefresh(Context context) {
@@ -206,7 +311,7 @@ final class widgetFavoriteDriver {
                 R.id.wd_action, R.id.wd_stale, R.id.wd_name, R.id.wd_season,
                 R.id.wd_photo, R.id.wd_title,
                 R.id.wd_team_row, R.id.wd_team_row_wide,
-                R.id.wd_team_logo, R.id.wd_team_logo_wide,
+                R.id.wd_logo_box, R.id.wd_logo_box_wide,
                 R.id.wd_podiums_card, R.id.wd_poles_card
         };
 
@@ -387,10 +492,11 @@ final class widgetFavoriteDriver {
                 widgetGlyphs.textColor(context, v, R.id.wd_team_name, R.color.hero_text_secondary);
             }
 
-            boolean logo = widgetTeamLogo.bind(
-                    context, v, R.id.wd_team_logo, data.optString("teamId"));
+            String teamId = data.optString("teamId");
+            boolean logo = widgetTeamLogo.bind(context, v, R.id.wd_team_logo, teamId);
 
-            v.setViewVisibility(R.id.wd_team_logo, logo ? View.VISIBLE : View.GONE);
+            v.setViewVisibility(R.id.wd_logo_box, logo ? View.VISIBLE : View.GONE);
+            widgetTeamLogo.plate(v, R.id.wd_logo_plate, teamId, logo);
         }
 
         v.setViewVisibility(R.id.wd_team_row_wide, inlineTeam ? View.VISIBLE : View.GONE);
@@ -398,10 +504,11 @@ final class widgetFavoriteDriver {
         if (inlineTeam) {
             v.setTextViewText(R.id.wd_team_name_wide, teamName);
 
-            boolean logo = widgetTeamLogo.bind(
-                    context, v, R.id.wd_team_logo_wide, data.optString("teamId"));
+            String teamId = data.optString("teamId");
+            boolean logo = widgetTeamLogo.bind(context, v, R.id.wd_team_logo_wide, teamId);
 
-            v.setViewVisibility(R.id.wd_team_logo_wide, logo ? View.VISIBLE : View.GONE);
+            v.setViewVisibility(R.id.wd_logo_box_wide, logo ? View.VISIBLE : View.GONE);
+            widgetTeamLogo.plate(v, R.id.wd_logo_plate_wide, teamId, logo);
         }
 
         v.setViewVisibility(R.id.wd_stale,
@@ -477,8 +584,8 @@ final class widgetFavoriteDriver {
             String raceName = predictionRaceNameFormatter.getName(
                     context, row.optString("raceName"));
 
-            if (background != R.drawable.widget_chip) {
-                chip.setInt(R.id.wdr_root, "setBackgroundResource", background);
+            if (background == R.drawable.widget_chip && classified && position > 10) {
+                chip.setFloat(R.id.wdr_root, "setAlpha", 0.65f);
             }
 
             chip.setTextViewText(R.id.wdr_round, raceCode(row.optString("raceName")));
@@ -579,10 +686,12 @@ final class widgetFavoriteDriver {
     }
 
     static void metric(Context context, RemoteViews v, int id,
-                               String text, int width, int columns) {
+                       String text, int width, int columns) {
         int room = Math.max(32, (width - 24) / columns - 8);
+        String shown = "0".equals(text) ? "—" : text;
 
-        image(context, v, id, text, R.font.audiowide, 23, room, 1);
+        image(context, v, id, shown, R.font.audiowide, 23, room, 1);
+        v.setContentDescription(id, text);
     }
 
     static void image(Context context, RemoteViews v, int id,

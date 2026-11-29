@@ -14,8 +14,6 @@ import android.util.SizeF;
 import android.view.View;
 import android.widget.RemoteViews;
 
-import androidx.core.graphics.ColorUtils;
-
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.auth.FirebaseUser;
 
@@ -363,7 +361,9 @@ final class widgetFavoriteTeam {
         int top = height - 38 - statsHeight - resultsHeight;
 
         boolean showLineup = drivers > 0 && top >= 54;
-        boolean wantCar = width >= 240 && top >= 60;
+
+        int band = top - 36 - (showLineup ? 18 : 0) - 6;
+        boolean wantCar = band >= 28;
 
         String teamId = data.optString("teamId");
         String hex = teamColors.normalize(data.optString("color"));
@@ -383,20 +383,13 @@ final class widgetFavoriteTeam {
 
         boolean logo = widgetTeamLogo.bind(context, v, R.id.wt_logo, teamId);
         v.setViewVisibility(R.id.wt_logo_box, logo ? View.VISIBLE : View.GONE);
-
-        boolean plate = logo && tint != 0 && widgetTeamLogo.needsPlate(teamId);
-        v.setViewVisibility(R.id.wt_logo_plate, plate ? View.VISIBLE : View.GONE);
-
-        if (plate) {
-            v.setInt(R.id.wt_logo_plate, "setColorFilter",
-                    ColorUtils.blendARGB(tint, Color.BLACK, 0.25f));
-        }
+        widgetTeamLogo.plate(v, R.id.wt_logo_plate, teamId, logo);
 
         boolean car = wantCar && widgetTeamCar.bind(context, v, R.id.wt_car, teamId, season);
         v.setViewVisibility(R.id.wt_car, car ? View.VISIBLE : View.GONE);
 
         String name = team.isEmpty() ? data.optString("teamName") : team;
-        int nameWidth = width - 24 - (logo ? 32 : 0) - (car ? 116 : 0);
+        int nameWidth = width - 24 - (logo ? 32 : 0);
 
         widgetFavoriteDriver.image(context, v, R.id.wt_name, shortName(name),
                 R.font.good_timing_bd, 17, Math.max(60, nameWidth), 2);
@@ -569,6 +562,12 @@ final class widgetFavoriteTeam {
             background = R.drawable.widget_chip_issue;
             main = R.color.widget_on_issue;
             secondary = R.color.widget_on_issue_secondary;
+        }
+
+
+
+        if (background == 0 && classified && position > 10) {
+            chip.setFloat(R.id.wtr_root, "setAlpha", 0.65f);
         }
 
         if (background != 0) {
