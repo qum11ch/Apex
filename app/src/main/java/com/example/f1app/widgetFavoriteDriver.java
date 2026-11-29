@@ -326,6 +326,7 @@ final class widgetFavoriteDriver {
             v.setViewVisibility(id, View.GONE);
         }
 
+        v.setViewVisibility(R.id.wd_header_row, View.VISIBLE);
         v.setViewVisibility(R.id.wd_info, View.VISIBLE);
         v.setOnClickPendingIntent(R.id.wd_root, null);
 

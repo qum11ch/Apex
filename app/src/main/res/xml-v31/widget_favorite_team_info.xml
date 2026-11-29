@@ -10,4 +10,5 @@
     android:updatePeriodMillis="0"
     android:widgetCategory="home_screen"
     android:description="@string/wt_description"
-    android:previewImage="@drawable/widget_preview_team"/>
+    android:previewImage="@drawable/widget_preview_team"
+    android:initialLayout="@layout/widget_favorite_team"/>
