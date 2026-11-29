@@ -140,6 +140,11 @@ final class widgetSnapshotBuilder {
                 continue;
             }
 
+            // the weekend is over: do not wait for its results, show the next one
+            if (list.get(list.size() - 1).end <= now) {
+                continue;
+            }
+
             long raceStart = list.get(list.size() - 1).start;
 
             if (raceStart < pickStart) {

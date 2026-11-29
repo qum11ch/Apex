@@ -94,8 +94,13 @@ final class widgetNextRace {
         long now = System.currentTimeMillis();
         widgetSnapshot snapshot = widgetSnapshotStore.load(context);
 
-        if (snapshot == null) {
-            widgetRefreshWorker.runNow(context);
+        if (snapshot != null && !snapshot.sessions.isEmpty()) {
+            long lastEnd = snapshot.sessions.get(snapshot.sessions.size() - 1).end;
+
+            // the data is older than the end of the weekend: ask for the next one once
+            if (now >= lastEnd && snapshot.updatedAt < lastEnd) {
+                widgetRefreshWorker.runFresh(context);
+            }
         }
 
         manager.updateAppWidget(id,
