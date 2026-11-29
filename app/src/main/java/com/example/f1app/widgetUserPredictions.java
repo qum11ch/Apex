@@ -10,6 +10,7 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.res.Configuration;
+import android.content.res.Resources;
 import android.graphics.Typeface;
 import android.os.Build;
 import android.os.Bundle;
@@ -612,7 +613,7 @@ final class widgetUserPredictions {
                     .put(new JSONObject().put("r", "pending").put("p", 0)));
 
             RemoteViews v = base(context);
-            fill(context, v, data, 2026, 270, 230, saturday - 20L * 3_600_000L);
+            fill(context, v, data, 2026, 270, 230, saturday - 20L * 3_600_000L, true);
             return v;
         } catch (JSONException error) {
             return base(context);
@@ -682,7 +683,7 @@ final class widgetUserPredictions {
             return v;
         }
 
-        fill(context, v, data, season, width, height, now);
+        fill(context, v, data, season, width, height, now, false);
         v.setOnClickPendingIntent(R.id.wp_root, widgetNavigation.open(
                 context, open, "user-predictions", String.valueOf(season)));
         return v;
@@ -710,7 +711,10 @@ final class widgetUserPredictions {
     }
 
     private static void fill(Context context, RemoteViews v, JSONObject data, int season,
-                             int width, int height, long now) {
+                             int width, int height, long now, boolean preview) {
+
+        // the preview draws its own theme, the widget follows the theme of the system
+        Context colors = preview ? context : bySystemTheme(context);
         boolean five = width >= 360;
         int columns = five ? 5 : 3;
 
@@ -765,7 +769,7 @@ final class widgetUserPredictions {
         v.setViewVisibility(R.id.wp_rows, shown > 0 ? View.VISIBLE : View.GONE);
 
         if (shown > 0) {
-            drawRows(context, v, rows, shown, width);
+            drawRows(context, colors, v, rows, shown, width);
         }
 
         boolean sub = shown == 0 && afterRibbon >= 18;
@@ -795,8 +799,8 @@ final class widgetUserPredictions {
         }
     }
 
-    private static void drawRows(Context context, RemoteViews v, JSONArray rows, int shown,
-                                 int width) {
+    private static void drawRows(Context context, Context colors, RemoteViews v, JSONArray rows,
+                                 int shown, int width) {
         boolean ru = "ru".equals(Locale.getDefault().getLanguage());
         boolean withDate = width >= WHEN_MIN_WIDTH;
         int layout = width < 230 ? R.layout.widget_prediction_row_narrow
@@ -828,7 +832,7 @@ final class widgetUserPredictions {
                 right = max > 0 ? right + " · " + when(row.optLong("d")) : when(row.optLong("d"));
             }
 
-            item.setTextViewText(R.id.wpr_title, leftText(context, title, pick));
+            item.setTextViewText(R.id.wpr_title, leftText(colors, title, pick));
             item.setTextViewText(R.id.wpr_time, right);
             widgetGlyphs.tint(context, item, R.id.wpr_dot,
                     answered ? R.color.widget_text_secondary : R.color.hero_accent);
@@ -837,19 +841,16 @@ final class widgetUserPredictions {
     }
 
     /** One text: the question is dim, the chosen option is bright and bold; only the end is cut. */
-    private static CharSequence leftText(Context context, String title, String pick) {
+    private static CharSequence leftText(Context colors, String title, String pick) {
         if (pick.isEmpty()) {
             return title;
         }
 
-        boolean night = (context.getResources().getConfiguration().uiMode
-                & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
-
-        int bright = night ? 0xFFFFFFFF : ContextCompat.getColor(context, R.color.widget_text);
-        int dim = night ? 0xCCFFFFFF : ColorUtils.setAlphaComponent(bright, 170);
+        int question = ContextCompat.getColor(colors, R.color.widget_prediction_question);
+        int bright = ContextCompat.getColor(colors, R.color.widget_prediction_pick);
 
         SpannableStringBuilder text = new SpannableStringBuilder(title);
-        text.setSpan(new ForegroundColorSpan(dim), 0, title.length(),
+        text.setSpan(new ForegroundColorSpan(question), 0, title.length(),
                 Spannable.SPAN_EXCLUSIVE_EXCLUSIVE);
 
         int from = text.length();
@@ -933,6 +934,15 @@ final class widgetUserPredictions {
             widgetGlyphs.textColor(context, chip, R.id.wpx_chip, color);
             v.addView(R.id.wp_ribbon, chip);
         }
+    }
+
+    /** The colors of the spans are chosen by the theme of the system: the launcher draws by it. */
+    private static Context bySystemTheme(Context context) {
+        Configuration config = new Configuration(context.getResources().getConfiguration());
+        config.uiMode = (config.uiMode & ~Configuration.UI_MODE_NIGHT_MASK)
+                | (Resources.getSystem().getConfiguration().uiMode
+                & Configuration.UI_MODE_NIGHT_MASK);
+        return context.createConfigurationContext(config);
     }
 
     // ---------- debug demo: files/widget_demo switches it on ----------

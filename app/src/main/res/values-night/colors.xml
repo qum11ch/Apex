@@ -122,4 +122,7 @@
     <color name="widget_text">#FFFFFF</color>
     <color name="widget_text_secondary">#B3FFFFFF</color>
     <color name="widget_chip_selected_fill">#1FFFFFFF</color>
+
+    <color name="widget_prediction_question">#CCFFFFFF</color>
+    <color name="widget_prediction_pick">#FFFFFFFF</color>
 </resources>
