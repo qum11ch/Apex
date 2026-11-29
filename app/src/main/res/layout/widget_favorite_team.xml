@@ -151,11 +151,19 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="2dp"
                     android:maxLines="3"
-                    android:text="@string/wd_loading"
+                    android:text="@string/wt_loading"
                     android:textColor="@color/widget_text_secondary"
                     android:textSize="12sp" />
             </LinearLayout>
         </LinearLayout>
+        <ImageView
+            android:id="@+id/wt_car_side"
+            android:layout_width="112dp"
+            android:layout_height="match_parent"
+            android:layout_marginStart="4dp"
+            android:contentDescription="@null"
+            android:scaleType="fitEnd"
+            android:visibility="gone" />
     </LinearLayout>
 
     <LinearLayout

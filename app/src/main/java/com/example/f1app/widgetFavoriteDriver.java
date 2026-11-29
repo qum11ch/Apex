@@ -7,6 +7,7 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.res.Configuration;
+import android.graphics.Color;
 import android.os.Build;
 import android.os.Bundle;
 import android.util.SizeF;
@@ -309,7 +310,7 @@ final class widgetFavoriteDriver {
         int[] hidden = {
                 R.id.wd_stats, R.id.wd_extra, R.id.wd_recent_group,
                 R.id.wd_action, R.id.wd_stale, R.id.wd_name, R.id.wd_season,
-                R.id.wd_photo, R.id.wd_title,
+                R.id.wd_photo, R.id.wd_title, R.id.wd_wash,
                 R.id.wd_team_row, R.id.wd_team_row_wide,
                 R.id.wd_logo_box, R.id.wd_logo_box_wide,
                 R.id.wd_podiums_card, R.id.wd_poles_card
@@ -378,6 +379,10 @@ final class widgetFavoriteDriver {
                     context.getString(R.string.wd_error));
             return v;
         }
+
+        String washHex = teamColors.normalize(data.optString("color"));
+        widgetGlyphs.teamWash(v, R.id.wd_wash,
+                washHex == null ? 0 : Color.parseColor(washHex));
 
         v.setViewVisibility(R.id.wd_info, View.GONE);
         v.setViewVisibility(R.id.wd_stats, View.VISIBLE);
@@ -583,6 +588,10 @@ final class widgetFavoriteDriver {
 
             String raceName = predictionRaceNameFormatter.getName(
                     context, row.optString("raceName"));
+
+            if (background != R.drawable.widget_chip) {
+                chip.setInt(R.id.wdr_root, "setBackgroundResource", background);
+            }
 
             if (background == R.drawable.widget_chip && classified && position > 10) {
                 chip.setFloat(R.id.wdr_root, "setAlpha", 0.65f);

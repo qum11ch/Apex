@@ -63,14 +63,20 @@ final class widgetTeamLogo {
 
     /** Shows the coloured plate behind a light logo; hides it for the others. */
     static void plate(RemoteViews views, int plateId, String teamId, boolean logo) {
-        boolean show = logo && needsPlate(teamId);
-        views.setViewVisibility(plateId, show ? View.VISIBLE : View.GONE);
+        views.setViewVisibility(plateId, logo ? View.VISIBLE : View.GONE);
 
-        if (show) {
-            String color = teamColors.get(teamId);
-            views.setInt(plateId, "setColorFilter",
-                    color == null ? 0xFF2B2B2B : Color.parseColor(color));
+        if (!logo) {
+            return;
         }
+
+        int color = 0xF2FFFFFF;
+
+        if (needsPlate(teamId)) {
+            String team = teamColors.get(teamId);
+            color = team == null ? 0xFF2B2B2B : Color.parseColor(team);
+        }
+
+        views.setInt(plateId, "setColorFilter", color);
     }
 
     static boolean bind(Context context, RemoteViews views, int viewId, String teamId) {

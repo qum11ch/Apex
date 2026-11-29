@@ -105,11 +105,23 @@ final class widgetGlyphs {
         v.setViewVisibility(viewId, View.VISIBLE);
         v.setColorStateList(viewId, "setImageTintList",
                 ColorStateList.valueOf(ColorUtils.setAlphaComponent(color, 36)),
-                ColorStateList.valueOf(ColorUtils.setAlphaComponent(color, 58)));
+                ColorStateList.valueOf(Color.TRANSPARENT));
     }
 
     private static int scaleAlpha(int color, float factor) {
         return ColorUtils.setAlphaComponent(color, Math.round(Color.alpha(color) * factor));
+    }
+
+    static void teamWash(RemoteViews v, int viewId, int color) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S || color == 0) {
+            v.setViewVisibility(viewId, View.GONE);
+            return;
+        }
+
+        v.setViewVisibility(viewId, View.VISIBLE);
+        v.setColorStateList(viewId, "setImageTintList",
+                ColorStateList.valueOf(ColorUtils.setAlphaComponent(color, 70)),
+                ColorStateList.valueOf(ColorUtils.setAlphaComponent(color, 90)));
     }
 
     /** "4 ч 42 мин": the numbers big, the units smaller and paler, one baseline; shrinks to fit. */

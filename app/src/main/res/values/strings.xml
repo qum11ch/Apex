@@ -1498,4 +1498,9 @@
     <string name="wt_choose_message">Tap the heart on a team page and it will appear here.</string>
     <string name="wt_choose">Choose a team</string>
     <string name="wt_no_entry">No data for the %1$d season yet</string>
+
+    <string name="wt_loading">Loading team statistics…</string>
+    <string name="wt_error">Couldn\'t load team statistics</string>
+    <string name="wt_signin_title">Sign in</string>
+    <string name="wt_signin_message">Sign in to see your favorite team</string>
 </resources>

@@ -5,8 +5,14 @@ import android.content.SharedPreferences;
 import android.os.Handler;
 import android.os.Looper;
 
+import androidx.annotation.NonNull;
+
 import com.android.volley.Request;
 import com.android.volley.toolbox.JsonObjectRequest;
+import com.google.firebase.database.DataSnapshot;
+import com.google.firebase.database.DatabaseError;
+import com.google.firebase.database.FirebaseDatabase;
+import com.google.firebase.database.ValueEventListener;
 
 import org.json.JSONArray;
 import org.json.JSONException;
@@ -129,7 +135,7 @@ final class widgetDriverSeasonLoader {
                         driverId = driver.getString("driverId");
 
                         snapshot = new JSONObject();
-                        snapshot.put("v", 2);
+                        snapshot.put("v", 3);
                         snapshot.put("season", season);
                         snapshot.put("fullName", fullName);
                         snapshot.put("driverId", driverId);
@@ -237,11 +243,52 @@ final class widgetDriverSeasonLoader {
                 }
 
                 snapshot.put("poles", poles);
+                loadColor();
+            });
+        }
+
+        void loadColor() {
+            String teamId = snapshot.optString("teamId");
+
+            if (teamId.isEmpty()) {
+                saveReady("");
+                return;
+            }
+
+            FirebaseDatabase.getInstance().getReference()
+                    .child("constructors").child(teamId).child("color")
+                    .addListenerForSingleValueEvent(new ValueEventListener() {
+                        @Override
+                        public void onDataChange(@NonNull DataSnapshot data) {
+                            if (finished) {
+                                return;
+                            }
+
+                            String color = teamColors.normalize(pastTeamPalette.resolve(
+                                    teamId, data.getValue(String.class)));
+                            saveReady(color == null ? "" : color);
+                        }
+
+                        @Override
+                        public void onCancelled(@NonNull DatabaseError error) {
+                            if (!finished) {
+                                saveReady("");
+                            }
+                        }
+                    });
+        }
+
+        void saveReady(String color) {
+            try {
+                snapshot.put("color", color);
                 snapshot.put("updatedAt", System.currentTimeMillis());
 
                 prefs.edit().putString(key, snapshot.toString()).apply();
                 finish(State.READY, snapshot, false);
-            });
+            } catch (JSONException | RuntimeException error) {
+                android.util.Log.w("WidgetDriverSeason", "Cannot save the season", error);
+                fail();
+            }
         }
 
         JSONArray races(JSONObject response) throws JSONException {
@@ -320,7 +367,7 @@ final class widgetDriverSeasonLoader {
 
         try {
             JSONObject value = new JSONObject(raw);
-            return value.optInt("v") == 2 ? value : null;
+            return value.optInt("v") == 3 ? value : null;
         } catch (JSONException error) {
             return null;
         }

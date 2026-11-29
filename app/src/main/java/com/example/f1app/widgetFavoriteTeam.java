@@ -279,7 +279,8 @@ final class widgetFavoriteTeam {
 
         int[] hidden = {
                 R.id.wt_stats, R.id.wt_extra, R.id.wt_results_group, R.id.wt_action,
-                R.id.wt_stale, R.id.wt_name, R.id.wt_season, R.id.wt_car, R.id.wt_title,
+                R.id.wt_stale, R.id.wt_name, R.id.wt_season, R.id.wt_car, R.id.wt_car_side,
+                R.id.wt_title,
                 R.id.wt_logo_box, R.id.wt_lineup, R.id.wt_podiums_card, R.id.wt_poles_card
         };
 
@@ -294,14 +295,14 @@ final class widgetFavoriteTeam {
 
         if (currentUid.isEmpty()) {
             v.setViewVisibility(R.id.wt_title, View.VISIBLE);
-            v.setTextViewText(R.id.wt_title, context.getString(R.string.wd_signin_title));
-            v.setTextViewText(R.id.wt_message, context.getString(R.string.wd_signin_message));
+            v.setTextViewText(R.id.wt_title, context.getString(R.string.wt_signin_title));
+            v.setTextViewText(R.id.wt_message, context.getString(R.string.wt_signin_message));
             action(context, v, R.string.wd_signin, new Intent(context, logInPageActivity.class));
             return v;
         }
 
         if (state == null || !currentUid.equals(state.optString("uid"))) {
-            v.setTextViewText(R.id.wt_message, context.getString(R.string.wd_loading));
+            v.setTextViewText(R.id.wt_message, context.getString(R.string.wt_loading));
             return v;
         }
 
@@ -326,7 +327,7 @@ final class widgetFavoriteTeam {
                 v.setTextViewText(R.id.wt_message, context.getString(R.string.wt_no_entry, season));
             } else {
                 v.setTextViewText(R.id.wt_message, context.getString(
-                        "loading".equals(status) ? R.string.wd_loading : R.string.wd_error));
+                        "loading".equals(status) ? R.string.wt_loading : R.string.wt_error));
             }
 
             return v;
@@ -335,7 +336,7 @@ final class widgetFavoriteTeam {
         JSONObject data = state.optJSONObject("data");
 
         if (data == null) {
-            v.setTextViewText(R.id.wt_message, context.getString(R.string.wd_error));
+            v.setTextViewText(R.id.wt_message, context.getString(R.string.wt_error));
             return v;
         }
 
@@ -363,6 +364,8 @@ final class widgetFavoriteTeam {
         boolean showLineup = drivers > 0 && top >= 54;
 
         int band = top - 36 - (showLineup ? 18 : 0) - 6;
+        boolean carBand = band >= 28;
+        boolean carSide = !carBand && width >= 240 && top >= 56;
         boolean wantCar = band >= 28;
 
         String teamId = data.optString("teamId");
@@ -385,11 +388,16 @@ final class widgetFavoriteTeam {
         v.setViewVisibility(R.id.wt_logo_box, logo ? View.VISIBLE : View.GONE);
         widgetTeamLogo.plate(v, R.id.wt_logo_plate, teamId, logo);
 
-        boolean car = wantCar && widgetTeamCar.bind(context, v, R.id.wt_car, teamId, season);
-        v.setViewVisibility(R.id.wt_car, car ? View.VISIBLE : View.GONE);
+        boolean bandShown = carBand
+                && widgetTeamCar.bind(context, v, R.id.wt_car, teamId, season);
+        boolean sideShown = carSide
+                && widgetTeamCar.bind(context, v, R.id.wt_car_side, teamId, season);
+
+        v.setViewVisibility(R.id.wt_car, bandShown ? View.VISIBLE : View.GONE);
+        v.setViewVisibility(R.id.wt_car_side, sideShown ? View.VISIBLE : View.GONE);
 
         String name = team.isEmpty() ? data.optString("teamName") : team;
-        int nameWidth = width - 24 - (logo ? 32 : 0);
+        int nameWidth = width - 24 - (logo ? 32 : 0) - (sideShown ? 116 : 0);
 
         widgetFavoriteDriver.image(context, v, R.id.wt_name, shortName(name),
                 R.font.good_timing_bd, 17, Math.max(60, nameWidth), 2);

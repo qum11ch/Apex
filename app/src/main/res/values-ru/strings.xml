@@ -1476,4 +1476,9 @@
     <string name="wt_choose_message">Нажмите на сердечко на странице команды, и она появится здесь.</string>
     <string name="wt_choose">Выбрать команду</string>
     <string name="wt_no_entry">Пока нет данных за сезон %1$d</string>
+
+    <string name="wt_loading">Загружаем статистику команды…</string>
+    <string name="wt_error">Не удалось загрузить статистику команды</string>
+    <string name="wt_signin_title">Войдите в аккаунт</string>
+    <string name="wt_signin_message">Чтобы видеть любимую команду, войдите в аккаунт</string>
 </resources>
