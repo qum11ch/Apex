@@ -265,6 +265,10 @@ final class widgetFavoriteDriver {
         }
     }
 
+    static RemoteViews previewViews(Context context) {
+        return build(context, read(context), 240, 230);
+    }
+
     static void update(Context context, AppWidgetManager manager, int id) {
         JSONObject state = read(context);
 

@@ -10,4 +10,4 @@
     android:widgetCategory="home_screen"
     android:description="@string/wd_description"
     android:initialLayout="@layout/widget_favorite_driver"
-    android:previewLayout="@layout/widget_favorite_driver_preview" />
+    android:previewImage="@drawable/widget_preview_driver" />
