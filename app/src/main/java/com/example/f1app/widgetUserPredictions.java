@@ -10,11 +10,15 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.res.Configuration;
+import android.graphics.Typeface;
 import android.os.Build;
 import android.os.Bundle;
+import android.text.Spannable;
+import android.text.SpannableStringBuilder;
 import android.util.SizeF;
 import android.view.View;
 import android.widget.RemoteViews;
+import android.text.style.StyleSpan;
 
 import androidx.annotation.NonNull;
 
@@ -184,6 +188,8 @@ final class widgetUserPredictions {
                 done.run();
                 return;
             }
+
+            android.util.Log.d("PredictionsWidget", "answers=" + answers.keySet() + " open=" + open.keySet());
 
             try {
                 // the open predictions: the ones that wait for an answer and the ones already answered
@@ -756,7 +762,7 @@ final class widgetUserPredictions {
         v.setViewVisibility(R.id.wp_rows, shown > 0 ? View.VISIBLE : View.GONE);
 
         if (shown > 0) {
-            drawRows(context, v, rows, shown, width >= WHEN_MIN_WIDTH);
+            drawRows(context, v, rows, shown, width);
         }
 
         boolean sub = shown == 0 && afterRibbon >= 18;
@@ -787,8 +793,9 @@ final class widgetUserPredictions {
     }
 
     private static void drawRows(Context context, RemoteViews v, JSONArray rows, int shown,
-                                 boolean withDate) {
+                                 int width) {
         boolean ru = "ru".equals(Locale.getDefault().getLanguage());
+        boolean withDate = width >= WHEN_MIN_WIDTH;
 
         for (int i = 0; i < shown; i++) {
             JSONObject row = rows.optJSONObject(i);
@@ -808,28 +815,54 @@ final class widgetUserPredictions {
             }
 
             String pick = answered ? row.optString("a") : "";
+
+            // the right side: only the points, and the date where there is room for it
             double max = row.optDouble("p", 0);
+            String right = max > 0 ? "+" + formatPoints(max) : "—";
 
-            // the right side: the date only where there is room for it
-            String right;
-
-            if (answered) {
-                right = withDate ? when(row.optLong("d")) : WAITING;
-            } else {
-                String points = max > 0 ? "+" + formatPoints(max) : "";
-                right = withDate
-                        ? (points.isEmpty() ? "" : points + " · ") + when(row.optLong("d"))
-                        : (points.isEmpty() ? WAITING : points);
+            if (withDate) {
+                right = max > 0 ? right + " · " + when(row.optLong("d")) : when(row.optLong("d"));
             }
 
-            item.setTextViewText(R.id.wpr_title, title);
-            item.setViewVisibility(R.id.wpr_pick, pick.isEmpty() ? View.GONE : View.VISIBLE);
-            item.setTextViewText(R.id.wpr_pick, "· " + pick);
+            int rightDp = withDate ? 92 : 28;
+
+            item.setTextViewText(R.id.wpr_title, leftText(title, pick, width - 24 - 14 - rightDp));
             item.setTextViewText(R.id.wpr_time, right);
             widgetGlyphs.tint(context, item, R.id.wpr_dot,
                     answered ? R.color.widget_text_secondary : R.color.hero_accent);
             v.addView(R.id.wp_rows, item);
         }
+    }
+
+    /** The question and the chosen option in one text: the question gives way, the option stays. */
+    private static CharSequence leftText(String title, String pick, int roomDp) {
+        int chars = Math.max(8, Math.round(roomDp / 5.4f));
+        String shownPick = pick;
+        String shownTitle = title;
+
+        if (!pick.isEmpty()) {
+            if (shownPick.length() > 14 && chars < 30) {
+                shownPick = shownPick.substring(0, 13).trim() + "…";
+            }
+
+            int budget = chars - shownPick.length() - 3;
+
+            if (shownTitle.length() > Math.max(8, budget)) {
+                shownTitle = shownTitle.substring(0, Math.max(7, budget) - 1).trim() + "…";
+            }
+        } else if (shownTitle.length() > chars) {
+            shownTitle = shownTitle.substring(0, chars - 1).trim() + "…";
+        }
+
+        if (shownPick.isEmpty()) {
+            return shownTitle;
+        }
+
+        SpannableStringBuilder text = new SpannableStringBuilder(shownTitle + " · " + shownPick);
+        int from = shownTitle.length() + 3;
+        text.setSpan(new StyleSpan(Typeface.BOLD), from, text.length(),
+                Spannable.SPAN_EXCLUSIVE_EXCLUSIVE);
+        return text;
     }
 
     private static void drawRibbon(Context context, RemoteViews v, JSONArray recent) {
