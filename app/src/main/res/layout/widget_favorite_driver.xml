@@ -33,6 +33,7 @@
         android:orientation="vertical"
         android:padding="12dp">
         <LinearLayout
+            android:id="@+id/wd_header_row"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:gravity="center_vertical"
@@ -57,7 +58,11 @@
                 android:textColor="@color/widget_text_secondary"
                 android:textSize="10sp"
                 android:textStyle="bold"
-                android:letterSpacing="0.08" />
+                android:letterSpacing="0.08"
+                android:autoSizeTextType="uniform"
+                android:autoSizeMinTextSize="7sp"
+                android:autoSizeMaxTextSize="10sp"
+                android:autoSizeStepGranularity="0.5sp"/>
 
             <TextView
                 android:id="@+id/wd_season"
@@ -314,6 +319,7 @@
         android:visibility="gone">
 
         <TextView
+            android:id="@+id/wd_recent_label"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:text="@string/wd_recent"

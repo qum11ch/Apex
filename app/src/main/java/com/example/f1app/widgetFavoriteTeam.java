@@ -272,8 +272,10 @@ final class widgetFavoriteTeam {
                 ? AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT
                 : AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 230);
 
-        manager.updateAppWidget(id,
-                build(context, state, snap(width, WIDTHS), snap(height, HEIGHTS)));
+        if (width <= 0) width = 240;
+        if (height <= 0) height = 190;
+
+        manager.updateAppWidget(id, build(context, state, width, height));
     }
 
     private static RemoteViews build(Context context, JSONObject state, int width, int height) {

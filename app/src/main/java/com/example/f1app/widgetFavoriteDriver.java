@@ -300,8 +300,10 @@ final class widgetFavoriteDriver {
                 ? AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT
                 : AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 230);
 
-        manager.updateAppWidget(id,
-                build(context, state, snap(width, WIDTHS), snap(height, HEIGHTS)));
+        if (width <= 0) width = 240;
+        if (height <= 0) height = 190;
+
+        manager.updateAppWidget(id, build(context, state, width, height));
     }
 
     private static RemoteViews build(Context context, JSONObject state,
@@ -410,20 +412,26 @@ final class widgetFavoriteDriver {
                 && recentRows != null
                 && recentRows.length() > 0;
 
+        boolean tight = !wide && height < 150;
+        v.setViewVisibility(R.id.wd_header_row, tight ? View.GONE : View.VISIBLE);
         // 24 padding + 14 header + stat rows + recent results; wide chips are 49dp, others 53dp
         int chipRow = wide ? 49 : 53;
         int rows = extras ? chipRow * 2 + 4 : chipRow;
-        int used = 24 + 14 + rows + (recent ? 64 : 0);
+        boolean recentLabel = height >= 210;
+        int recentHeight = recentLabel ? 64 : 50;
+        int used = 24 + (tight ? 0 : 14) + rows + (recent ? recentHeight : 0);
         boolean room = height - used >= 66;
         boolean roomMedium = height - used >= 60;
 
-        boolean below = hasTeam
-                && (wide ? room : medium ? roomMedium : height >= 200);
+        v.setViewVisibility(R.id.wd_recent_label,
+                recent && recentLabel ? View.VISIBLE : View.GONE);
+
+        boolean below = hasTeam && (wide ? room : roomMedium);
         boolean inlineTeam = wide && hasTeam && !below;
 
         // free height under the name and the team line, in dp
         int slack = height - used - 36 - (below ? 22 : 0);
-        boolean summary = wide && slack >= 18 && data.has("scored");
+        boolean summary = wide && slack >= 14 && data.has("scored");
 
         v.setViewVisibility(R.id.wd_summary, summary ? View.VISIBLE : View.GONE);
 
