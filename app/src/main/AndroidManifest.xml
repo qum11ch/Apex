@@ -86,6 +86,34 @@
                 android:resource="@xml/widget_user_predictions_info" />
         </receiver>
 
+        <receiver
+            android:name=".driversStandingsWidgetProvider"
+            android:exported="false"
+            android:label="@string/ws_drivers_title">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="android.intent.action.LOCALE_CHANGED" />
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_drivers_standings_info" />
+        </receiver>
+
+        <receiver
+            android:name=".teamsStandingsWidgetProvider"
+            android:exported="false"
+            android:label="@string/ws_teams_title">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="android.intent.action.LOCALE_CHANGED" />
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_teams_standings_info" />
+        </receiver>
+
         <activity
             android:name=".accountSettingsActivity"
             android:windowSoftInputMode="adjustPan"

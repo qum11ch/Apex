@@ -1520,4 +1520,6 @@
     <string name="wup_available">%1$d open · until %2$s</string>
     <string name="wup_make">Make a prediction</string>
     <string name="wup_none_open">New predictions are coming soon</string>
+
+
 </resources>
