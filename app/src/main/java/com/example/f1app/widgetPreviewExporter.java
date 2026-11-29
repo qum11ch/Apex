@@ -14,7 +14,7 @@ import java.io.FileOutputStream;
 
 /** Debug tool: draws the real widgets of the device into PNG files for the widget picker. */
 final class widgetPreviewExporter {
-
+    private static final int USER_PREDICTIONS_HEIGHT_DP = 230;
     private static final int WIDTH_DP = 270;
     private static final int DRIVER_HEIGHT_DP = 230;
     private static final int TEAM_HEIGHT_DP = 260;
@@ -33,7 +33,8 @@ final class widgetPreviewExporter {
             save(themed, widgetNextRace.previewViews(themed), "preview_next_race" + suffix, NEXT_RACE_HEIGHT_DP);
             save(themed, widgetFavoriteDriver.previewViews(themed), "preview_driver" + suffix, DRIVER_HEIGHT_DP);
             save(themed, widgetFavoriteTeam.previewViews(themed), "preview_team" + suffix, TEAM_HEIGHT_DP);
-            save(themed, widgetUserPredictions.previewViews(themed), "preview_user_predictions" + suffix, 210);
+            save(themed, widgetUserPredictions.previewViews(themed),
+                    "preview_user_predictions" + suffix, USER_PREDICTIONS_HEIGHT_DP);
         }
     }
 

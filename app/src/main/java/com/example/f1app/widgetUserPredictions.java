@@ -680,7 +680,18 @@ final class widgetUserPredictions {
         // the free height: 24 padding + 14 header + the chips (53) + the title (36)
         int free = height - 38 - 53 - 36;
         JSONArray recent = data.optJSONArray("recent");
-        boolean ribbon = recent != null && recent.length() > 0 && free >= RIBBON_DP;
+        boolean anyResult = false;
+
+        for (int i = 0; recent != null && i < recent.length(); i++) {
+            JSONObject item = recent.optJSONObject(i);
+
+            if (item != null && !"pending".equals(item.optString("r"))) {
+                anyResult = true;
+                break;
+            }
+        }
+
+        boolean ribbon = anyResult && free >= RIBBON_DP;
         int afterRibbon = free - (ribbon ? RIBBON_DP : 0);
 
         JSONArray rows = futureRows(data, now);
