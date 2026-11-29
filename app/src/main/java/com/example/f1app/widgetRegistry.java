@@ -16,7 +16,8 @@ final class widgetRegistry {
 
         return manager.getAppWidgetIds(
                 new ComponentName(app, nextRaceWidgetProvider.class)).length > 0
-                || hasFavorite(app);
+                || hasFavorite(app)
+                || widgetUserPredictions.exists(app);
     }
 
     static boolean hasFavorite(Context context) {
@@ -28,20 +29,22 @@ final class widgetRegistry {
         widgetNextRace.updateAll(context);
         widgetFavoriteDriver.updateAll(context);
         widgetFavoriteTeam.updateAll(context);
+        widgetUserPredictions.updateAll(context);
     }
 
     /** One read of the profile for both favorite widgets. */
     static void refreshFavorites(Context context, Runnable done) {
         Context app = context.getApplicationContext();
+        Runnable predictions = () -> widgetUserPredictions.refresh(app, done);
 
         if (!hasFavorite(app)) {
-            done.run();
+            predictions.run();
             return;
         }
 
         widgetFavoritesLoader.load(favorites ->
                 widgetFavoriteDriver.refresh(app, favorites, () ->
-                        widgetFavoriteTeam.refresh(app, favorites, done)));
+                        widgetFavoriteTeam.refresh(app, favorites, predictions)));
     }
 
     /** Called by the app: does nothing when there is no widget on the screen. */

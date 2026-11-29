@@ -24,8 +24,9 @@ public class ApexApp extends Application {
 
         FirebaseAuth.getInstance().addAuthStateListener(auth -> {
             widgetFavoriteDriver.updateAll(getApplicationContext());
+            widgetUserPredictions.updateAll(getApplicationContext());
 
-            if (widgetFavoriteDriver.exists(getApplicationContext())) {
+            if (widgetRegistry.hasAny(getApplicationContext())) {
                 widgetRefreshWorker.runNow(getApplicationContext());
             }
 

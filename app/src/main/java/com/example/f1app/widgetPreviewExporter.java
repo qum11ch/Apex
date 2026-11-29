@@ -33,6 +33,7 @@ final class widgetPreviewExporter {
             save(themed, widgetNextRace.previewViews(themed), "preview_next_race" + suffix, NEXT_RACE_HEIGHT_DP);
             save(themed, widgetFavoriteDriver.previewViews(themed), "preview_driver" + suffix, DRIVER_HEIGHT_DP);
             save(themed, widgetFavoriteTeam.previewViews(themed), "preview_team" + suffix, TEAM_HEIGHT_DP);
+            save(themed, widgetUserPredictions.previewViews(themed), "preview_user_predictions" + suffix, 210);
         }
     }
 

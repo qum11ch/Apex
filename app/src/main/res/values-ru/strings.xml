@@ -1481,4 +1481,21 @@
     <string name="wd_summary">В очках: %1$d/%2$d · Лучший: %3$s · DNF: %4$s</string>
     <string name="wt_summary">%1$s %2$d — %3$d %4$s · Лучший: %5$s · DNF: %6$s</string>
     <string name="wt_summary_short">Лучший: %1$s · DNF: %2$s</string>
+
+    <!-- Виджет: пользовательские прогнозы -->
+    <string name="wup_label">Прогнозы</string>
+    <string name="wup_title">Мои прогнозы</string>
+    <string name="wup_description">Очки, точность и место в игре прогнозов</string>
+    <string name="wup_correct">Верно</string>
+    <string name="wup_count">Всего</string>
+    <string name="wup_accuracy">Точность</string>
+    <string name="wup_rank">Место</string>
+    <string name="wup_sub">Точность %1$s · Мировой рейтинг %2$s</string>
+    <string name="wup_signin_title">Прогнозы</string>
+    <string name="wup_signin_message">Войдите, чтобы увидеть очки и место</string>
+    <string name="wup_empty_title">Пока нет прогнозов</string>
+    <string name="wup_empty_message">Сделайте первый прогноз в приложении</string>
+    <string name="wup_open">Открыть</string>
+    <string name="wup_loading">Загрузка…</string>
+    <string name="wup_error">Не удалось загрузить прогнозы</string>
 </resources>

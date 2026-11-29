@@ -1500,4 +1500,21 @@
     <string name="wd_summary">In points: %1$d/%2$d Round · Best: %3$s · DNF: %4$s</string>
     <string name="wt_summary">%1$s %2$d — %3$d %4$s · Best: %5$s · DNF: %6$s</string>
     <string name="wt_summary_short">Best: %1$s · DNF: %2$s</string>
+
+    <!-- Widget: user predictions -->
+    <string name="wup_label">Predictions</string>
+    <string name="wup_title">My predictions</string>
+    <string name="wup_description">Points, accuracy and rank in the prediction game</string>
+    <string name="wup_correct">Correct</string>
+    <string name="wup_count">Total</string>
+    <string name="wup_accuracy">Accuracy</string>
+    <string name="wup_rank">Rank</string>
+    <string name="wup_sub">Accuracy %1$s · Global rank %2$s</string>
+    <string name="wup_signin_title">Predictions</string>
+    <string name="wup_signin_message">Sign in to see your points and rank</string>
+    <string name="wup_empty_title">No predictions yet</string>
+    <string name="wup_empty_message">Make your first prediction in the app</string>
+    <string name="wup_open">Open</string>
+    <string name="wup_loading">Loading…</string>
+    <string name="wup_error">Couldn\'t load the predictions</string>
 </resources>
