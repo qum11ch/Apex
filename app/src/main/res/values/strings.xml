@@ -1525,4 +1525,9 @@
     <string name="wsd_description">The leaders of the drivers\' championship. Tap to open the full table.</string>
     <string name="wst_label">Team standings</string>
     <string name="wst_description">The leaders of the constructors\' championship. Tap to open the full table.</string>
+
+    <plurals name="wsd_points_unit">
+        <item quantity="one">pt</item>
+        <item quantity="other">pts</item>
+    </plurals>
 </resources>

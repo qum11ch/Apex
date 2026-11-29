@@ -1506,4 +1506,11 @@
     <string name="wsd_description">Лидеры личного зачета чемпионата. Нажмите, чтобы открыть полную таблицу.</string>
     <string name="wst_label">Командный зачет</string>
     <string name="wst_description">Лидеры командного зачета чемпионата. Нажмите, чтобы открыть полную таблицу.</string>
+
+    <plurals name="wsd_points_unit">
+        <item quantity="one">очко</item>
+        <item quantity="few">очка</item>
+        <item quantity="many">очков</item>
+        <item quantity="other">очка</item>
+    </plurals>
 </resources>

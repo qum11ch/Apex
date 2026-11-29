@@ -37,7 +37,9 @@ final class widgetSnapshot {
         String label = "";          // driver code or team name
         String points = "";
         String constructorId = "";
-        String color = "";          // "#rrggbb" or empty
+        String color = "";
+        String givenName = "";
+        String familyName = "";
     }
 
     String season = "";
@@ -46,7 +48,7 @@ final class widgetSnapshot {
     long updatedAt;
     long weatherAt;
     long standingsAt;
-    static final int VERSION = 2;
+    static final int VERSION = 3;
 
     int round;
     int totalRounds;
@@ -125,6 +127,8 @@ final class widgetSnapshot {
             j.put("label", x.label);
             j.put("points", x.points);
             j.put("constructorId", x.constructorId);
+            j.put("givenName", x.givenName);
+            j.put("familyName", x.familyName);
             j.put("color", x.color);
             a.put(j);
         }
@@ -190,6 +194,8 @@ final class widgetSnapshot {
             x.points = j.optString("points", "");
             x.constructorId = j.optString("constructorId", "");
             x.color = j.optString("color", "");
+            x.givenName = j.optString("givenName", "");
+            x.familyName = j.optString("familyName", "");
             out.add(x);
         }
     }

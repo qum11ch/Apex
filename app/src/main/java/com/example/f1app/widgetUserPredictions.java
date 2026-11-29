@@ -903,17 +903,16 @@ final class widgetUserPredictions {
         int count = recent.length();
 
         for (int slot = 0; slot < RIBBON_SIZE; slot++) {
-            RemoteViews chip = new RemoteViews(context.getPackageName(),
-                    R.layout.widget_prediction_result);
-            int index = slot - (RIBBON_SIZE - count);
-
-            if (index < 0) {
-                chip.setViewVisibility(R.id.wpx_chip, View.INVISIBLE);
-                v.addView(R.id.wp_ribbon, chip);
+            // the results go from the left, the places that did not happen yet are empty and pale
+            if (slot >= count) {
+                v.addView(R.id.wp_ribbon, new RemoteViews(context.getPackageName(),
+                        R.layout.widget_prediction_slot));
                 continue;
             }
 
-            JSONObject item = recent.optJSONObject(index);
+            RemoteViews chip = new RemoteViews(context.getPackageName(),
+                    R.layout.widget_prediction_result);
+            JSONObject item = recent.optJSONObject(slot);
             String result = item == null ? "pending" : item.optString("r");
             double earned = item == null ? 0 : item.optDouble("p", 0);
 

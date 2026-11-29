@@ -16,14 +16,23 @@ final class widgetRegistry {
 
         return manager.getAppWidgetIds(
                 new ComponentName(app, nextRaceWidgetProvider.class)).length > 0
-                || manager.getAppWidgetIds(
-                new ComponentName(app, driversStandingsWidgetProvider.class)).length > 0
-                || manager.getAppWidgetIds(
-                new ComponentName(app, teamsStandingsWidgetProvider.class)).length > 0
+                || hasDriversStandings(app)
+                || hasTeamsStandings(app)
                 || hasFavorite(app)
                 || widgetUserPredictions.exists(app);
     }
 
+    static boolean hasDriversStandings(Context context) {
+        Context app = context.getApplicationContext();
+        return AppWidgetManager.getInstance(app).getAppWidgetIds(
+                new ComponentName(app, driversStandingsWidgetProvider.class)).length > 0;
+    }
+
+    static boolean hasTeamsStandings(Context context) {
+        Context app = context.getApplicationContext();
+        return AppWidgetManager.getInstance(app).getAppWidgetIds(
+                new ComponentName(app, teamsStandingsWidgetProvider.class)).length > 0;
+    }
 
     static boolean hasFavorite(Context context) {
         Context app = context.getApplicationContext();
@@ -38,10 +47,11 @@ final class widgetRegistry {
         widgetStandings.updateAll(context);
     }
 
-    /** One read of the profile for both favorite widgets. */
+    /** One read of the profile for both favorite widgets; the pictures of the standings come last. */
     static void refreshFavorites(Context context, Runnable done) {
         Context app = context.getApplicationContext();
-        Runnable predictions = () -> widgetUserPredictions.refresh(app, done);
+        Runnable withMedia = () -> widgetStandingsMedia.ensure(app, done::run);
+        Runnable predictions = () -> widgetUserPredictions.refresh(app, withMedia);
 
         if (!hasFavorite(app)) {
             predictions.run();
@@ -66,6 +76,10 @@ final class widgetRegistry {
 
     /** Called by every provider when its last widget is removed. */
     static void onProviderDisabled(Context context) {
+        if (!hasDriversStandings(context) && !hasTeamsStandings(context)) {
+            widgetStandingsMedia.clearAll(context);
+        }
+
         if (hasAny(context)) {
             return;
         }
