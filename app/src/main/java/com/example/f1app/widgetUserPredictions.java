@@ -600,7 +600,7 @@ final class widgetUserPredictions {
             data.put("rows", new JSONArray()
                     .put(new JSONObject().put("d", saturday).put("p", 10)
                             .put("te", "Race winner").put("tr", "Победитель гонки")
-                            .put("r", false).put("a", ""))
+                            .put("r", true).put("a", "Verstappen"))
                     .put(new JSONObject().put("d", sunday).put("p", 5)
                             .put("te", "Safety car").put("tr", "Машина безопасности")
                             .put("r", true).put("a", "Да")));
