@@ -242,15 +242,6 @@ final class widgetFavoriteTeam {
     }
 
     static void update(Context context, AppWidgetManager manager, int id) {
-        Bundle options = manager.getAppWidgetOptions(id);
-
-        Log.d("WidgetSize", id
-                + " minW=" + options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH)
-                + " maxW=" + options.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_WIDTH)
-                + " minH=" + options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT)
-                + " maxH=" + options.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT)
-                + " sizes=" + options.getParcelableArrayList(AppWidgetManager.OPTION_APPWIDGET_SIZES));
-
         JSONObject state = read(context);
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
@@ -270,6 +261,7 @@ final class widgetFavoriteTeam {
             return;
         }
 
+        Bundle options = manager.getAppWidgetOptions(id);
         boolean landscape = context.getResources().getConfiguration().orientation
                 == Configuration.ORIENTATION_LANDSCAPE;
 
@@ -364,7 +356,7 @@ final class widgetFavoriteTeam {
         int drivers = lineup == null ? 0 : Math.min(2, lineup.length());
 
         // heights in dp: 24 padding + 14 header, then the chips, then the results
-        boolean showResults = wide && height >= 230 && drivers > 0
+        boolean showResults = wide && height >= 205 && drivers > 0
                 && recent != null && recent.length() > 0;
         boolean compact = wide && height >= 190;
         boolean extras = !wide && height >= 230;
