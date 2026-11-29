@@ -456,7 +456,7 @@ final class widgetFavoriteDriver {
         }
 
         // The portrait exists only in the medium layout.
-        boolean photo = medium && widgetDriverPhoto.bind(
+        boolean photo = medium && height >= 190 && widgetDriverPhoto.bind(
                 context, v, R.id.wd_photo, data.optString("driverId"), season);
 
         v.setViewVisibility(R.id.wd_photo, photo ? View.VISIBLE : View.GONE);
@@ -464,12 +464,8 @@ final class widgetFavoriteDriver {
         String fullName = state.optString("driver");
 
         if (photo) {
-            boolean longName = fullName.length() > 17;
-
             image(context, v, R.id.wd_name, fullName,
-                    R.font.good_timing_bd, 17,
-                    longName ? width - 24 - 108 : 600,
-                    longName ? 2 : 1);
+                    R.font.good_timing_bd, 17, width - 24, 1);
         } else {
             image(context, v, R.id.wd_name, fullName,
                     R.font.good_timing_bd, 17,
@@ -521,6 +517,9 @@ final class widgetFavoriteDriver {
             v.setViewVisibility(R.id.wd_logo_box, logo ? View.VISIBLE : View.GONE);
             widgetTeamLogo.plate(v, R.id.wd_logo_plate, teamId, logo);
         }
+
+        int teamPad = photo ? Math.round(104 * context.getResources().getDisplayMetrics().density) : 0;
+        v.setViewPadding(R.id.wd_team_row, 0, 0, teamPad, 0);
 
         v.setViewVisibility(R.id.wd_team_row_wide, inlineTeam ? View.VISIBLE : View.GONE);
 

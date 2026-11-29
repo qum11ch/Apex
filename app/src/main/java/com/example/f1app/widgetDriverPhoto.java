@@ -313,7 +313,7 @@ final class widgetDriverPhoto {
         mask.setShader(new LinearGradient(
                 0f, 0f, 0f, height,
                 new int[]{Color.BLACK, Color.BLACK, Color.TRANSPARENT},
-                new float[]{0f, 0.8f, 1f},
+                new float[]{0f, 0.55f, 1f},
                 Shader.TileMode.CLAMP));
         mask.setXfermode(new PorterDuffXfermode(PorterDuff.Mode.DST_IN));
 
