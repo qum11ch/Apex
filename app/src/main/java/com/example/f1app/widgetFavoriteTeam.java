@@ -396,7 +396,8 @@ final class widgetFavoriteTeam {
         int band = top - 36 - (showLineup ? 18 : 0) - 6;
         boolean allowCar = !wide;
         boolean carBand = allowCar && band >= 16;
-        boolean carSide = allowCar && !carBand && width >= 240 && top >= 56;
+        boolean carSide = (allowCar || !showResults) && !carBand
+                && width >= 240 && top >= 56;
         boolean wantCar = band >= 28;
 
         String teamId = data.optString("teamId");
