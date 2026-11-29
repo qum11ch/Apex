@@ -193,8 +193,6 @@ final class widgetUserPredictions {
                 return;
             }
 
-            android.util.Log.d("PredictionsWidget", "answers=" + answers.keySet() + " open=" + open.keySet());
-
             try {
                 // the open predictions: the ones that wait for an answer and the ones already answered
                 List<JSONObject> rows = new ArrayList<>();
@@ -715,9 +713,6 @@ final class widgetUserPredictions {
         boolean night = isNight(context, preview);
         boolean five = width >= 360;
         int columns = five ? 5 : 3;
-
-        android.util.Log.d("PredictionsWidget", "night system="
-                + isNight(context, false) + " context=" + isNight(context, true));
 
         long count = data.optLong("count");
         long correct = data.optLong("correct");

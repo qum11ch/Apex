@@ -99,7 +99,7 @@ final class widgetNextRace {
 
             // the data is older than the end of the weekend: ask for the next one once
             if (now >= lastEnd && snapshot.updatedAt < lastEnd) {
-                widgetRefreshWorker.runFresh(context);
+                widgetRefreshWorker.runNow(context);
             }
         }
 
