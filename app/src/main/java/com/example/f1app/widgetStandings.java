@@ -19,6 +19,10 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
+import android.graphics.Canvas;
+import android.graphics.Paint;
+import androidx.core.graphics.ColorUtils;
+
 final class widgetStandings {
 
     static final int DRIVERS = 0;
@@ -45,6 +49,27 @@ final class widgetStandings {
     private static final class Prepared {
         final Map<String, Bitmap> media = new HashMap<>();
         final Map<String, PendingIntent> taps = new HashMap<>();
+        private final Map<String, Bitmap> bars = new HashMap<>();
+
+        /** The thin strip: the share of the points of the leader in the colour of the team; one Bitmap per colour and percent. */
+        Bitmap bar(int color, int percent) {
+            String key = color + ":" + percent;
+            Bitmap bar = bars.get(key);
+
+            if (bar == null) {
+                bar = Bitmap.createBitmap(200, 4, Bitmap.Config.ARGB_8888);
+                Canvas canvas = new Canvas(bar);
+                Paint paint = new Paint();
+
+                paint.setColor(0x33FFFFFF);
+                canvas.drawRect(0, 0, 200, 4, paint);
+                paint.setColor(color);
+                canvas.drawRect(0, 0, 200f * percent / 100f, 4, paint);
+                bars.put(key, bar);
+            }
+
+            return bar;
+        }
     }
 
     static void updateAll(Context context) {
@@ -146,9 +171,11 @@ final class widgetStandings {
         boolean small = widthDp < 240;
         String season = s == null ? "" : s.season;
 
+        String after = s == null || s.standingsRound <= 0 ? season
+                : context.getString(R.string.wsd_after_round, s.standingsRound);
         String title = context.getString(mode == DRIVERS
                 ? R.string.wsd_label : R.string.wst_label)
-                + (season.isEmpty() ? "" : " · " + season);
+                + (after.isEmpty() ? "" : " · " + after);
 
         v.setImageViewBitmap(R.id.ws_title, widgetGlyphs.fit(context, title,
                 R.font.audiowide, 11, widthDp - 24));
@@ -184,11 +211,13 @@ final class widgetStandings {
 
         v.setViewVisibility(R.id.ws_list_2, wide && rows > perColumn ? View.VISIBLE : View.GONE);
 
+        boolean medium = !small && !wide;
+
         for (int i = 0; i < rows; i++) {
             widgetSnapshot.Standing x = list.get(i);
             RemoteViews row = small
                     ? compact(context, x, i, mode, columnDp, leader, p)
-                    : card(context, x, mode, columnDp, p);
+                    : card(context, x, i, mode, columnDp, medium, leader, p);
 
             v.addView(i < perColumn ? R.id.ws_list : R.id.ws_list_2, row);
         }
@@ -202,14 +231,16 @@ final class widgetStandings {
         return v;
     }
 
-    /** The card: a dark plate with a soft glow of the team colour; the place, the picture, the name, the points. */
-    private static RemoteViews card(Context context, widgetSnapshot.Standing x, int mode,
-                                    int columnDp, Prepared p) {
+    private static RemoteViews card(Context context, widgetSnapshot.Standing x, int index, int mode,
+                                    int columnDp, boolean medium, double leader, Prepared p) {
         boolean drivers = mode == DRIVERS;
         RemoteViews c = new RemoteViews(context.getPackageName(), drivers
                 ? R.layout.widget_standings_card_driver : R.layout.widget_standings_card_team);
+        float density = context.getResources().getDisplayMetrics().density;
 
-        c.setInt(R.id.wsc_glow, "setColorFilter", glow(x.color));
+        int glow = glow(x.color);
+        c.setInt(R.id.wsc_glow, "setColorFilter", glow);
+        c.setImageViewBitmap(R.id.wsc_bar, p.bar(glow, percent(x, leader)));
         c.setImageViewBitmap(R.id.wsc_pos, widgetGlyphs.fit(context,
                 String.valueOf(x.position), R.font.audiowide, 20, 26));
 
@@ -228,10 +259,35 @@ final class widgetStandings {
         int textMax = Math.max(40, columnDp - used);
         String name = drivers && !x.familyName.isEmpty() ? x.familyName : shortTeam(x.label);
 
-        c.setImageViewBitmap(R.id.wsc_name, widgetGlyphs.fit(context, name,
-                R.font.good_timing_bd, 15, textMax));
+        Bitmap nameBitmap = widgetGlyphs.fit(context, name, R.font.good_timing_bd, 15, textMax);
+        c.setImageViewBitmap(R.id.wsc_name, nameBitmap);
         c.setContentDescription(R.id.wsc_name, drivers ? name : x.label);
-        c.setImageViewBitmap(R.id.wsc_pts, pointsLine(context, x.points, 16, 11, textMax));
+
+        if (drivers) {
+            // medium: the team next to the surname, small and pale
+            int teamMax = textMax - Math.round(nameBitmap.getWidth() / density) - 5;
+            boolean team = medium && !x.teamName.isEmpty() && teamMax >= 30;
+
+            c.setViewVisibility(R.id.wsc_team, team ? View.VISIBLE : View.GONE);
+
+            if (team) {
+                c.setImageViewBitmap(R.id.wsc_team, widgetGlyphs.fit(context,
+                        "· " + shortTeam(x.teamName), R.font.good_timing_bd, 11, teamMax));
+            }
+        }
+
+        // medium: the gap to the leader next to the points
+        boolean gap = medium && index > 0;
+
+        c.setViewVisibility(R.id.wsc_gap, gap ? View.VISIBLE : View.GONE);
+
+        if (gap) {
+            c.setImageViewBitmap(R.id.wsc_gap, widgetGlyphs.fit(context,
+                    "−" + trim(leader - number(x.points)), R.font.audiowide, 11, 40));
+        }
+
+        c.setImageViewBitmap(R.id.wsc_pts, pointsLine(context, x.points, 16, 11,
+                textMax - (gap ? 46 : 0)));
 
         PendingIntent tap = drivers ? p.taps.get(x.label) : null;
 
@@ -242,13 +298,15 @@ final class widgetStandings {
         return c;
     }
 
-    /** Small: the same plate, narrow: the big points, and the gap to the leader small and muted under them. */
     private static RemoteViews compact(Context context, widgetSnapshot.Standing x, int index,
                                        int mode, int columnDp, double leader, Prepared p) {
         boolean drivers = mode == DRIVERS;
         RemoteViews c = new RemoteViews(context.getPackageName(), R.layout.widget_standings_compact);
 
-        c.setInt(R.id.wsk_glow, "setColorFilter", glow(x.color));
+        int glow = glow(x.color);
+        c.setInt(R.id.wsk_glow, "setColorFilter", glow);
+        c.setInt(R.id.wsk_accent, "setColorFilter", glow);
+        c.setImageViewBitmap(R.id.wsk_bar, p.bar(glow, percent(x, leader)));
         c.setImageViewBitmap(R.id.wsk_pos, widgetGlyphs.fit(context,
                 String.valueOf(x.position), R.font.audiowide, 16, 22));
 
@@ -263,8 +321,8 @@ final class widgetStandings {
         c.setImageViewBitmap(R.id.wsk_pts, widgetGlyphs.fit(context, x.points,
                 R.font.audiowide, 14, 44));
 
-        // 6 + 22 place + 6 gap + 44 points + 8 end margin
-        int textMax = Math.max(40, columnDp - 86);
+        // 12 + 22 place + 6 gap + 44 points + 8 end margin
+        int textMax = Math.max(40, columnDp - 92);
         String name = drivers ? x.label : shortTeam(x.label);
 
         c.setImageViewBitmap(R.id.wsk_name, widgetGlyphs.fit(context, name,
@@ -280,10 +338,25 @@ final class widgetStandings {
         return c;
     }
 
-    /** The glow of the plate: the pure colour of the team, the gradient of the drawable gives the fade. */
+    /** The colour of the team for the glow, the strip and the mark: a missing one is light grey, a very dark one is lightened. */
     private static int glow(String color) {
         String hex = teamColors.normalize(color);
-        return 0xFF000000 | (hex == null ? 0x303030 : Color.parseColor(hex) & 0xFFFFFF);
+        int opaque = 0xFF000000 | (hex == null ? 0x9E9E9E : Color.parseColor(hex) & 0xFFFFFF);
+
+        return ColorUtils.calculateLuminance(opaque) < 0.12
+                ? ColorUtils.blendARGB(opaque, Color.WHITE, 0.3f) : opaque;
+    }
+
+    /** The share of the points of the leader, 0..100; any points show at least a mark. */
+    private static int percent(widgetSnapshot.Standing x, double leader) {
+        if (leader <= 0) {
+            return 0;
+        }
+
+        double share = number(x.points) / leader;
+        int value = (int) Math.round(Math.min(1.0, share) * 100);
+
+        return share > 0 ? Math.max(1, value) : 0;
     }
 
     /** "709 points": the number big, the word smaller and paler, on one baseline. */

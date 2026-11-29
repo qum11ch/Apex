@@ -47,6 +47,7 @@ final class widgetSnapshotBuilder {
         Map<String, sessionWeather> weather;   // null: failed or not asked
         List<widgetSnapshot.Standing> drivers; // null: failed or not asked
         List<widgetSnapshot.Standing> teams;
+        int standingsRound;
     }
 
     /** season may be null: then it is read the way the main screen reads it. */
@@ -176,6 +177,7 @@ final class widgetSnapshotBuilder {
                 ? WEATHER_NEAR_TTL_MS : WEATHER_FAR_TTL_MS));
         final boolean askStandings = force || !sameSeason || old.standingsAt == 0
                 || old.drivers.size() < DRIVERS || old.teams.size() < TEAMS
+                || staleStandings(old)
                 || now - old.standingsAt >= STANDINGS_TTL_MS;
 
         final Result result = new Result();
@@ -200,6 +202,7 @@ final class widgetSnapshotBuilder {
 
             jolpicaSeasons.driverStandings(year, response -> {
                 result.drivers = parse(response, false, DRIVERS);
+                result.standingsRound = roundOf(response);
                 join.run();
             });
             jolpicaSeasons.constructorStandings(year, response -> {
@@ -326,10 +329,12 @@ final class widgetSnapshotBuilder {
             next.drivers.addAll(result.drivers);
             next.teams.addAll(result.teams);
             next.standingsAt = now;
+            next.standingsRound = result.standingsRound;
         } else if (sameSeason) {
             next.drivers.addAll(result.drivers != null ? result.drivers : old.drivers);
             next.teams.addAll(result.teams != null ? result.teams : old.teams);
             next.standingsAt = old.standingsAt;
+            next.standingsRound = old.standingsRound;
         }
 
         fillColors(next, () -> {
@@ -361,6 +366,29 @@ final class widgetSnapshotBuilder {
             return Integer.parseInt(season.trim());
         } catch (NumberFormatException error) {
             return LocalDate.now().getYear();
+        }
+    }
+
+    /** The saved table has no round or no team names: it is asked again once. */
+    private static boolean staleStandings(widgetSnapshot old) {
+        return !old.drivers.isEmpty()
+                && (old.standingsRound == 0 || old.drivers.get(0).teamName.isEmpty());
+    }
+
+    /** The number of the last finished round of the table, 0 when it is not known. */
+    private static int roundOf(JSONObject response) {
+        if (response == null) {
+            return 0;
+        }
+
+        try {
+            JSONArray lists = response.getJSONObject("MRData").getJSONObject("StandingsTable")
+                    .optJSONArray("StandingsLists");
+
+            return lists == null || lists.length() == 0 ? 0
+                    : Integer.parseInt(lists.getJSONObject(0).optString("round", "0"));
+        } catch (JSONException | NumberFormatException error) {
+            return 0;
         }
     }
 
@@ -412,6 +440,7 @@ final class widgetSnapshotBuilder {
                 }
 
                 s.constructorId = constructor == null ? "" : constructor.optString("constructorId", "");
+                s.teamName = constructor == null ? "" : constructor.optString("name", "");
 
                 String known = s.constructorId.isEmpty() ? null : teamColors.get(s.constructorId);
                 s.color = known == null ? "" : known;

@@ -1513,4 +1513,6 @@
         <item quantity="many">очков</item>
         <item quantity="other">очка</item>
     </plurals>
+
+    <string name="wsd_after_round">После R%1$d</string>
 </resources>

@@ -40,6 +40,7 @@ final class widgetSnapshot {
         String color = "";
         String givenName = "";
         String familyName = "";
+        String teamName = "";
     }
 
     String season = "";
@@ -50,6 +51,7 @@ final class widgetSnapshot {
     long standingsAt;
     static final int VERSION = 3;
 
+    int standingsRound;
     int round;
     int totalRounds;
     String location = "";
@@ -85,6 +87,7 @@ final class widgetSnapshot {
             o.put("circuitId", circuitId);
             o.put("updatedAt", updatedAt);
             o.put("weatherAt", weatherAt);
+            o.put("standingsRound", standingsRound);
             o.put("standingsAt", standingsAt);
             o.put("round", round);
             o.put("totalRounds", totalRounds);
@@ -130,6 +133,7 @@ final class widgetSnapshot {
             j.put("givenName", x.givenName);
             j.put("familyName", x.familyName);
             j.put("color", x.color);
+            j.put("teamName", x.teamName);
             a.put(j);
         }
         return a;
@@ -150,6 +154,7 @@ final class widgetSnapshot {
             r.circuitId = o.optString("circuitId", "");
             r.updatedAt = o.optLong("updatedAt", 0);
             r.weatherAt = o.optLong("weatherAt", 0);
+            r.standingsRound = o.optInt("standingsRound", 0);
             r.standingsAt = o.optLong("standingsAt", 0);
             r.round = o.optInt("round", 0);
             r.totalRounds = o.optInt("totalRounds", 0);
@@ -192,6 +197,7 @@ final class widgetSnapshot {
             x.position = j.optInt("position", i + 1);
             x.label = j.optString("label", "");
             x.points = j.optString("points", "");
+            x.teamName = j.optString("teamName", "");
             x.constructorId = j.optString("constructorId", "");
             x.color = j.optString("color", "");
             x.givenName = j.optString("givenName", "");
