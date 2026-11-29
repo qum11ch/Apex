@@ -9,6 +9,7 @@ import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
 import android.content.res.Configuration;
+import android.graphics.Bitmap;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.SystemClock;
@@ -212,10 +213,11 @@ final class widgetNextRace {
         int timeMax = kind == WIDE ? widthDp - 32 - 150 - 12
                 : kind == MEDIUM ? widthDp - 32 - (hasWeather ? 130 : 0) : widthDp - 24;
 
-        v.setImageViewBitmap(R.id.countdown_img, widgetGlyphs.time(context, parts[0], parts[1],
+        Bitmap countdown = widgetGlyphs.time(context, parts[0], parts[1],
                 R.font.audiowide, kind == SMALL ? (heightDp >= 230 ? 28 : 24)
                         : (kind == WIDE && heightDp < 232 ? 28 : 32),
-                kind == SMALL ? 12 : 14, Math.max(60, timeMax)));
+                kind == SMALL ? 12 : 14, Math.max(60, timeMax));
+        v.setImageViewBitmap(R.id.countdown_img, countdown);
         v.setContentDescription(R.id.countdown_img, describe(parts));
         widgetGlyphs.tint(context, v, R.id.countdown_img, timeColor);
 
@@ -246,22 +248,48 @@ final class widgetNextRace {
                     ? context.getString(R.string.widget_until_end)
                     : dayTime.format(Instant.ofEpochMilli(shown.start)));
 
-            boolean showTitle = true;
-            boolean showDates = true;
+            float density = context.getResources().getDisplayMetrics().density;
 
-            v.setViewVisibility(R.id.title_img, showTitle ? View.VISIBLE : View.GONE);
-            v.setViewVisibility(R.id.dates, showDates ? View.VISIBLE : View.GONE);
+            Bitmap dates = widgetGlyphs.text(context, range, R.font.audiowide, 11,
+                    widthDp - 24, 1, true);
+            Bitmap title = widgetGlyphs.text(context, raceTitle, R.font.good_timing_bd, 16,
+                    Math.max(60, widthDp - 24), 2, false);
 
-            if (showTitle) {
-                v.setImageViewBitmap(R.id.title_img, widgetGlyphs.text(context, raceTitle,
-                        R.font.good_timing_bd, 16, Math.max(60, widthDp - 24), 2, false));
-                v.setContentDescription(R.id.title_img, raceTitle);
-                widgetGlyphs.tint(context, v, R.id.title_img, R.color.widget_text);
+            int countdownDp = Math.round(countdown.getHeight() / density) + 4;
+            int datesDp = Math.round(dates.getHeight() / density) + 4;
+            int timeDp = 15;
+            int chipDp = hasWeather ? 34 : 0;
+
+            // padding 24 + the round pill 22 + the margin of the title 6 + the label 18 + the countdown
+            int base = 24 + 22 + 6 + 18 + countdownDp;
+            int titleDp = Math.round(title.getHeight() / density);
+
+            // the weather does not fit with a title of two lines: the title shrinks to one line
+            if (base + titleDp + chipDp > heightDp) {
+                title = widgetGlyphs.fit(context, raceTitle, R.font.good_timing_bd, 16,
+                        Math.max(60, widthDp - 24));
+                titleDp = Math.round(title.getHeight() / density);
             }
 
+            // by importance: the weather, then the time of the session, then the dates
+            int used = base + titleDp;
+            boolean chipFits = hasWeather && used + chipDp <= heightDp;
+            used += chipFits  ? chipDp : 0;
+            boolean showTime = used + timeDp <= heightDp;
+            used += showTime ? timeDp : 0;
+            boolean showDates = used + datesDp <= heightDp;
+
+            v.setViewVisibility(R.id.weather_chip, chipFits  ? View.VISIBLE : View.GONE);
+            v.setViewVisibility(R.id.session_time, showTime ? View.VISIBLE : View.GONE);
+            v.setViewVisibility(R.id.title_img, View.VISIBLE);
+            v.setViewVisibility(R.id.dates, showDates ? View.VISIBLE : View.GONE);
+
+            v.setImageViewBitmap(R.id.title_img, title);
+            v.setContentDescription(R.id.title_img, raceTitle);
+            widgetGlyphs.tint(context, v, R.id.title_img, R.color.widget_text);
+
             if (showDates) {
-                v.setImageViewBitmap(R.id.dates, widgetGlyphs.text(context, range,
-                        R.font.audiowide, 11, widthDp - 24, 1, true));
+                v.setImageViewBitmap(R.id.dates, dates);
                 widgetGlyphs.tint(context, v, R.id.dates, R.color.widget_text_secondary);
             }
 
