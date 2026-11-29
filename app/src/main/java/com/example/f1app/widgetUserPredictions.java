@@ -37,22 +37,23 @@ import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
-import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
-import java.util.Set;
 import java.util.concurrent.atomic.AtomicInteger;
 
-/** The widget of the prediction game: the points, the accuracy, the rank and the open predictions. */
+/** The widget of the prediction game: the numbers, the open predictions and the last results. */
 final class widgetUserPredictions {
     static final String ACTION_TICK = "com.example.f1app.WIDGET_PREDICTIONS_TICK";
 
     private static final String PREFS = "widget_user_predictions";
     private static final String KEY = "state";
     private static final int[] WIDTHS = {180, 240, 360};
-    private static final int[] HEIGHTS = {140, 190, 230};
+    private static final int[] HEIGHTS = {140, 190, 230, 260};
+    private static final int ROW_DP = 24;
+    private static final int RIBBON_DP = 34;
+    private static final int RIBBON_SIZE = 5;
 
     private static final int[] CARDS = {R.id.wp_card1, R.id.wp_card2, R.id.wp_card3,
             R.id.wp_card4, R.id.wp_card5};
@@ -158,8 +159,8 @@ final class widgetUserPredictions {
         final JSONObject data = new JSONObject();
         final boolean[] failed = {false};
         final long[] statsCount = {0};
-        final Set<String> answered = new HashSet<>();
-        final Map<String, Long> open = new HashMap<>();
+        final Map<String, userPredictionAnswer> answers = new HashMap<>();
+        final Map<String, JSONObject> open = new HashMap<>();
         final long now = System.currentTimeMillis();
         final AtomicInteger left = new AtomicInteger(5);
 
@@ -173,28 +174,41 @@ final class widgetUserPredictions {
                 return;
             }
 
-            // the deadlines of the open predictions that still wait for an answer
-            List<Long> waiting = new ArrayList<>();
-
-            for (Map.Entry<String, Long> entry : open.entrySet()) {
-                if (!answered.contains(entry.getKey())) {
-                    waiting.add(entry.getValue());
-                }
-            }
-
-            Collections.sort(waiting);
-
-            // the answers are the truth for the count: the statistics are counted by the server later
-            long total = Math.max(statsCount[0], answered.size());
-
             try {
-                JSONArray deadlines = new JSONArray();
+                // the open predictions: the ones that wait for an answer and the ones already answered
+                List<JSONObject> rows = new ArrayList<>();
 
-                for (long deadline : waiting) {
-                    deadlines.put(deadline);
+                for (Map.Entry<String, JSONObject> entry : open.entrySet()) {
+                    JSONObject row = entry.getValue();
+                    userPredictionAnswer answer = answers.get(entry.getKey());
+
+                    row.put("r", answer != null);
+                    row.put("a", answer == null || answer.getOptionTitle() == null
+                            ? "" : answer.getOptionTitle());
+                    rows.add(row);
                 }
 
-                data.put("deadlines", deadlines);
+                Collections.sort(rows, (a, b) -> Long.compare(a.optLong("d"), b.optLong("d")));
+                data.put("rows", new JSONArray(rows));
+
+                // the last answers, the oldest first
+                List<userPredictionAnswer> sorted = new ArrayList<>(answers.values());
+                Collections.sort(sorted, (a, b) -> Long.compare(stamp(a), stamp(b)));
+
+                JSONArray recent = new JSONArray();
+
+                for (int i = Math.max(0, sorted.size() - RIBBON_SIZE); i < sorted.size(); i++) {
+                    userPredictionAnswer answer = sorted.get(i);
+                    JSONObject item = new JSONObject();
+                    item.put("r", answer.getResult() == null ? "pending" : answer.getResult());
+                    item.put("p", answer.getPoints() == null ? 0 : answer.getPoints());
+                    recent.put(item);
+                }
+
+                data.put("recent", recent);
+
+                // the answers are the truth for the count: the statistics are counted later
+                long total = Math.max(statsCount[0], answers.size());
                 data.put("count", total);
                 data.put("any", total > 0);
             } catch (JSONException error) {
@@ -251,7 +265,11 @@ final class widgetUserPredictions {
                     @Override
                     public void onDataChange(@NonNull DataSnapshot snapshot) {
                         for (DataSnapshot child : snapshot.getChildren()) {
-                            answered.add(child.getKey());
+                            userPredictionAnswer answer = child.getValue(userPredictionAnswer.class);
+
+                            if (answer != null && child.getKey() != null) {
+                                answers.put(child.getKey(), answer);
+                            }
                         }
 
                         join.run();
@@ -278,7 +296,24 @@ final class widgetUserPredictions {
                                 continue;
                             }
 
-                            open.put(child.getKey(), deadline);
+                            try {
+                                JSONObject row = new JSONObject();
+                                LocalizedText title = child.child("title").getValue(LocalizedText.class);
+                                Double points = child.child("points").getValue(Double.class);
+
+                                if (points == null) {
+                                    Long whole = child.child("points").getValue(Long.class);
+                                    points = whole == null ? 0 : whole.doubleValue();
+                                }
+
+                                row.put("d", deadline);
+                                row.put("p", points);
+                                row.put("te", title == null || title.getEn() == null ? "" : title.getEn());
+                                row.put("tr", title == null || title.getRu() == null ? "" : title.getRu());
+                                open.put(child.getKey(), row);
+                            } catch (JSONException ignored) {
+                                // this prediction is skipped
+                            }
                         }
 
                         join.run();
@@ -289,6 +324,12 @@ final class widgetUserPredictions {
                         join.run();
                     }
                 });
+    }
+
+    private static long stamp(userPredictionAnswer answer) {
+        long a = answer.getUpdatedAt() == null ? 0 : answer.getUpdatedAt();
+        long b = answer.getSubmittedAt() == null ? 0 : answer.getSubmittedAt();
+        return Math.max(a, b);
     }
 
     private static void readRank(DatabaseReference ref, JSONObject data, String name,
@@ -343,27 +384,47 @@ final class widgetUserPredictions {
 
     // ---------- the deadlines ----------
 
-    /** {how many deadlines are still ahead, the nearest of them or 0}: the old ones are dropped. */
-    private static long[] upcoming(JSONObject data, long now) {
-        JSONArray list = data == null ? null : data.optJSONArray("deadlines");
-        long count = 0;
-        long next = 0;
+    /** The rows whose deadline is still ahead: the closed ones are dropped when the widget draws. */
+    private static JSONArray futureRows(JSONObject data, long now) {
+        JSONArray all = data == null ? null : data.optJSONArray("rows");
+        JSONArray out = new JSONArray();
 
-        for (int i = 0; list != null && i < list.length(); i++) {
-            long deadline = list.optLong(i);
+        for (int i = 0; all != null && i < all.length(); i++) {
+            JSONObject row = all.optJSONObject(i);
 
-            if (deadline <= now) {
-                continue;
-            }
-
-            count++;
-
-            if (next == 0 || deadline < next) {
-                next = deadline;
+            if (row != null && row.optLong("d") > now) {
+                out.put(row);
             }
         }
 
-        return new long[]{count, next};
+        return out;
+    }
+
+    /** {how many wait for an answer, the nearest of them or 0, the nearest of all or 0}. */
+    private static long[] upcoming(JSONObject data, long now) {
+        JSONArray rows = futureRows(data, now);
+        long waiting = 0;
+        long nextWaiting = 0;
+        long nextAny = 0;
+
+        for (int i = 0; i < rows.length(); i++) {
+            JSONObject row = rows.optJSONObject(i);
+            long deadline = row.optLong("d");
+
+            if (nextAny == 0 || deadline < nextAny) {
+                nextAny = deadline;
+            }
+
+            if (!row.optBoolean("r")) {
+                waiting++;
+
+                if (nextWaiting == 0 || deadline < nextWaiting) {
+                    nextWaiting = deadline;
+                }
+            }
+        }
+
+        return new long[]{waiting, nextWaiting, nextAny};
     }
 
     private static PendingIntent tickIntent(Context context) {
@@ -382,7 +443,7 @@ final class widgetUserPredictions {
         }
     }
 
-    /** One alarm at the nearest deadline: the widget redraws itself when the prediction closes. */
+    /** One alarm at the nearest deadline: the widget redraws itself when a prediction closes. */
     private static void scheduleTick(Context context, JSONObject state) {
         AlarmManager alarms = (AlarmManager) context.getSystemService(Context.ALARM_SERVICE);
 
@@ -391,7 +452,7 @@ final class widgetUserPredictions {
         }
 
         long next = upcoming(state == null ? null : state.optJSONObject("data"),
-                System.currentTimeMillis())[1];
+                System.currentTimeMillis())[2];
 
         if (next == 0) {
             alarms.cancel(tickIntent(context));
@@ -470,10 +531,24 @@ final class widgetUserPredictions {
             data.put("incorrect", 9);
             data.put("seasonRank", 12);
             data.put("globalRank", 148);
-            data.put("deadlines", new JSONArray().put(saturday).put(sunday).put(sunday));
+
+            data.put("rows", new JSONArray()
+                    .put(new JSONObject().put("d", saturday).put("p", 10)
+                            .put("te", "Race winner").put("tr", "Победитель гонки")
+                            .put("r", false).put("a", ""))
+                    .put(new JSONObject().put("d", sunday).put("p", 5)
+                            .put("te", "Safety car").put("tr", "Машина безопасности")
+                            .put("r", true).put("a", "Да")));
+
+            data.put("recent", new JSONArray()
+                    .put(new JSONObject().put("r", "correct").put("p", 10))
+                    .put(new JSONObject().put("r", "incorrect").put("p", 0))
+                    .put(new JSONObject().put("r", "correct").put("p", 5))
+                    .put(new JSONObject().put("r", "tie").put("p", 2))
+                    .put(new JSONObject().put("r", "pending").put("p", 0)));
 
             RemoteViews v = base(context);
-            fill(context, v, data, 2026, 270, 210, saturday - 20L * 3_600_000L);
+            fill(context, v, data, 2026, 270, 230, saturday - 20L * 3_600_000L);
             return v;
         } catch (JSONException error) {
             return base(context);
@@ -484,11 +559,15 @@ final class widgetUserPredictions {
         RemoteViews v = new RemoteViews(context.getPackageName(), R.layout.widget_user_predictions);
 
         int[] hidden = {R.id.wp_stats, R.id.wp_title, R.id.wp_sub, R.id.wp_action,
-                R.id.wp_msg_title};
+                R.id.wp_msg_title, R.id.wp_rows, R.id.wp_recent_group};
 
         for (int id : hidden) {
             v.setViewVisibility(id, View.GONE);
         }
+
+        // always clear children: the host may reuse the previous layout
+        v.removeAllViews(R.id.wp_rows);
+        v.removeAllViews(R.id.wp_ribbon);
 
         v.setViewVisibility(R.id.wp_info, View.VISIBLE);
         v.setTextViewText(R.id.wp_header, context.getString(R.string.wup_label));
@@ -556,12 +635,14 @@ final class widgetUserPredictions {
                 widgetNavigation.open(context, intent, "user-predictions/action", null));
     }
 
-    private static String availableLine(Context context, int available, long deadline) {
-        String when = DateTimeFormatter.ofPattern("EEE HH:mm", Locale.getDefault())
+    private static String when(long time) {
+        return DateTimeFormatter.ofPattern("EEE HH:mm", Locale.getDefault())
                 .withZone(ZoneId.systemDefault())
-                .format(Instant.ofEpochMilli(deadline));
+                .format(Instant.ofEpochMilli(time));
+    }
 
-        return context.getString(R.string.wup_available, available, when);
+    private static String availableLine(Context context, int available, long deadline) {
+        return context.getString(R.string.wup_available, available, when(deadline));
     }
 
     private static void fill(Context context, RemoteViews v, JSONObject data, int season,
@@ -596,26 +677,130 @@ final class widgetUserPredictions {
                 context.getString(R.string.wup_title), R.font.good_timing_bd, 17,
                 Math.max(60, width - 24), 1);
 
-        boolean sub = height >= 190;
+        // the free height: 24 padding + 14 header + the chips (53) + the title (36)
+        int free = height - 38 - 53 - 36;
+        JSONArray recent = data.optJSONArray("recent");
+        boolean ribbon = recent != null && recent.length() > 0 && free >= RIBBON_DP;
+        int afterRibbon = free - (ribbon ? RIBBON_DP : 0);
+
+        JSONArray rows = futureRows(data, now);
+        int shown = Math.min(Math.min(3, Math.max(0, afterRibbon / ROW_DP)), rows.length());
+        long[] ahead = upcoming(data, now);
+
+        v.setViewVisibility(R.id.wp_rows, shown > 0 ? View.VISIBLE : View.GONE);
+
+        if (shown > 0) {
+            drawRows(context, v, rows, shown);
+        }
+
+        boolean sub = shown == 0 && afterRibbon >= 18;
         v.setViewVisibility(R.id.wp_sub, sub ? View.VISIBLE : View.GONE);
 
         if (sub) {
-            long[] ahead = upcoming(data, now);
-
             v.setTextViewText(R.id.wp_sub, ahead[0] > 0
                     ? availableLine(context, (int) ahead[0], ahead[1])
                     : context.getString(R.string.wup_sub, accuracy,
                     globalRank > 0 ? String.valueOf(globalRank) : "—"));
         }
 
-        for (int i = 0; i < CARDS.length; i++) {
-            boolean shown = i < values.length;
-            v.setViewVisibility(CARDS[i], shown ? View.VISIBLE : View.GONE);
+        v.setViewVisibility(R.id.wp_recent_group, ribbon ? View.VISIBLE : View.GONE);
 
-            if (shown) {
+        if (ribbon) {
+            drawRibbon(context, v, recent);
+        }
+
+        for (int i = 0; i < CARDS.length; i++) {
+            boolean visible = i < values.length;
+            v.setViewVisibility(CARDS[i], visible ? View.VISIBLE : View.GONE);
+
+            if (visible) {
                 widgetFavoriteDriver.metric(context, v, VALUES[i], values[i], width, columns);
                 v.setTextViewText(CAPTIONS[i], context.getString(captions[i]));
             }
+        }
+    }
+
+    private static void drawRows(Context context, RemoteViews v, JSONArray rows, int shown) {
+        boolean ru = "ru".equals(Locale.getDefault().getLanguage());
+
+        for (int i = 0; i < shown; i++) {
+            JSONObject row = rows.optJSONObject(i);
+
+            if (row == null) {
+                continue;
+            }
+
+            RemoteViews item = new RemoteViews(context.getPackageName(),
+                    R.layout.widget_prediction_row);
+            boolean answered = row.optBoolean("r");
+
+            String title = row.optString(ru ? "tr" : "te");
+
+            if (title.isEmpty()) {
+                title = row.optString(ru ? "te" : "tr");
+            }
+
+            String answer = row.optString("a");
+
+            if (answered && !answer.isEmpty()) {
+                title = title + " · " + answer;
+            }
+
+            double max = row.optDouble("p", 0);
+            String time = when(row.optLong("d"));
+
+            if (!answered && max > 0) {
+                time = "+" + formatPoints(max) + " · " + time;
+            }
+
+            item.setTextViewText(R.id.wpr_title, title);
+            item.setTextViewText(R.id.wpr_time, time);
+            widgetGlyphs.tint(context, item, R.id.wpr_dot,
+                    answered ? R.color.widget_text_secondary : R.color.hero_accent);
+            v.addView(R.id.wp_rows, item);
+        }
+    }
+
+    private static void drawRibbon(Context context, RemoteViews v, JSONArray recent) {
+        int count = recent.length();
+
+        for (int slot = 0; slot < RIBBON_SIZE; slot++) {
+            RemoteViews chip = new RemoteViews(context.getPackageName(),
+                    R.layout.widget_prediction_result);
+            int index = slot - (RIBBON_SIZE - count);
+
+            if (index < 0) {
+                chip.setViewVisibility(R.id.wpx_chip, View.INVISIBLE);
+                v.addView(R.id.wp_ribbon, chip);
+                continue;
+            }
+
+            JSONObject item = recent.optJSONObject(index);
+            String result = item == null ? "pending" : item.optString("r");
+            double earned = item == null ? 0 : item.optDouble("p", 0);
+
+            int background = R.drawable.widget_chip;
+            int color = R.color.widget_text_secondary;
+            String text = "…";
+
+            if ("correct".equals(result)) {
+                background = R.drawable.widget_chip_correct;
+                color = android.R.color.white;
+                text = "+" + formatPoints(earned);
+            } else if ("incorrect".equals(result)) {
+                background = R.drawable.widget_chip_wrong;
+                color = android.R.color.white;
+                text = "0";
+            } else if ("tie".equals(result)) {
+                background = R.drawable.widget_chip_tie;
+                color = android.R.color.white;
+                text = earned > 0 ? "+" + formatPoints(earned) : "=";
+            }
+
+            chip.setInt(R.id.wpx_chip, "setBackgroundResource", background);
+            chip.setTextViewText(R.id.wpx_chip, text);
+            widgetGlyphs.textColor(context, chip, R.id.wpx_chip, color);
+            v.addView(R.id.wp_ribbon, chip);
         }
     }
 }

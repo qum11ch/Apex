@@ -56,6 +56,14 @@
                 android:visibility="gone" />
 
             <LinearLayout
+                android:id="@+id/wp_rows"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:orientation="vertical"
+                android:visibility="gone" />
+
+            <LinearLayout
                 android:id="@+id/wp_info"
                 android:layout_width="match_parent"
                 android:layout_height="0dp"
@@ -83,6 +91,22 @@
                     android:textColor="@color/widget_text_secondary"
                     android:textSize="12sp" />
             </LinearLayout>
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/wp_recent_group"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="6dp"
+            android:orientation="vertical"
+            android:visibility="gone">
+
+            <LinearLayout
+                android:id="@+id/wp_ribbon"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:baselineAligned="false"
+                android:orientation="horizontal" />
         </LinearLayout>
 
         <LinearLayout
