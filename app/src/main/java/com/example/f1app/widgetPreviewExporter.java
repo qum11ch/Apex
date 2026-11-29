@@ -16,7 +16,8 @@ import java.io.FileOutputStream;
 final class widgetPreviewExporter {
 
     private static final int WIDTH_DP = 270;
-    private static final int HEIGHT_DP = 230;
+    private static final int DRIVER_HEIGHT_DP = 230;
+    private static final int TEAM_HEIGHT_DP = 260;
 
     private widgetPreviewExporter() {
     }
@@ -28,8 +29,8 @@ final class widgetPreviewExporter {
             Context themed = themed(app, night);
             String suffix = night ? "_night" : "";
 
-            save(themed, widgetFavoriteDriver.previewViews(themed), "preview_driver" + suffix);
-            save(themed, widgetFavoriteTeam.previewViews(themed), "preview_team" + suffix);
+            save(themed, widgetFavoriteDriver.previewViews(themed), "preview_driver" + suffix, DRIVER_HEIGHT_DP);
+            save(themed, widgetFavoriteTeam.previewViews(themed), "preview_team" + suffix, TEAM_HEIGHT_DP);
         }
     }
 
@@ -41,11 +42,11 @@ final class widgetPreviewExporter {
         return context.createConfigurationContext(configuration);
     }
 
-    private static void save(Context context, RemoteViews views, String name) {
+    private static void save(Context context, RemoteViews views, String name, int heightDp) {
         try {
             float density = context.getResources().getDisplayMetrics().density;
             int width = Math.round(WIDTH_DP * density);
-            int height = Math.round(HEIGHT_DP * density);
+            int height = Math.round(heightDp * density);
 
             View view = views.apply(context, new FrameLayout(context));
             view.measure(

@@ -238,7 +238,7 @@ final class widgetFavoriteTeam {
     }
 
     static RemoteViews previewViews(Context context) {
-        return build(context, read(context), 240, 230);
+        return build(context, read(context), 240, 260);
     }
 
     static void update(Context context, AppWidgetManager manager, int id) {
