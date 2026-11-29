@@ -353,9 +353,9 @@ final class widgetNextRace {
 
     /** {numbers, units}: "3 d 04 h", "4 h 42 min", "42 min" or "<1 min". Rounded down like the countdown of the app. */
     private static String[][] timeParts(Context context, long left, boolean live) {
-        String day = context.getString(R.string.widget_unit_day);
-        String hour = context.getString(R.string.widget_unit_hour);
-        String minute = context.getString(R.string.widget_unit_minute);
+        String day = unit(context, R.string.widget_unit_day);
+        String hour = unit(context, R.string.widget_unit_hour);
+        String minute = unit(context, R.string.widget_unit_minute);
 
         if (!live && left > DAY_MS) {
             long hours = left / HOUR_MS;
@@ -373,6 +373,11 @@ final class widgetNextRace {
 
     private static String two(long value) {
         return String.format(Locale.US, "%02d", value);
+    }
+
+    /** The units are shown without the trailing dot in every size and language. */
+    private static String unit(Context context, int res) {
+        return context.getString(res).replaceAll("[.\\s]+$", "");
     }
 
     private static String describe(String[][] parts) {
