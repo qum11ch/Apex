@@ -120,8 +120,8 @@ final class widgetGlyphs {
 
         v.setViewVisibility(viewId, View.VISIBLE);
         v.setColorStateList(viewId, "setImageTintList",
-                ColorStateList.valueOf(ColorUtils.setAlphaComponent(color, 70)),
-                ColorStateList.valueOf(ColorUtils.setAlphaComponent(color, 90)));
+                ColorStateList.valueOf(ColorUtils.setAlphaComponent(color, 45)),
+                ColorStateList.valueOf(ColorUtils.setAlphaComponent(color, 60)));
     }
 
     /** "4 ч 42 мин": the numbers big, the units smaller and paler, one baseline; shrinks to fit. */

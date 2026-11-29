@@ -410,8 +410,8 @@ final class widgetFavoriteDriver {
         int chipRow = wide ? 49 : 53;
         int rows = extras ? chipRow * 2 + 4 : chipRow;
         int used = 24 + 14 + rows + (recent ? 64 : 0);
-        boolean room = height - used >= 58;
-        boolean roomMedium = height - used >= 52;
+        boolean room = height - used >= 66;
+        boolean roomMedium = height - used >= 60;
 
         boolean below = hasTeam
                 && (wide ? room : medium ? roomMedium : height >= 200);

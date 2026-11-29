@@ -21,39 +21,43 @@
         android:clipChildren="false"
         android:orientation="vertical"
         android:padding="12dp">
-
-        <ImageView
-            android:id="@+id/wd_heart"
-            android:layout_width="11dp"
-            android:layout_height="11dp"
-            android:layout_marginEnd="5dp"
-            android:contentDescription="@null"
-            android:src="@drawable/like_on" />
-
-        <TextView
-            android:id="@+id/wd_header"
-            android:layout_width="0dp"
+        <LinearLayout
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:includeFontPadding="false"
-            android:maxLines="1"
-            android:text="@string/wd_label"
-            android:textAllCaps="true"
-            android:textColor="@color/widget_text_secondary"
-            android:textSize="10sp"
-            android:textStyle="bold"
-            android:letterSpacing="0.08" />
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+            <ImageView
+                android:id="@+id/wd_heart"
+                android:layout_width="11dp"
+                android:layout_height="11dp"
+                android:layout_marginEnd="5dp"
+                android:contentDescription="@null"
+                android:src="@drawable/like_on" />
 
-        <TextView
-            android:id="@+id/wd_season"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:includeFontPadding="false"
-            android:textColor="@color/widget_text_secondary"
-            android:textSize="10sp"
-            android:textStyle="bold"
-            android:visibility="gone" />
-    </LinearLayout>
+            <TextView
+                android:id="@+id/wd_header"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:includeFontPadding="false"
+                android:maxLines="1"
+                android:text="@string/wd_label"
+                android:textAllCaps="true"
+                android:textColor="@color/widget_text_secondary"
+                android:textSize="10sp"
+                android:textStyle="bold"
+                android:letterSpacing="0.08" />
+
+            <TextView
+                android:id="@+id/wd_season"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:includeFontPadding="false"
+                android:textColor="@color/widget_text_secondary"
+                android:textSize="10sp"
+                android:textStyle="bold"
+                android:visibility="gone" />
+        </LinearLayout>
 
     <LinearLayout
         android:id="@+id/wd_top"
@@ -98,8 +102,8 @@
 
                     <FrameLayout
                         android:id="@+id/wd_logo_box_wide"
-                        android:layout_width="16dp"
-                        android:layout_height="16dp"
+                        android:layout_width="26dp"
+                        android:layout_height="26dp"
                         android:layout_marginEnd="6dp"
                         android:visibility="gone">
 
@@ -117,7 +121,7 @@
                             android:layout_width="match_parent"
                             android:layout_height="match_parent"
                             android:contentDescription="@null"
-                            android:padding="2dp"
+                            android:padding="3dp"
                             android:scaleType="fitCenter" />
                     </FrameLayout>
 
@@ -145,8 +149,8 @@
 
                 <FrameLayout
                     android:id="@+id/wd_logo_box"
-                    android:layout_width="16dp"
-                    android:layout_height="16dp"
+                    android:layout_width="26dp"
+                    android:layout_height="26dp"
                     android:layout_marginEnd="6dp"
                     android:visibility="gone">
 
@@ -164,7 +168,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="match_parent"
                         android:contentDescription="@null"
-                        android:padding="2dp"
+                        android:padding="3dp"
                         android:scaleType="fitCenter" />
                 </FrameLayout>
 
@@ -329,4 +333,5 @@
         android:textColor="@android:color/white"
         android:textSize="12sp"
         android:visibility="gone" />
+    </LinearLayout>
 </FrameLayout>

@@ -364,7 +364,7 @@ final class widgetFavoriteTeam {
         boolean showLineup = drivers > 0 && top >= 54;
 
         int band = top - 36 - (showLineup ? 18 : 0) - 6;
-        boolean carBand = band >= 28;
+        boolean carBand = band >= 16;
         boolean carSide = !carBand && width >= 240 && top >= 56;
         boolean wantCar = band >= 28;
 
