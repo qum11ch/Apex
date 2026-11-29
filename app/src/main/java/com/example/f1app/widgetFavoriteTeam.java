@@ -280,7 +280,7 @@ final class widgetFavoriteTeam {
         int[] hidden = {
                 R.id.wt_stats, R.id.wt_extra, R.id.wt_results_group, R.id.wt_action,
                 R.id.wt_stale, R.id.wt_name, R.id.wt_season, R.id.wt_car, R.id.wt_car_side,
-                R.id.wt_title, R.id.wt_wash,
+                R.id.wt_title, R.id.wt_wash, R.id.wt_summary_box,
                 R.id.wt_logo_box, R.id.wt_lineup, R.id.wt_podiums_card, R.id.wt_poles_card
         };
 
@@ -362,6 +362,32 @@ final class widgetFavoriteTeam {
         int top = height - 38 - statsHeight - resultsHeight;
 
         boolean showLineup = drivers > 0 && top >= 54;
+
+        int slack = top - 36 - (showLineup ? 18 : 0);
+        boolean summary = wide && showLineup && slack >= 10 && data.has("duelA");
+
+        v.setViewVisibility(R.id.wt_summary_box, summary ? View.VISIBLE : View.GONE);
+
+        if (summary) {
+            int best = data.optInt("best");
+            int retired = data.optInt("retired");
+            String bestText = best > 0 ? "P" + best : "—";
+            String retiredText = retired > 0 ? String.valueOf(retired) : "—";
+            String text;
+
+            if (lineup.length() >= 2) {
+                text = context.getString(R.string.wt_summary,
+                        lineup.optJSONObject(0).optString("code"),
+                        data.optInt("duelA"),
+                        data.optInt("duelB"),
+                        lineup.optJSONObject(1).optString("code"),
+                        bestText, retiredText);
+            } else {
+                text = context.getString(R.string.wt_summary_short, bestText, retiredText);
+            }
+
+            v.setTextViewText(R.id.wt_summary, text);
+        }
 
         int band = top - 36 - (showLineup ? 18 : 0) - 6;
         boolean allowCar = !wide;

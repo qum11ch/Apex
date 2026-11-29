@@ -20,6 +20,7 @@ import org.json.JSONException;
 import org.json.JSONObject;
 
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
 
@@ -36,7 +37,7 @@ final class widgetTeamSeasonLoader {
     private static final String BASE = "https://api.jolpi.ca/ergast/f1/";
     private static final String TAG = "WidgetTeamSeason";
     private static final long TTL_MS = 3 * 60 * 60 * 1000L;
-    private static final int VERSION = 2;
+    private static final int VERSION = 3;
     private static final int RECENT = 5;
 
     private widgetTeamSeasonLoader() {
@@ -73,6 +74,7 @@ final class widgetTeamSeasonLoader {
 
         boolean finished;
         JSONObject snapshot;
+        List<JSONObject> allResults = new ArrayList<>();
         String apiId;
         String teamId;
 
@@ -165,6 +167,8 @@ final class widgetTeamSeasonLoader {
                 JSONArray races = races(response, "Results");
                 List<JSONObject> results = new ArrayList<>();
                 int podiums = 0;
+                int best = 0;
+                int retired = 0;
 
                 for (int i = 0; i < races.length(); i++) {
                     JSONObject race = races.getJSONObject(i);
@@ -185,6 +189,16 @@ final class widgetTeamSeasonLoader {
                             podiums++;
                         }
 
+                        String finishText = row.getString("positionText");
+
+                        if (String.valueOf(position).equals(finishText) && (best == 0 || position < best)) {
+                            best = position;
+                        }
+
+                        if ("R".equals(finishText)) {
+                            retired++;
+                        }
+
                         JSONObject car = new JSONObject();
                         car.put("name", driver.getString("givenName")
                                 + " " + driver.getString("familyName"));
@@ -202,8 +216,8 @@ final class widgetTeamSeasonLoader {
                     results.add(result);
                 }
 
-                results.sort((a, b) ->
-                        Integer.compare(a.optInt("round"), b.optInt("round")));
+                results.sort(Comparator.comparingInt(a -> a.optInt("round")));
+                allResults = results;
 
                 JSONArray recent = new JSONArray();
 
@@ -213,6 +227,8 @@ final class widgetTeamSeasonLoader {
                 }
 
                 snapshot.put("podiums", podiums);
+                snapshot.put("best", best);
+                snapshot.put("retired", retired);
                 snapshot.put("raceResultsCount", results.size());
                 snapshot.put("recent", recent);
 
@@ -304,11 +320,57 @@ final class widgetTeamSeasonLoader {
                 }
 
                 snapshot.put("lineup", lineup);
+                putDuel(lineup);
                 loadColor();
             } catch (JSONException | RuntimeException error) {
                 Log.w(TAG, "Invalid line-up", error);
                 fail();
             }
+        }
+
+        void putDuel(JSONArray lineup) throws JSONException {
+            int a = 0;
+            int b = 0;
+
+            if (lineup.length() >= 2) {
+                String first = key(lineup.getJSONObject(0).getString("name"));
+                String second = key(lineup.getJSONObject(1).getString("name"));
+
+                for (JSONObject race : allResults) {
+                    JSONObject carA = null;
+                    JSONObject carB = null;
+                    JSONArray cars = race.getJSONArray("drivers");
+
+                    for (int i = 0; i < cars.length(); i++) {
+                        JSONObject car = cars.getJSONObject(i);
+                        String name = key(car.getString("name"));
+
+                        if (name.equals(first)) {
+                            carA = car;
+                        } else if (name.equals(second)) {
+                            carB = car;
+                        }
+                    }
+
+                    // one of them did not race, or both did not finish: no point
+                    if (carA == null || carB == null || (!classified(carA) && !classified(carB))) {
+                        continue;
+                    }
+
+                    if (carA.getInt("position") < carB.getInt("position")) {
+                        a++;
+                    } else {
+                        b++;
+                    }
+                }
+            }
+
+            snapshot.put("duelA", a);
+            snapshot.put("duelB", b);
+        }
+
+        boolean classified(JSONObject car) {
+            return String.valueOf(car.optInt("position")).equals(car.optString("positionText"));
         }
 
         List<String> lastRaceDrivers() {
