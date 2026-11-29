@@ -15,12 +15,15 @@ import android.os.Build;
 import android.os.Bundle;
 import android.text.Spannable;
 import android.text.SpannableStringBuilder;
+import android.text.style.ForegroundColorSpan;
 import android.util.SizeF;
 import android.view.View;
 import android.widget.RemoteViews;
 import android.text.style.StyleSpan;
 
 import androidx.annotation.NonNull;
+import androidx.core.content.ContextCompat;
+import androidx.core.graphics.ColorUtils;
 
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.auth.FirebaseUser;
@@ -796,6 +799,8 @@ final class widgetUserPredictions {
                                  int width) {
         boolean ru = "ru".equals(Locale.getDefault().getLanguage());
         boolean withDate = width >= WHEN_MIN_WIDTH;
+        int layout = width < 230 ? R.layout.widget_prediction_row_narrow
+                : R.layout.widget_prediction_row;
 
         for (int i = 0; i < shown; i++) {
             JSONObject row = rows.optJSONObject(i);
@@ -804,8 +809,7 @@ final class widgetUserPredictions {
                 continue;
             }
 
-            RemoteViews item = new RemoteViews(context.getPackageName(),
-                    R.layout.widget_prediction_row);
+            RemoteViews item = new RemoteViews(context.getPackageName(), layout);
             boolean answered = row.optBoolean("r");
 
             String title = row.optString(ru ? "tr" : "te");
@@ -824,14 +828,34 @@ final class widgetUserPredictions {
                 right = max > 0 ? right + " · " + when(row.optLong("d")) : when(row.optLong("d"));
             }
 
-            int rightDp = withDate ? 92 : 28;
-
-            item.setTextViewText(R.id.wpr_title, leftText(title, pick, width - 24 - 14 - rightDp));
+            item.setTextViewText(R.id.wpr_title, leftText(context, title, pick));
             item.setTextViewText(R.id.wpr_time, right);
             widgetGlyphs.tint(context, item, R.id.wpr_dot,
                     answered ? R.color.widget_text_secondary : R.color.hero_accent);
             v.addView(R.id.wp_rows, item);
         }
+    }
+
+    /** One text: the question is dim, the chosen option is bright and bold; only the end is cut. */
+    private static CharSequence leftText(Context context, String title, String pick) {
+        if (pick.isEmpty()) {
+            return title;
+        }
+
+        int bright = ContextCompat.getColor(context, R.color.widget_text);
+        int dim = ColorUtils.setAlphaComponent(bright, 170);
+
+        SpannableStringBuilder text = new SpannableStringBuilder(title);
+        text.setSpan(new ForegroundColorSpan(dim), 0, title.length(),
+                Spannable.SPAN_EXCLUSIVE_EXCLUSIVE);
+
+        int from = text.length();
+        text.append(" · ").append(pick);
+        text.setSpan(new ForegroundColorSpan(bright), from, text.length(),
+                Spannable.SPAN_EXCLUSIVE_EXCLUSIVE);
+        text.setSpan(new StyleSpan(Typeface.BOLD), from, text.length(),
+                Spannable.SPAN_EXCLUSIVE_EXCLUSIVE);
+        return text;
     }
 
     /** The question and the chosen option in one text: the question gives way, the option stays. */
