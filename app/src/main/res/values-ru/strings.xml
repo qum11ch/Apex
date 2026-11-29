@@ -1471,7 +1471,7 @@
     <string name="wd_result_accessibility">%1$s, результат %2$s. %3$s</string>
 
     <string name="wt_label">Любимая команда</string>
-    <string name="wt_description">Ваша любимая команда: положение в чемпионате, состав и последние результаты обоих пилотов</string>
+    <string name="wt_description">Статистика любимой команды за сезон</string>
     <string name="wt_choose_title">Выберите любимую команду</string>
     <string name="wt_choose_message">Нажмите на сердечко на странице команды, и она появится здесь.</string>
     <string name="wt_choose">Выбрать команду</string>
