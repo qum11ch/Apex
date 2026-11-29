@@ -458,7 +458,7 @@ final class widgetFavoriteTeam {
         }
 
         boolean aligned = showResults;
-        int statsWidth = width - (aligned ? 32 : 0);
+        int statsWidth = width - (aligned ? 26 : 0);
         v.setViewVisibility(R.id.wt_stats_pad, aligned ? View.VISIBLE : View.GONE);
 
         int columns = compact ? 5 : 3;
@@ -521,7 +521,7 @@ final class widgetFavoriteTeam {
 
         int first = Math.max(0, recent.length() - 5);
         int count = recent.length() - first;
-        int textWidth = Math.max(20, (width - 24 - 32) / Math.max(1, count) - 12);
+        int textWidth = Math.max(20, (width - 24 - 26) / Math.max(1, count) - 12);
 
         for (int i = first; i < recent.length(); i++) {
             JSONObject race = recent.optJSONObject(i);

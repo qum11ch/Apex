@@ -217,7 +217,7 @@
             android:orientation="horizontal">
             <FrameLayout
                 android:id="@+id/wt_stats_pad"
-                android:layout_width="32dp"
+                android:layout_width="26dp"
                 android:layout_height="1dp"
                 android:visibility="gone" />
             <FrameLayout android:id="@+id/wt_card_position" style="@style/WidgetTeamMetric">
@@ -308,7 +308,7 @@
             android:orientation="horizontal">
 
             <FrameLayout
-                android:layout_width="32dp"
+                android:layout_width="26dp"
                 android:layout_height="1dp" />
 
             <LinearLayout
@@ -328,7 +328,7 @@
 
             <TextView
                 android:id="@+id/wt_code_a"
-                android:layout_width="32dp"
+                android:layout_width="26dp"
                 android:layout_height="wrap_content"
                 android:includeFontPadding="false"
                 android:maxLines="1"
@@ -354,7 +354,7 @@
 
             <TextView
                 android:id="@+id/wt_code_b"
-                android:layout_width="32dp"
+                android:layout_width="26dp"
                 android:layout_height="wrap_content"
                 android:includeFontPadding="false"
                 android:maxLines="1"

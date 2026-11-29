@@ -404,8 +404,8 @@ final class widgetFavoriteDriver {
         boolean hasTeam = !teamName.isEmpty();
 
         // 190dp is the lowest step of the grid that fits five chips plus the results
-        boolean compact = wide && height >= 190 && height < 260;
-        boolean extras = wide ? height >= 260 : height >= 230;
+        boolean compact = wide && height >= 190;
+        boolean extras = !wide && height >= 230;
 
         JSONArray recentRows = data.optJSONArray("recent");
         boolean recent = wide
@@ -421,14 +421,13 @@ final class widgetFavoriteDriver {
         boolean recentLabel = height >= 210;
         int recentHeight = recentLabel ? 64 : 50;
         int used = 24 + (tight ? 0 : 14) + rows + (recent ? recentHeight : 0);
-        boolean room = height - used >= 66;
         boolean roomMedium = height - used >= 60;
 
         v.setViewVisibility(R.id.wd_recent_label,
                 recent && recentLabel ? View.VISIBLE : View.GONE);
 
-        boolean below = hasTeam && (wide ? room : roomMedium);
-        boolean inlineTeam = wide && hasTeam && !below;
+        boolean below = hasTeam && !wide && roomMedium;
+        boolean inlineTeam = wide && hasTeam;
 
         // free height under the name and the team line, in dp
         int slack = height - used - 36 - (below ? 22 : 0);
