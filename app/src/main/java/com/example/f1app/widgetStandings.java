@@ -85,7 +85,7 @@ final class widgetStandings {
         String season = s == null ? "" : s.season;
 
         String title = context.getString(mode == DRIVERS
-                ? R.string.ws_drivers_title : R.string.ws_teams_title)
+                ? R.string.wsd_label : R.string.wst_label)
                 + (season.isEmpty() ? "" : " · " + season);
 
         v.setImageViewBitmap(R.id.ws_title, widgetGlyphs.fit(context, title,

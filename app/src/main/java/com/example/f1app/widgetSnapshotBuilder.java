@@ -30,7 +30,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 final class widgetSnapshotBuilder {
 
     private static final int DRIVERS = 5;
-    private static final int TEAMS = 3;
+    private static final int TEAMS = 5;
     private static final long HOUR_MS = 3_600_000L;
     private static final long STANDINGS_TTL_MS = 3 * HOUR_MS;
     private static final long WEATHER_NEAR_TTL_MS = 3 * HOUR_MS;
@@ -175,7 +175,7 @@ final class widgetSnapshotBuilder {
                 || now - old.weatherAt >= (pickStart - now < NEAR_MS
                 ? WEATHER_NEAR_TTL_MS : WEATHER_FAR_TTL_MS));
         final boolean askStandings = force || !sameSeason || old.standingsAt == 0
-                || old.drivers.isEmpty() || old.teams.isEmpty()
+                || old.drivers.size() < DRIVERS || old.teams.size() < TEAMS
                 || now - old.standingsAt >= STANDINGS_TTL_MS;
 
         final Result result = new Result();

@@ -8,6 +8,6 @@
     android:resizeMode="horizontal|vertical"
     android:updatePeriodMillis="0"
     android:widgetCategory="home_screen"
-    android:description="@string/ws_drivers_description"
+    android:description="@string/wsd_description"
     android:initialLayout="@layout/widget_loading"
     android:previewImage="@drawable/widget_preview_drivers_standings" />

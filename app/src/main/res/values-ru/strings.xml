@@ -1501,4 +1501,9 @@
     <string name="wup_available">Открыто %1$d · до %2$s</string>
     <string name="wup_make">Сделать прогноз</string>
     <string name="wup_none_open">Новые прогнозы скоро появятся</string>
+
+    <string name="wsd_label">Личный зачет</string>
+    <string name="wsd_description">Лидеры личного зачета чемпионата. Нажмите, чтобы открыть полную таблицу.</string>
+    <string name="wst_label">Командный зачет</string>
+    <string name="wst_description">Лидеры командного зачета чемпионата. Нажмите, чтобы открыть полную таблицу.</string>
 </resources>

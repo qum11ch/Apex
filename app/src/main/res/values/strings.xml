@@ -1521,5 +1521,8 @@
     <string name="wup_make">Make a prediction</string>
     <string name="wup_none_open">New predictions are coming soon</string>
 
-
+    <string name="wsd_label">Driver standings</string>
+    <string name="wsd_description">The leaders of the drivers\' championship. Tap to open the full table.</string>
+    <string name="wst_label">Team standings</string>
+    <string name="wst_description">The leaders of the constructors\' championship. Tap to open the full table.</string>
 </resources>

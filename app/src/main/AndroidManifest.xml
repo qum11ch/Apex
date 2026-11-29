@@ -89,7 +89,7 @@
         <receiver
             android:name=".driversStandingsWidgetProvider"
             android:exported="false"
-            android:label="@string/ws_drivers_title">
+            android:label="@string/wsd_label">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
                 <action android:name="android.intent.action.LOCALE_CHANGED" />
@@ -103,7 +103,7 @@
         <receiver
             android:name=".teamsStandingsWidgetProvider"
             android:exported="false"
-            android:label="@string/ws_teams_title">
+            android:label="@string/wst_label">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
                 <action android:name="android.intent.action.LOCALE_CHANGED" />
