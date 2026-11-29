@@ -1504,5 +1504,5 @@
     <string name="wt_signin_title">Sign in</string>
     <string name="wt_signin_message">Sign in to see your favorite team</string>
 
-    <string name="wd_summary">Points: %1$d/%2$d · Best: %3$s · DNF: %4$s</string>
+    <string name="wd_summary">In points: %1$d/%2$d Round · Best: %3$s · DNF: %4$s</string>
 </resources>

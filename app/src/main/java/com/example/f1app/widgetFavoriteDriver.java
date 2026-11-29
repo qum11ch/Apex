@@ -419,7 +419,7 @@ final class widgetFavoriteDriver {
 
         // free height under the name and the team line, in dp
         int slack = height - used - 36 - (below ? 22 : 0);
-        boolean summary = wide && slack >= 24 && data.has("scored");
+        boolean summary = wide && slack >= 18 && data.has("scored");
 
         v.setViewVisibility(R.id.wd_summary, summary ? View.VISIBLE : View.GONE);
 
