@@ -27,6 +27,7 @@ import android.widget.RemoteViews;
 import androidx.core.content.res.ResourcesCompat;
 import androidx.core.graphics.ColorUtils;
 
+import java.text.Normalizer;
 import java.time.Instant;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
@@ -205,7 +206,8 @@ final class widgetStandings {
         GRADIENT.put("alpine", 0xFF009CE0);
     }
     /** Teams whose logo file brings its own square background: a rounded badge, no plate. */
-    private static final Set<String> BADGE = new HashSet<>(Arrays.asList("rb", "racing_bulls"));
+    private static final Set<String> BADGE = new HashSet<>(
+            Arrays.asList("rb", "racing_bulls", "aston_martin"));
 
 
     private widgetStandings() {
@@ -365,13 +367,41 @@ final class widgetStandings {
                         logo = rounded(logo);
                         p.boxed.add(x.constructorId);
                     }
+                } else if (!x.constructorId.isEmpty()) {
+                    logo = initialsBadge(context, x);
+                    p.boxed.add(x.constructorId);
+                }
 
+                if (logo != null) {
                     p.media.put("l:" + x.constructorId, logo);
                 }
             }
         }
 
         return p;
+    }
+
+    /** A rounded badge of the team colour with two letters: shown while the logo is missing. */
+    private static Bitmap initialsBadge(Context context, widgetSnapshot.Standing x) {
+        float density = context.getResources().getDisplayMetrics().density;
+        int size = Math.round(22 * density);
+        String letters = x.label.replaceAll("[^\\p{L}]", "");
+        letters = letters.length() > 2 ? letters.substring(0, 2) : letters;
+
+        Bitmap bitmap = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888);
+        Canvas canvas = new Canvas(bitmap);
+        Paint fill = new Paint(Paint.ANTI_ALIAS_FLAG);
+        fill.setColor(0xFF000000 | teamColor(x));
+        canvas.drawRoundRect(new RectF(0, 0, size, size), 6 * density, 6 * density, fill);
+
+        Paint text = new Paint(Paint.ANTI_ALIAS_FLAG);
+        text.setColor(Color.WHITE);
+        text.setTextAlign(Paint.Align.CENTER);
+        text.setTextSize(10 * density);
+        text.setFakeBoldText(true);
+        canvas.drawText(letters.toUpperCase(Locale.ROOT), size / 2f,
+                size / 2f - (text.ascent() + text.descent()) / 2f, text);
+        return bitmap;
     }
 
     /**
@@ -538,10 +568,10 @@ final class widgetStandings {
             List<String> lines = new ArrayList<>();
 
             for (int i = 0; i < rows; i++) {
-                lines.add(actualLineup(list.get(i).lineup));
+                lines.add(lineupCodes(s, list.get(i).lineup));
             }
 
-            subSp = fitSize(context, lines, R.font.good_timing_bd, 11f, 8f,
+            subSp = fitSize(context, lines, R.font.good_timing_bd, 13f, 10f,
                     nameBudget(false, false, false, columnDp));
         }
 
@@ -552,7 +582,7 @@ final class widgetStandings {
                     ? compact(context, x, i, mode, columnDp, leader, nameSp, p, night)
                     : wide
                     ? wideCard(context, x, mode, columnDp, nameSp, p, night)
-                    : medium(context, x, i, mode, columnDp, leader, nameSp, subSp, p, night);
+                    : medium(context, s, x, i, mode, columnDp, leader, nameSp, subSp, p, night);
             int target = i < perColumn ? R.id.ws_list : R.id.ws_list_2;
 
             v.addView(target, row);
@@ -698,7 +728,7 @@ final class widgetStandings {
         }
 
         if (wide) {
-            return Math.max(40, columnDp - (6 + 18 + 6 + 6) -
+            return Math.max(40, columnDp - (6 + 24 + 6 + 6)
                     - (drivers ? PHOTO_DP : LOGO_BLOCK_DP));
         }
 
@@ -745,9 +775,10 @@ final class widgetStandings {
     }
 
     /** Medium, one column: the name and the team (or the lineup) on the left, the points and the gap on the right. */
-    private static RemoteViews medium(Context context, widgetSnapshot.Standing x, int index,
-                                      int mode, int columnDp, double leader, float nameSp,float subSp,
-                                      Prepared p, boolean night) {
+    private static RemoteViews medium(Context context, widgetSnapshot s,
+                                      widgetSnapshot.Standing x, int index,
+                                      int mode, int columnDp, double leader, float nameSp,
+                                      float subSp, Prepared p, boolean night) {
         boolean drivers = mode == DRIVERS;
         RemoteViews c = new RemoteViews(context.getPackageName(), drivers
                 ? R.layout.widget_standings_driver_medium : R.layout.widget_standings_team_medium);
@@ -771,7 +802,7 @@ final class widgetStandings {
         int leftMax = Math.max(48, columnDp - used);
 
         String name = nameOf(x, drivers, false);
-        String sub = drivers ? shortTeam(x.teamName) : actualLineup(x.lineup);
+        String sub = drivers ? shortTeam(x.teamName) : lineupCodes(s, x.lineup);
 
         c.setImageViewBitmap(R.id.wsc_name, p.fit(context, name, R.font.good_timing_bd, nameSp, leftMax));
         ink(c, R.id.wsc_name, INK_LIGHT, INK_DARK, night);
@@ -782,8 +813,7 @@ final class widgetStandings {
         if (!sub.isEmpty()) {
             c.setImageViewBitmap(R.id.wsc_sub, p.fit(context, sub, R.font.good_timing_bd,
                     drivers ? 11 : subSp, leftMax));
-
-            ink(c, R.id.wsc_sub, INK2_LIGHT, INK2_DARK, night);
+            ink(c, R.id.wsc_sub, drivers ? INK2_LIGHT : INK_LIGHT, drivers ? INK2_DARK : INK_DARK, night);
         }
 
         c.setImageViewBitmap(R.id.wsc_num, p.fit(context, x.points, R.font.audiowide, 20, RIGHT_DP));
@@ -811,7 +841,7 @@ final class widgetStandings {
 
         plate(c, R.id.wsc_base, R.id.wsc_glow, R.id.wsc_edge, glow(x), night);
 
-        c.setImageViewBitmap(R.id.wsc_pos, p.position(context, x.position, 20, 18));
+        c.setImageViewBitmap(R.id.wsc_pos, p.position(context, x.position, 20, 24));
         ink(c, R.id.wsc_pos, INK_LIGHT, INK_DARK, night);
 
         int pictureDp = 0;
@@ -842,7 +872,7 @@ final class widgetStandings {
         }
 
         // 6 + 26 + 6 left, 6 between the text and the picture
-        int textMax = Math.max(40, columnDp - (6 + 18 + 6 + 6) - pictureDp);
+        int textMax = Math.max(40, columnDp - (6 + 24 + 6 + 6) - pictureDp);
         String name = nameOf(x, drivers, false);
 
         c.setImageViewBitmap(R.id.wsc_name, p.fit(context, name, R.font.good_timing_bd, nameSp, textMax));
@@ -897,6 +927,43 @@ final class widgetStandings {
         if (tap != null) {
             v.setOnClickPendingIntent(id, tap);
         }
+    }
+
+    /** "Antonelli · Russell" becomes "ANT · RUS": the codes of the table of the drivers. */
+    private static String lineupCodes(widgetSnapshot s, String lineup) {
+        String shown = actualLineup(lineup);
+
+        if (shown.isEmpty()) {
+            return "";
+        }
+
+        StringBuilder out = new StringBuilder();
+
+        for (String family : shown.split("\\s*·\\s*")) {
+            String code = null;
+
+            for (widgetSnapshot.Standing d : s.drivers) {
+                if (d.familyName.equalsIgnoreCase(family) && !d.label.isEmpty()) {
+                    code = d.label;
+                    break;
+                }
+            }
+
+            if (code == null) {
+                code = Normalizer.normalize(family, Normalizer.Form.NFD)
+                        .replaceAll("\\p{M}+", "").replaceAll("[^A-Za-z]", "")
+                        .toUpperCase(Locale.ROOT);
+                code = code.length() > 3 ? code.substring(0, 3) : code;
+            }
+
+            if (out.length() > 0) {
+                out.append(" · ");
+            }
+
+            out.append(code);
+        }
+
+        return out.toString();
     }
 
     /** Colours the plate by the theme: white or graphite, a hairline and the glow of the team, equal for all places. */

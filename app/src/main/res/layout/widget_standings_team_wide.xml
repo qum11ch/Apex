@@ -37,7 +37,7 @@
 
         <ImageView
             android:id="@+id/wsc_pos"
-            android:layout_width="18dp"
+            android:layout_width="24dp"
             android:scaleType="center"
             android:layout_height="wrap_content"
             android:layout_marginStart="6dp"
