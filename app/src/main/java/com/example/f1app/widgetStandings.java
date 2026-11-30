@@ -606,10 +606,10 @@ final class widgetStandings {
         v.setInt(glow, "setImageLevel", percent * 100);
     }
 
-    //**
- * A light logo becomes a silhouette in the colour of the team, no plate; a logo with its own
- * background stays as it is; the others get a pale round wash in the dark theme only.
-            */
+    /**
+     * A light logo becomes a silhouette in the colour of the team, no plate; a logo with its own
+     * background stays as it is; the others get a pale round wash in the dark theme only.
+     */
     private static void logoStyle(RemoteViews v, String teamId, int team, boolean boxed,
                                   boolean night) {
         if (widgetTeamLogo.needsPlate(teamId)) {
