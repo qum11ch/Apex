@@ -463,8 +463,6 @@ public class MainActivity extends AppCompatActivity {
 
         });
 
-        widgetDebug.logSizes(getApplicationContext());
-
         if (BuildConfig.DEBUG) {
             widgetFavoritesLoader.load(favorites -> {
                 if (favorites.state != widgetFavoritesLoader.State.LOADED

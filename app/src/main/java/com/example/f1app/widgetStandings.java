@@ -13,8 +13,10 @@ import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.LinearGradient;
 import android.graphics.Paint;
+import android.graphics.Path;
 import android.graphics.PorterDuff;
 import android.graphics.PorterDuffXfermode;
+import android.graphics.RectF;
 import android.graphics.Shader;
 import android.graphics.Typeface;
 import android.os.Build;
@@ -22,35 +24,27 @@ import android.os.Bundle;
 import android.util.SizeF;
 import android.util.TypedValue;
 import android.view.View;
+import android.widget.FrameLayout;
 import android.widget.RemoteViews;
 
 import androidx.core.content.res.ResourcesCompat;
 import androidx.core.graphics.ColorUtils;
 
+import java.io.File;
+import java.io.FileOutputStream;
 import java.text.Normalizer;
 import java.time.Instant;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
-
-import android.graphics.RectF;
-
-import java.util.HashSet;
 import java.util.Set;
-
-import java.util.Arrays;
-import android.graphics.Path;
-
-import android.appwidget.AppWidgetProviderInfo;
-import android.widget.FrameLayout;
-import androidx.annotation.RequiresApi;
-import java.io.File;
-import java.io.FileOutputStream;
 
 final class widgetStandings {
 
@@ -551,9 +545,6 @@ final class widgetStandings {
             rows = Math.min(small ? SMALL_ROWS : MEDIUM_ROWS, Math.min(fit, list.size()));
             perColumn = rows;
         }
-
-        android.util.Log.d("WidgetRows", (drivers ? "drivers " : "teams ") + widthDp + "x" + heightDp
-                + " rows=" + rows + " perColumn=" + perColumn + " footer=" + footer);
 
         int columnDp = wide ? (widthDp - 24 - 6) / 2 : widthDp - 24;
         double leader = number(list.get(0).points);

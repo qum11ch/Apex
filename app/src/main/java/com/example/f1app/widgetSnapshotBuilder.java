@@ -16,14 +16,13 @@ import org.json.JSONObject;
 
 import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicInteger;
-
-import java.util.HashMap;
 
 /**
  * Fills the snapshot of the widgets from what the app already knows how to load. Main thread only.

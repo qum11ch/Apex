@@ -11,6 +11,7 @@ import android.os.Build;
 import android.os.Bundle;
 import android.util.Log;
 import android.util.SizeF;
+import android.view.Gravity;
 import android.view.View;
 import android.widget.RemoteViews;
 
@@ -26,8 +27,6 @@ import java.text.Normalizer;
 import java.util.LinkedHashMap;
 import java.util.Locale;
 import java.util.Map;
-
-import android.view.Gravity;
 
 final class widgetFavoriteTeam {
     private static int generation;
@@ -432,9 +431,6 @@ final class widgetFavoriteTeam {
         v.setInt(R.id.wt_summary_box, "setGravity",
                 wideShown ? Gravity.TOP : Gravity.CENTER_VERTICAL);
 
-        v.setViewVisibility(R.id.wt_car, bandShown ? View.VISIBLE : View.GONE);
-        v.setViewVisibility(R.id.wt_car_side, sideShown ? View.VISIBLE : View.GONE);
-
         String name = team.isEmpty() ? data.optString("teamName") : team;
         int nameWidth = width - 24 - (logo ? 32 : 0) - (sideShown ? 116 : 0)
                 - (wideShown ? 128 : 0);
@@ -515,9 +511,6 @@ final class widgetFavoriteTeam {
 
         v.setOnClickPendingIntent(R.id.wt_root, widgetNavigation.open(
                 context, open, "favorite-team/team/" + teamId, String.valueOf(season)));
-
-        Log.d("WidgetTeam", width + "x" + height + " lineup=" + showLineup + " summary=" + summary
-                + " car=" + (bandShown || sideShown || wideShown) + " results=" + showResults);
 
         return v;
     }

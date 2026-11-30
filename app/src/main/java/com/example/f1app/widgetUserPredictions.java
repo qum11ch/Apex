@@ -17,14 +17,13 @@ import android.os.Bundle;
 import android.text.Spannable;
 import android.text.SpannableStringBuilder;
 import android.text.style.ForegroundColorSpan;
+import android.text.style.StyleSpan;
 import android.util.SizeF;
 import android.view.View;
 import android.widget.RemoteViews;
-import android.text.style.StyleSpan;
 
 import androidx.annotation.NonNull;
 import androidx.core.content.ContextCompat;
-import androidx.core.graphics.ColorUtils;
 
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.auth.FirebaseUser;
@@ -770,9 +769,6 @@ final class widgetUserPredictions {
 
         boolean sub = shown == 0 && afterRibbon >= 18;
         v.setViewVisibility(R.id.wp_sub, sub ? View.VISIBLE : View.GONE);
-
-        android.util.Log.d("WidgetPred", width + "x" + height + " rows=" + shown
-                + " ribbon=" + ribbon + " sub=" + sub);
 
         if (sub) {
             v.setTextViewText(R.id.wp_sub, ahead[0] > 0
