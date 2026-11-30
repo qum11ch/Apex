@@ -99,12 +99,16 @@ public final class jolpicaSessions {
                                 .getJSONObject("RaceTable")
                                 .getJSONArray("Races");
 
-                        synchronized (CACHE) {
-                            CACHE.put(url, new CachedJson(response));
+                        // Qualifying that came without any times is not remembered:
+                        // the next visit asks again and gets the times once the API has them.
+                        if (isComplete(session, races)) {
+                            synchronized (CACHE) {
+                                CACHE.put(url, new CachedJson(response));
 
-                            while (CACHE.size() > CACHE_LIMIT) {
-                                String oldestKey = CACHE.keySet().iterator().next();
-                                CACHE.remove(oldestKey);
+                                while (CACHE.size() > CACHE_LIMIT) {
+                                    String oldestKey = CACHE.keySet().iterator().next();
+                                    CACHE.remove(oldestKey);
+                                }
                             }
                         }
 
@@ -135,6 +139,36 @@ public final class jolpicaSessions {
         synchronized (CACHE) {
             CACHE.clear();
         }
+    }
+
+    /** False only for a qualifying list where nobody has a Q1, Q2 or Q3 time (only the order is known). */
+    private static boolean isComplete(Session session, JSONArray races) {
+        if (session != Session.QUALIFYING || races.length() == 0) {
+            return true;
+        }
+
+        JSONObject race = races.optJSONObject(0);
+        JSONArray results = race == null ? null : race.optJSONArray(session.listName);
+
+        if (results == null || results.length() == 0) {
+            return true;
+        }
+
+        for (int i = 0; i < results.length(); i++) {
+            JSONObject item = results.optJSONObject(i);
+
+            if (item == null) {
+                continue;
+            }
+
+            if (!item.optString("Q1").isEmpty()
+                    || !item.optString("Q2").isEmpty()
+                    || !item.optString("Q3").isEmpty()) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     private static void deliverCached(
