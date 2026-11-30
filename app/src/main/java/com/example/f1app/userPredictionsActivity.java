@@ -1140,6 +1140,7 @@ public class userPredictionsActivity extends AppCompatActivity {
                     }
 
                     loadUserStats(context, currentPredictionSeason);
+                    widgetUserPredictions.requestRefresh(context);
 
                     Toast.makeText(
                             this,
@@ -1176,6 +1177,7 @@ public class userPredictionsActivity extends AppCompatActivity {
         if (currentUser != null && adapter != null) {
             isLoading = false;
             loadUserAnswers(this);
+            widgetUserPredictions.refreshNow(this);
             loadUserStats(this, currentPredictionSeason);
         }
     }

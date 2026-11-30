@@ -1,0 +1,409 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/wt_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/widget_glass"
+    android:clipChildren="false">
+
+    <ImageView
+        android:id="@+id/wt_wash"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:contentDescription="@null"
+        android:scaleType="fitXY"
+        android:src="@drawable/widget_wash"
+        android:visibility="gone" />
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:clipChildren="false"
+        android:orientation="vertical"
+        android:padding="12dp">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+        <ImageView
+            android:id="@+id/wt_heart"
+            android:layout_width="11dp"
+            android:layout_height="11dp"
+            android:layout_marginEnd="5dp"
+            android:contentDescription="@null"
+            android:src="@drawable/like_on" />
+
+        <TextView
+            android:id="@+id/wt_header"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:includeFontPadding="false"
+            android:letterSpacing="0.08"
+            android:maxLines="1"
+            android:text="@string/wt_label"
+            android:textAllCaps="true"
+            android:textColor="@color/widget_text_secondary"
+            android:textSize="10sp"
+            android:textStyle="bold"
+            android:autoSizeTextType="uniform"
+            android:autoSizeMinTextSize="7sp"
+            android:autoSizeMaxTextSize="10sp"
+            android:autoSizeStepGranularity="0.5sp"/>
+
+        <TextView
+            android:id="@+id/wt_season"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:includeFontPadding="false"
+            android:textColor="@color/widget_text_secondary"
+            android:textSize="10sp"
+            android:textStyle="bold"
+            android:visibility="gone" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:id="@+id/wt_top"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:baselineAligned="false"
+        android:clipChildren="false"
+        android:minHeight="36dp"
+        android:orientation="horizontal">
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:orientation="vertical">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <FrameLayout
+                    android:id="@+id/wt_logo_box"
+                    android:layout_width="26dp"
+                    android:layout_height="26dp"
+                    android:layout_marginEnd="6dp"
+                    android:visibility="gone">
+
+                    <ImageView
+                        android:id="@+id/wt_logo_plate"
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent"
+                        android:contentDescription="@null"
+                        android:scaleType="fitXY"
+                        android:src="@drawable/widget_logo_plate"
+                        android:visibility="gone" />
+
+                    <ImageView
+                        android:id="@+id/wt_logo"
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent"
+                        android:contentDescription="@null"
+                        android:padding="3dp"
+                        android:scaleType="fitCenter" />
+                </FrameLayout>
+
+                <ImageView
+                    android:id="@+id/wt_name"
+                    android:layout_width="0dp"
+                    android:layout_height="32dp"
+                    android:layout_weight="1"
+                    android:contentDescription="@null"
+                    android:scaleType="fitStart" />
+            </LinearLayout>
+
+            <TextView
+                android:id="@+id/wt_lineup"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="2dp"
+                android:ellipsize="end"
+                android:includeFontPadding="false"
+                android:maxLines="1"
+                android:textColor="@color/widget_text_secondary"
+                android:textSize="13sp"
+                android:visibility="gone" />
+
+            <LinearLayout
+                android:id="@+id/wt_summary_box"
+                android:layout_width="match_parent"
+                android:layout_height="0dp"
+                android:layout_weight="1"
+                android:gravity="center_vertical"
+                android:orientation="vertical"
+                android:paddingTop="4dp"
+                android:visibility="gone">
+
+                <TextView
+                    android:id="@+id/wt_summary"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:ellipsize="end"
+                    android:includeFontPadding="false"
+                    android:maxLines="1"
+                    android:textColor="@color/widget_text_secondary"
+                    android:textSize="11sp" />
+            </LinearLayout>
+
+            <ImageView
+                android:id="@+id/wt_car"
+                android:layout_width="match_parent"
+                android:layout_height="0dp"
+                android:layout_weight="1"
+                android:layout_marginTop="2dp"
+                android:layout_marginBottom="4dp"
+                android:contentDescription="@null"
+                android:scaleType="fitCenter"
+                android:visibility="gone" />
+
+            <LinearLayout
+                android:id="@+id/wt_info"
+                android:layout_width="match_parent"
+                android:layout_height="0dp"
+                android:layout_weight="1"
+                android:gravity="center_vertical"
+                android:orientation="vertical">
+
+                <TextView
+                    android:id="@+id/wt_title"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:maxLines="1"
+                    android:textColor="@color/widget_text"
+                    android:textSize="15sp"
+                    android:textStyle="bold"
+                    android:visibility="gone" />
+
+                <TextView
+                    android:id="@+id/wt_message"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="2dp"
+                    android:maxLines="3"
+                    android:text="@string/wt_loading"
+                    android:textColor="@color/widget_text_secondary"
+                    android:textSize="12sp" />
+            </LinearLayout>
+        </LinearLayout>
+        <ImageView
+            android:id="@+id/wt_car_side"
+            android:layout_width="112dp"
+            android:layout_height="match_parent"
+            android:layout_marginStart="4dp"
+            android:contentDescription="@null"
+            android:scaleType="fitEnd"
+            android:visibility="gone" />
+
+        <ImageView
+            android:id="@+id/wt_car_wide"
+            android:layout_width="124dp"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center_vertical"
+            android:layout_marginStart="4dp"
+            android:adjustViewBounds="true"
+            android:contentDescription="@null"
+            android:scaleType="fitEnd"
+            android:visibility="gone" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:id="@+id/wt_stats"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:visibility="gone">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal">
+            <FrameLayout
+                android:id="@+id/wt_stats_pad"
+                android:layout_width="26dp"
+                android:layout_height="1dp"
+                android:visibility="gone" />
+            <FrameLayout android:id="@+id/wt_card_position" style="@style/WidgetTeamMetric">
+                <ImageView android:id="@+id/wt_tint_position" style="@style/WidgetTeamTint" />
+                <LinearLayout style="@style/WidgetTeamMetricContent">
+                    <ImageView android:id="@+id/wt_position" style="@style/WidgetDriverValue" />
+                    <TextView style="@style/WidgetDriverCaption" android:text="@string/wd_position" />
+                </LinearLayout>
+            </FrameLayout>
+
+            <FrameLayout android:id="@+id/wt_card_points" style="@style/WidgetTeamMetric">
+                <ImageView android:id="@+id/wt_tint_points" style="@style/WidgetTeamTint" />
+                <LinearLayout style="@style/WidgetTeamMetricContent">
+                    <ImageView android:id="@+id/wt_points" style="@style/WidgetDriverValue" />
+                    <TextView style="@style/WidgetDriverCaption" android:text="@string/wd_points" />
+                </LinearLayout>
+            </FrameLayout>
+
+            <FrameLayout android:id="@+id/wt_card_wins" style="@style/WidgetTeamMetric">
+                <ImageView android:id="@+id/wt_tint_wins" style="@style/WidgetTeamTint" />
+                <LinearLayout style="@style/WidgetTeamMetricContent">
+                    <ImageView android:id="@+id/wt_wins" style="@style/WidgetDriverValue" />
+                    <TextView style="@style/WidgetDriverCaption" android:text="@string/wd_wins" />
+                </LinearLayout>
+            </FrameLayout>
+
+            <FrameLayout
+                android:id="@+id/wt_podiums_card"
+                style="@style/WidgetTeamMetric"
+                android:visibility="gone">
+                <ImageView android:id="@+id/wt_tint_podiums_c" style="@style/WidgetTeamTint" />
+                <LinearLayout style="@style/WidgetTeamMetricContent">
+                    <ImageView android:id="@+id/wt_podiums_c" style="@style/WidgetDriverValue" />
+                    <TextView style="@style/WidgetDriverCaption" android:text="@string/wd_podiums" />
+                </LinearLayout>
+            </FrameLayout>
+
+            <FrameLayout
+                android:id="@+id/wt_poles_card"
+                style="@style/WidgetTeamMetric"
+                android:visibility="gone">
+                <ImageView android:id="@+id/wt_tint_poles_c" style="@style/WidgetTeamTint" />
+                <LinearLayout style="@style/WidgetTeamMetricContent">
+                    <ImageView android:id="@+id/wt_poles_c" style="@style/WidgetDriverValue" />
+                    <TextView style="@style/WidgetDriverCaption" android:text="@string/wd_poles" />
+                </LinearLayout>
+            </FrameLayout>
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/wt_extra"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:orientation="horizontal"
+            android:visibility="gone">
+
+            <FrameLayout android:id="@+id/wt_card_podiums" style="@style/WidgetTeamMetric">
+                <ImageView android:id="@+id/wt_tint_podiums" style="@style/WidgetTeamTint" />
+                <LinearLayout style="@style/WidgetTeamMetricContent">
+                    <ImageView android:id="@+id/wt_podiums" style="@style/WidgetDriverValue" />
+                    <TextView style="@style/WidgetDriverCaption" android:text="@string/wd_podiums" />
+                </LinearLayout>
+            </FrameLayout>
+
+            <FrameLayout android:id="@+id/wt_card_poles" style="@style/WidgetTeamMetric">
+                <ImageView android:id="@+id/wt_tint_poles" style="@style/WidgetTeamTint" />
+                <LinearLayout style="@style/WidgetTeamMetricContent">
+                    <ImageView android:id="@+id/wt_poles" style="@style/WidgetDriverValue" />
+                    <TextView style="@style/WidgetDriverCaption" android:text="@string/wd_poles" />
+                </LinearLayout>
+            </FrameLayout>
+        </LinearLayout>
+    </LinearLayout>
+
+    <LinearLayout
+        android:id="@+id/wt_results_group"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="6dp"
+        android:orientation="vertical"
+        android:visibility="gone">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="3dp"
+            android:orientation="horizontal">
+
+            <FrameLayout
+                android:layout_width="26dp"
+                android:layout_height="1dp" />
+
+            <LinearLayout
+                android:id="@+id/wt_race_codes"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:baselineAligned="false"
+                android:orientation="horizontal" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <TextView
+                android:id="@+id/wt_code_a"
+                android:layout_width="26dp"
+                android:layout_height="wrap_content"
+                android:includeFontPadding="false"
+                android:maxLines="1"
+                android:textColor="@color/widget_text_secondary"
+                android:textSize="11sp"
+                android:textStyle="bold" />
+
+            <LinearLayout
+                android:id="@+id/wt_row_a"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:baselineAligned="false"
+                android:orientation="horizontal" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="3dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <TextView
+                android:id="@+id/wt_code_b"
+                android:layout_width="26dp"
+                android:layout_height="wrap_content"
+                android:includeFontPadding="false"
+                android:maxLines="1"
+                android:textColor="@color/widget_text_secondary"
+                android:textSize="11sp"
+                android:textStyle="bold" />
+
+            <LinearLayout
+                android:id="@+id/wt_row_b"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:baselineAligned="false"
+                android:orientation="horizontal" />
+        </LinearLayout>
+    </LinearLayout>
+
+    <TextView
+        android:id="@+id/wt_stale"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="@string/wd_stale"
+        android:textColor="@color/widget_text_secondary"
+        android:textSize="10sp"
+        android:visibility="gone" />
+
+    <Button
+        android:id="@+id/wt_action"
+        android:layout_width="match_parent"
+        android:layout_height="44dp"
+        android:layout_marginTop="6dp"
+        android:background="@drawable/widget_account_button"
+        android:backgroundTint="@color/hero_accent"
+        android:text="@string/wd_signin"
+        android:textAllCaps="false"
+        android:textColor="@android:color/white"
+        android:textSize="12sp"
+        android:visibility="gone" />
+    </LinearLayout>
+</FrameLayout>

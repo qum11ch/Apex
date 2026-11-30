@@ -31,7 +31,87 @@
             android:process=":remote">
             <intent-filter>
                 <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
             </intent-filter>
+        </receiver>
+
+        <receiver
+            android:name=".nextRaceWidgetProvider"
+            android:exported="false"
+            android:label="@string/widget_next_race_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="android.intent.action.LOCALE_CHANGED" />
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_next_race_info" />
+        </receiver>
+
+        <receiver
+            android:name=".favoriteDriverWidgetProvider"
+            android:exported="false"
+            android:label="@string/wd_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_favorite_driver_info" />
+        </receiver>
+
+        <receiver
+            android:name=".favoriteTeamWidgetProvider"
+            android:exported="false"
+            android:label="@string/wt_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_favorite_team_info" />
+        </receiver>
+
+        <receiver
+            android:name=".userPredictionsWidgetProvider"
+            android:exported="false"
+            android:label="@string/wup_title">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_user_predictions_info" />
+        </receiver>
+
+        <receiver
+            android:name=".driversStandingsWidgetProvider"
+            android:exported="false"
+            android:label="@string/wsd_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="android.intent.action.LOCALE_CHANGED" />
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_drivers_standings_info" />
+        </receiver>
+
+        <receiver
+            android:name=".teamsStandingsWidgetProvider"
+            android:exported="false"
+            android:label="@string/wst_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="android.intent.action.LOCALE_CHANGED" />
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_teams_standings_info" />
         </receiver>
 
         <activity

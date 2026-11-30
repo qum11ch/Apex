@@ -1,0 +1,360 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/wd_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/widget_glass"
+    android:clipChildren="false">
+
+    <ImageView
+        android:id="@+id/wd_wash"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:contentDescription="@null"
+        android:scaleType="fitXY"
+        android:src="@drawable/widget_wash"
+        android:visibility="gone" />
+
+    <ImageView
+        android:id="@+id/wd_photo"
+        android:layout_width="112dp"
+        android:layout_height="112dp"
+        android:layout_gravity="end|top"
+        android:layout_marginTop="26dp"
+        android:layout_marginEnd="12dp"
+        android:contentDescription="@null"
+        android:scaleType="fitEnd"
+        android:visibility="gone" />
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:clipChildren="false"
+        android:orientation="vertical"
+        android:padding="12dp">
+        <LinearLayout
+            android:id="@+id/wd_header_row"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+            <ImageView
+                android:id="@+id/wd_heart"
+                android:layout_width="11dp"
+                android:layout_height="11dp"
+                android:layout_marginEnd="5dp"
+                android:contentDescription="@null"
+                android:src="@drawable/like_on" />
+
+            <TextView
+                android:id="@+id/wd_header"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:includeFontPadding="false"
+                android:maxLines="1"
+                android:text="@string/wd_label"
+                android:textAllCaps="true"
+                android:textColor="@color/widget_text_secondary"
+                android:textSize="10sp"
+                android:textStyle="bold"
+                android:letterSpacing="0.08"
+                android:autoSizeTextType="uniform"
+                android:autoSizeMinTextSize="7sp"
+                android:autoSizeMaxTextSize="10sp"
+                android:autoSizeStepGranularity="0.5sp"/>
+
+            <TextView
+                android:id="@+id/wd_season"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:includeFontPadding="false"
+                android:textColor="@color/widget_text_secondary"
+                android:textSize="10sp"
+                android:textStyle="bold"
+                android:visibility="gone" />
+        </LinearLayout>
+
+    <LinearLayout
+        android:id="@+id/wd_top"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:baselineAligned="false"
+        android:clipChildren="false"
+        android:minHeight="36dp"
+        android:orientation="horizontal">
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:orientation="vertical">
+
+            <LinearLayout
+                android:id="@+id/wd_name_row"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <ImageView
+                    android:id="@+id/wd_name"
+                    android:layout_width="0dp"
+                    android:layout_height="32dp"
+                    android:layout_weight="1"
+                    android:contentDescription="@null"
+                    android:scaleType="fitStart" />
+
+                <LinearLayout
+                    android:id="@+id/wd_team_row_wide"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="8dp"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:visibility="gone">
+
+                    <FrameLayout
+                        android:id="@+id/wd_logo_box_wide"
+                        android:layout_width="26dp"
+                        android:layout_height="26dp"
+                        android:layout_marginEnd="6dp"
+                        android:visibility="gone">
+
+                        <ImageView
+                            android:id="@+id/wd_logo_plate_wide"
+                            android:layout_width="match_parent"
+                            android:layout_height="match_parent"
+                            android:contentDescription="@null"
+                            android:scaleType="fitXY"
+                            android:src="@drawable/widget_logo_plate"
+                            android:visibility="gone" />
+
+                        <ImageView
+                            android:id="@+id/wd_team_logo_wide"
+                            android:layout_width="match_parent"
+                            android:layout_height="match_parent"
+                            android:contentDescription="@null"
+                            android:padding="3dp"
+                            android:scaleType="fitCenter" />
+                    </FrameLayout>
+
+                    <TextView
+                        android:id="@+id/wd_team_name_wide"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:ellipsize="end"
+                        android:includeFontPadding="false"
+                        android:maxLines="1"
+                        android:maxWidth="140dp"
+                        android:textColor="@color/widget_text_secondary"
+                        android:textSize="13sp" />
+                </LinearLayout>
+            </LinearLayout>
+
+            <LinearLayout
+                android:id="@+id/wd_team_row"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:visibility="gone">
+
+                <FrameLayout
+                    android:id="@+id/wd_logo_box"
+                    android:layout_width="26dp"
+                    android:layout_height="26dp"
+                    android:layout_marginEnd="6dp"
+                    android:visibility="gone">
+
+                    <ImageView
+                        android:id="@+id/wd_logo_plate"
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent"
+                        android:contentDescription="@null"
+                        android:scaleType="fitXY"
+                        android:src="@drawable/widget_logo_plate"
+                        android:visibility="gone" />
+
+                    <ImageView
+                        android:id="@+id/wd_team_logo"
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent"
+                        android:contentDescription="@null"
+                        android:padding="3dp"
+                        android:scaleType="fitCenter" />
+                </FrameLayout>
+
+                <TextView
+                    android:id="@+id/wd_team_name"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:ellipsize="end"
+                    android:includeFontPadding="false"
+                    android:maxLines="1"
+                    android:textColor="@color/widget_text_secondary"
+                    android:textSize="13sp" />
+            </LinearLayout>
+
+            <TextView
+                android:id="@+id/wd_summary"
+                android:layout_width="match_parent"
+                android:layout_height="0dp"
+                android:layout_weight="1"
+                android:layout_marginTop="2dp"
+                android:layout_marginBottom="2dp"
+                android:ellipsize="end"
+                android:gravity="center_vertical"
+                android:includeFontPadding="false"
+                android:maxLines="1"
+                android:textColor="@color/widget_text_secondary"
+                android:textSize="11sp"
+                android:visibility="gone" />
+
+            <LinearLayout
+                android:id="@+id/wd_info"
+                android:layout_width="match_parent"
+                android:layout_height="0dp"
+                android:layout_weight="1"
+                android:gravity="center_vertical"
+                android:orientation="vertical">
+
+                <TextView
+                    android:id="@+id/wd_title"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:maxLines="1"
+                    android:textColor="@color/widget_text"
+                    android:textSize="15sp"
+                    android:textStyle="bold"
+                    android:visibility="gone" />
+
+                <TextView
+                    android:id="@+id/wd_message"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="2dp"
+                    android:maxLines="3"
+                    android:text="@string/wd_loading"
+                    android:textColor="@color/widget_text_secondary"
+                    android:textSize="12sp" />
+            </LinearLayout>
+        </LinearLayout>
+    </LinearLayout>
+
+    <LinearLayout
+        android:id="@+id/wd_stats"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:visibility="gone">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal">
+
+            <LinearLayout android:id="@+id/wd_card_position" style="@style/WidgetDriverMetric">
+                <ImageView android:id="@+id/wd_position" style="@style/WidgetDriverValue" />
+                <TextView style="@style/WidgetDriverCaption" android:text="@string/wd_position" />
+            </LinearLayout>
+
+            <LinearLayout android:id="@+id/wd_card_points" style="@style/WidgetDriverMetric">
+                <ImageView android:id="@+id/wd_points" style="@style/WidgetDriverValue" />
+                <TextView style="@style/WidgetDriverCaption" android:text="@string/wd_points" />
+            </LinearLayout>
+
+            <LinearLayout android:id="@+id/wd_card_wins" style="@style/WidgetDriverMetric">
+                <ImageView android:id="@+id/wd_wins" style="@style/WidgetDriverValue" />
+                <TextView style="@style/WidgetDriverCaption" android:text="@string/wd_wins" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:id="@+id/wd_podiums_card"
+                style="@style/WidgetDriverMetric"
+                android:visibility="gone">
+                <ImageView android:id="@+id/wd_podiums_c" style="@style/WidgetDriverValue" />
+                <TextView style="@style/WidgetDriverCaption" android:text="@string/wd_podiums" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:id="@+id/wd_poles_card"
+                style="@style/WidgetDriverMetric"
+                android:visibility="gone">
+                <ImageView android:id="@+id/wd_poles_c" style="@style/WidgetDriverValue" />
+                <TextView style="@style/WidgetDriverCaption" android:text="@string/wd_poles" />
+            </LinearLayout>
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/wd_extra"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:orientation="horizontal"
+            android:visibility="gone">
+
+            <LinearLayout android:id="@+id/wd_card_podiums" style="@style/WidgetDriverMetric">
+                <ImageView android:id="@+id/wd_podiums" style="@style/WidgetDriverValue" />
+                <TextView style="@style/WidgetDriverCaption" android:text="@string/wd_podiums" />
+            </LinearLayout>
+
+            <LinearLayout android:id="@+id/wd_card_poles" style="@style/WidgetDriverMetric">
+                <ImageView android:id="@+id/wd_poles" style="@style/WidgetDriverValue" />
+                <TextView style="@style/WidgetDriverCaption" android:text="@string/wd_poles" />
+            </LinearLayout>
+        </LinearLayout>
+    </LinearLayout>
+
+    <LinearLayout
+        android:id="@+id/wd_recent_group"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="6dp"
+        android:orientation="vertical"
+        android:visibility="gone">
+
+        <TextView
+            android:id="@+id/wd_recent_label"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/wd_recent"
+            android:textColor="@color/widget_text_secondary"
+            android:textSize="11sp" />
+
+        <LinearLayout
+            android:id="@+id/wd_recent"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:baselineAligned="false"
+            android:orientation="horizontal" />
+    </LinearLayout>
+
+    <TextView
+        android:id="@+id/wd_stale"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="@string/wd_stale"
+        android:textColor="@color/widget_text_secondary"
+        android:textSize="10sp"
+        android:visibility="gone" />
+
+    <Button
+        android:id="@+id/wd_action"
+        android:layout_width="match_parent"
+        android:layout_height="44dp"
+        android:layout_marginTop="6dp"
+        android:background="@drawable/widget_account_button"
+        android:backgroundTint="@color/hero_accent"
+        android:text="@string/wd_signin"
+        android:textAllCaps="false"
+        android:textColor="@android:color/white"
+        android:textSize="12sp"
+        android:visibility="gone" />
+    </LinearLayout>
+</FrameLayout>

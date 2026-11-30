@@ -119,6 +119,11 @@ public class predictionWatchWorker extends Worker {
             }
         }
 
+        if (storedSeen == null || !storedSeen.equals(open.keySet())) {
+            new android.os.Handler(android.os.Looper.getMainLooper())
+                    .post(() -> widgetUserPredictions.refreshNow(context));
+        }
+
         // first run: only remember what is open; later: forget the closed ones
         prefs.edit().putStringSet(KEY_SEEN, new HashSet<>(open.keySet())).apply();
 

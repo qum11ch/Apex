@@ -109,14 +109,13 @@ public class teamPageActivity extends AppCompatActivity {
 
             ArrayList<String> teamDrivers = new ArrayList<>();
             DatabaseReference rootRef = FirebaseDatabase.getInstance().getReference();
-            rootRef.child("results/season/" + currentYear).addValueEventListener(new ValueEventListener() {
+            rootRef.child("results/season/" + currentYear).addListenerForSingleValueEvent(new ValueEventListener() {
                 @Override
                 public void onDataChange(@NonNull DataSnapshot snapshot) {
                     for (DataSnapshot driverSnap: snapshot.getChildren()){
                         String driverName = driverSnap.getKey();
                         for (DataSnapshot raceSnaps: driverSnap.getChildren()){
-                            if (raceSnaps.child("TeamId").getValue(String.class).equals(mTeamId)){
-                                Log.e("fatal", "DriversList: " + mTeamId + " - " + raceSnaps.child("TeamId").getValue(String.class));
+                            if (mTeamId.equals(raceSnaps.child("TeamId").getValue(String.class))){
                                 teamDrivers.add(driverName);
                                 break;
                             }
@@ -312,11 +311,9 @@ public class teamPageActivity extends AppCompatActivity {
         userRef.child(field)
                 .setValue(valueOrNull)
                 .addOnSuccessListener(unused -> {
-                    if (context instanceof Activity
-                            && (((Activity) context).isFinishing()
-                            || ((Activity) context).isDestroyed())) {
-                        return;
-                    }
+                    notifyWidgets(context, field);
+
+                    if (screenClosed(context)) return;
 
                     if ("choiceTeam".equals(field)) {
                         showMessage(context,
@@ -329,11 +326,7 @@ public class teamPageActivity extends AppCompatActivity {
                     }
                 })
                 .addOnFailureListener(error -> {
-                    if (context instanceof Activity
-                            && (((Activity) context).isFinishing()
-                            || ((Activity) context).isDestroyed())) {
-                        return;
-                    }
+                    if (screenClosed(context)) return;
 
                     showMessage(
                             context,
@@ -344,6 +337,23 @@ public class teamPageActivity extends AppCompatActivity {
 
     public static void showMessage(Context context, String message) {
         Toast.makeText(context, message, Toast.LENGTH_SHORT).show();
+    }
+
+    private static void notifyWidgets(Context context, String field) {
+        if (!"choiceDriver".equals(field) && !"choiceTeam".equals(field)) {
+            return;
+        }
+
+        Context app = context.getApplicationContext();
+
+        if (widgetRegistry.hasFavorite(app)) {
+            widgetRefreshWorker.runFresh(app);
+        }
+    }
+
+    private static boolean screenClosed(Context context) {
+        return context instanceof Activity
+                && (((Activity) context).isFinishing() || ((Activity) context).isDestroyed());
     }
 
     public static void deleteChoice(String field, String valueOrNull,
@@ -377,6 +387,14 @@ public class teamPageActivity extends AppCompatActivity {
         userRef.child(field)
                 .setValue(null)
                 .addOnSuccessListener(unused -> {
+                    notifyWidgets(context, field);
+
+                    if (context instanceof Activity
+                            && (((Activity) context).isFinishing()
+                            || ((Activity) context).isDestroyed())) {
+                        return;
+                    }
+
                     if (context instanceof Activity
                             && (((Activity) context).isFinishing()
                             || ((Activity) context).isDestroyed())) {

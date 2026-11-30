@@ -41,17 +41,21 @@ public class BootService extends Service {
             return START_NOT_STICKY;
         }
 
-        reminderSettings.cancelAll(this);
+        scheduleAll(this);
+        stopSelf(startId);
+        return START_NOT_STICKY;
+    }
 
-        if (!reminderSettings.enabled(this)) {
-            stopSelf(startId);
-            return START_NOT_STICKY;
+    static void scheduleAll(Context context) {
+        Context app = context.getApplicationContext();
+        reminderSettings.cancelAll(app);
+
+        if (!reminderSettings.enabled(app)) {
+            return;
         }
 
-        SharedPreferences prefs =
-                getApplicationContext().getSharedPreferences(APP_PREFERENCES, Context.MODE_PRIVATE);
-
-        int leadMinutes = reminderSettings.leadMinutes(this);
+        SharedPreferences prefs = app.getSharedPreferences(APP_PREFERENCES, Context.MODE_PRIVATE);
+        int leadMinutes = reminderSettings.leadMinutes(app);
         long leadMillis = TimeUnit.MINUTES.toMillis(leadMinutes);
         long afterEndMillis = TimeUnit.MINUTES.toMillis(5);
         long now = System.currentTimeMillis();
@@ -79,18 +83,16 @@ public class BootService extends Service {
                         long end = Instant.parse(event[2].replaceAll("\\s+", "T")).toEpochMilli();
 
                         if (start - leadMillis - now >= -100) {
-                            pushNotification(race[0], race[1], circuitId, start - leadMillis,
+                            pushNotification(app, race[0], race[1], circuitId, start - leadMillis,
                                     eventKey, true, start, leadMinutes, iterator);
                         }
-
                         if (end + afterEndMillis - now >= -100) {
-                            pushNotification(race[0], race[1], circuitId, end + afterEndMillis,
+                            pushNotification(app, race[0], race[1], circuitId, end + afterEndMillis,
                                     eventKey, false, start, leadMinutes, iterator + 1);
                         }
                     } catch (RuntimeException error) {
                         Log.w("BootService", "Bad event: " + value[j], error);
                     }
-
                     iterator += 2;
                 }
             }
@@ -98,15 +100,15 @@ public class BootService extends Service {
             Log.e("BootService", "Cannot read saved events", error);
         }
 
-        reminderSettings.saveAlarmCount(this, iterator);
-        stopSelf(startId);
-        return START_NOT_STICKY;
+        reminderSettings.saveAlarmCount(app, iterator);
     }
 
-    private void pushNotification(String season, String raceName, String circuitId, long when,
-                                  String eventKey, boolean start, long startMillis,
-                                  int leadMinutes, int iterator) {
-        Intent intent = new Intent(getApplicationContext(), NotifyReceiver.class);
+
+    private static void pushNotification(Context app, String season, String raceName,
+                                         String circuitId, long when, String eventKey,
+                                         boolean start, long startMillis,
+                                         int leadMinutes, int iterator) {
+        Intent intent = new Intent(app, NotifyReceiver.class);
         intent.setAction("TAKE_THIS_NOTIFICATION_RIGHT_NOW");
         intent.putExtra("season", season);
         intent.putExtra("raceName", raceName);
@@ -117,10 +119,10 @@ public class BootService extends Service {
         intent.putExtra("leadMinutes", leadMinutes);
         intent.putExtra("notificationId", 1000 + iterator);
 
-        PendingIntent pending = PendingIntent.getBroadcast(getApplicationContext(), iterator,
+        PendingIntent pending = PendingIntent.getBroadcast(app, iterator,
                 intent, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
 
-        AlarmManager alarms = (AlarmManager) getSystemService(ALARM_SERVICE);
+        AlarmManager alarms = (AlarmManager) app.getSystemService(Context.ALARM_SERVICE);
 
         try {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S

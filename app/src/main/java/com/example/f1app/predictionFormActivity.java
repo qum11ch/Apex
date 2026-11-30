@@ -1398,6 +1398,7 @@ public class predictionFormActivity extends AppCompatActivity {
                 .addOnSuccessListener(result -> {
                     setSavingState(false);
                     hasSavedAnswer = true;
+                    widgetUserPredictions.requestRefresh(context);
                     Toast.makeText(
                             predictionFormActivity.this,
                             getString(R.string.prediction_save_text),

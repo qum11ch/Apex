@@ -1428,4 +1428,95 @@
     <string name="announcement_open_error">Не удалось открыть ссылку</string>
 
     <string name="reminder_battery_hint">Уведомления приходят с опозданием или не приходят? Нажмите, чтобы открыть настройки батареи, и разрешите приложению работать в фоне. На некоторых телефонах также нужно разрешить автозапуск.</string>
+
+    <string name="widget_next_race_label">Ближайший этап</string>
+    <string name="widget_next_race_description">Обратный отсчёт до ближайшей сессии и погода</string>
+    <string name="widget_no_data">Пока нет данных о сезоне</string>
+    <string name="widget_loading">Загружаем расписание…</string>
+    <string name="widget_offline">Нет сети. Расписание загрузится, когда она появится</string>
+    <string name="widget_season_over">Сезон завершён</string>
+    <string name="widget_leader">Лидер %1$s, %2$s оч. (+%3$s)</string>
+    <string name="widget_record">Рекорд %1$s</string>
+    <string name="widget_days_hours">%1$d д %2$02d ч</string>
+    <string name="widget_hours_minutes">%1$d:%2$02d</string>
+    <string name="widget_minutes">%1$d мин</string>
+    <string name="widget_unit_day">д</string>
+    <string name="widget_unit_hour">ч</string>
+    <string name="widget_unit_minute">мин</string>
+    <string name="widget_until_end">до конца</string>
+
+    <string name="wd_signin_title">Следите за пилотом</string>
+    <string name="wd_signin_message">Войдите, чтобы выбрать любимого.</string>
+    <string name="wd_choose_title">Выберите любимого</string>
+    <string name="wd_choose_message">Здесь появится его сезон.</string>
+    <string name="wd_label">Любимый пилот</string>
+    <string name="wd_description">Статистика любимого пилота за сезон</string>
+    <string name="wd_signin">Войти</string>
+    <string name="wd_choose">Выбрать пилота</string>
+    <string name="wd_loading">Загружаем статистику пилота…</string>
+    <string name="wd_error">Не удалось обновить статистику. Попробуйте позже.</string>
+    <string name="wd_no_entry">У пилота нет позиции в чемпионате %1$d года.</string>
+    <string name="wd_position">Место</string>
+    <string name="wd_points">Очки</string>
+    <string name="wd_wins">Победы</string>
+    <string name="wd_podiums">Подиумы</string>
+    <string name="wd_poles">Поулы</string>
+    <string name="wd_recent">Последние гонки</string>
+    <string name="wd_stale">Сохранённые данные</string>
+    <string name="wd_result_round">Э%1$d</string>
+    <string name="wd_result_accessibility">%1$s, результат %2$s. %3$s</string>
+
+    <string name="wt_label">Любимая команда</string>
+    <string name="wt_description">Статистика любимой команды за сезон</string>
+    <string name="wt_choose_title">Выберите любимую команду</string>
+    <string name="wt_choose_message">Нажмите на сердечко на странице команды, и она появится здесь.</string>
+    <string name="wt_choose">Выбрать команду</string>
+    <string name="wt_no_entry">Пока нет данных за сезон %1$d</string>
+
+    <string name="wt_loading">Загружаем статистику команды…</string>
+    <string name="wt_error">Не удалось загрузить статистику команды</string>
+    <string name="wt_signin_title">Войдите в аккаунт</string>
+    <string name="wt_signin_message">Чтобы видеть любимую команду, войдите в аккаунт</string>
+
+    <string name="wd_summary">В очках: %1$d/%2$d · Лучший: %3$s · DNF: %4$s</string>
+    <string name="wt_summary">%1$s %2$d — %3$d %4$s · Лучший: %5$s · DNF: %6$s</string>
+    <string name="wt_summary_short">Лучший: %1$s · DNF: %2$s</string>
+
+    <!-- Виджет: пользовательские прогнозы -->
+    <string name="wup_label">Прогнозы</string>
+    <string name="wup_title">Мои прогнозы</string>
+    <string name="wup_description">Очки, точность и место в игре прогнозов</string>
+    <string name="wup_correct">Верно</string>
+    <string name="wup_count">Всего</string>
+    <string name="wup_accuracy">Точность</string>
+    <string name="wup_rank">Место</string>
+    <string name="wup_sub">Точность %1$s · Глобальный рейтинг %2$s</string>
+    <string name="wup_signin_title">Прогнозы</string>
+    <string name="wup_signin_message">Войдите, чтобы увидеть очки и место</string>
+    <string name="wup_empty_title">Пока нет прогнозов</string>
+    <string name="wup_empty_message">Сделайте первый прогноз в приложении</string>
+    <string name="wup_open">Открыть</string>
+    <string name="wup_loading">Загрузка…</string>
+    <string name="wup_error">Не удалось загрузить прогнозы</string>
+    <string name="wup_available">Открыто %1$d · до %2$s</string>
+    <string name="wup_make">Сделать прогноз</string>
+    <string name="wup_none_open">Новые прогнозы скоро появятся</string>
+
+    <string name="wsd_label">Личный зачет</string>
+    <string name="wsd_description">Лидеры личного зачета чемпионата. Нажмите, чтобы открыть полную таблицу.</string>
+    <string name="wst_label">Командный зачет</string>
+    <string name="wst_description">Лидеры командного зачета чемпионата. Нажмите, чтобы открыть полную таблицу.</string>
+
+    <string name="wsd_points_short">очк.</string>
+    <string name="wsd_gap">−%1$s очк.</string>
+    <plurals name="wsd_wins">
+        <item quantity="one">%d победа</item>
+        <item quantity="few">%d победы</item>
+        <item quantity="many">%d побед</item>
+        <item quantity="other">%d победы</item>
+    </plurals>
+
+    <string name="wsd_loading">Загружаем таблицу…</string>
+    <string name="wsd_after_round">После R%1$d</string>
+    <string name="wsd_next_race">Следующий: %1$s</string>
 </resources>

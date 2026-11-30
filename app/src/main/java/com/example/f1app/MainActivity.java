@@ -428,6 +428,7 @@ public class MainActivity extends AppCompatActivity {
                                     getDriversStanding(currentSeason);
                                     getSchedule(currentYear, currentDate);
                                     seasonFinished.refresh(currentYear);
+                                    widgetRegistry.refreshFromApp(MainActivity.this, season);
                                 });
                             }
 
@@ -461,6 +462,10 @@ public class MainActivity extends AppCompatActivity {
             MainActivity.this.startActivity(intent);
 
         });
+
+        if (BuildConfig.DEBUG) {
+            new Thread(() -> widgetPreviewExporter.export(getApplicationContext())).start();
+        }
     }
 
     @Override

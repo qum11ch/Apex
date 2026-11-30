@@ -1447,4 +1447,93 @@
     <string name="announcement_open_error">Could not open the link</string>
 
     <string name="reminder_battery_hint">Notifications late or missing? Tap to open the battery settings and let the app run in the background. Some phones also need autostart enabled.</string>
+
+    <string name="widget_next_race_label">Next stage</string>
+    <string name="widget_next_race_description">Countdown to the next session with the weather</string>
+    <string name="widget_no_data">No data about the season yet</string>
+    <string name="widget_loading">Loading the schedule…</string>
+    <string name="widget_offline">No connection. The schedule will load when the network is back</string>
+    <string name="widget_season_over">The season is over</string>
+    <string name="widget_leader">Leader %1$s, %2$s pts (+%3$s)</string>
+    <string name="widget_record">Record %1$s</string>
+    <string name="widget_days_hours">%1$d d %2$02d h</string>
+    <string name="widget_hours_minutes">%1$d:%2$02d</string>
+    <string name="widget_minutes">%1$d min</string>
+    <string name="widget_unit_day">d</string>
+    <string name="widget_unit_hour">h</string>
+    <string name="widget_unit_minute">min</string>
+    <string name="widget_until_end">until the end</string>
+
+    <string name="wd_signin_title">Follow a driver</string>
+    <string name="wd_signin_message">Sign in to pick your favorite.</string>
+    <string name="wd_choose_title">Pick a favorite</string>
+    <string name="wd_choose_message">Their season will appear here.</string>
+    <string name="wd_label">Favorite driver</string>
+    <string name="wd_description">Your favorite driver’s season statistics</string>
+    <string name="wd_signin">Sign in</string>
+    <string name="wd_choose">Choose driver</string>
+    <string name="wd_loading">Loading driver statistics…</string>
+    <string name="wd_error">Could not update the statistics. Try again later.</string>
+    <string name="wd_no_entry">No championship entry for this driver in %1$d.</string>
+    <string name="wd_position">Position</string>
+    <string name="wd_points">Points</string>
+    <string name="wd_wins">Wins</string>
+    <string name="wd_podiums">Podiums</string>
+    <string name="wd_poles">Poles</string>
+    <string name="wd_recent">Recent races</string>
+    <string name="wd_stale">Saved data</string>
+    <string name="wd_result_round">R%1$d</string>
+    <string name="wd_result_accessibility">%1$s, result %2$s. %3$s</string>
+
+    <string name="wt_label">Favorite team</string>
+    <string name="wt_description">Your favorite team’s season statistics</string>
+    <string name="wt_choose_title">Choose a favorite team</string>
+    <string name="wt_choose_message">Tap the heart on a team page and it will appear here.</string>
+    <string name="wt_choose">Choose a team</string>
+    <string name="wt_no_entry">No data for the %1$d season yet</string>
+
+    <string name="wt_loading">Loading team statistics…</string>
+    <string name="wt_error">Couldn\'t load team statistics</string>
+    <string name="wt_signin_title">Sign in</string>
+    <string name="wt_signin_message">Sign in to see your favorite team</string>
+
+    <string name="wd_summary">In points: %1$d/%2$d Round · Best: %3$s · DNF: %4$s</string>
+    <string name="wt_summary">%1$s %2$d — %3$d %4$s · Best: %5$s · DNF: %6$s</string>
+    <string name="wt_summary_short">Best: %1$s · DNF: %2$s</string>
+
+    <!-- Widget: user predictions -->
+    <string name="wup_label">Predictions</string>
+    <string name="wup_title">My predictions</string>
+    <string name="wup_description">Points, accuracy and rank in the prediction game</string>
+    <string name="wup_correct">Correct</string>
+    <string name="wup_count">Total</string>
+    <string name="wup_accuracy">Accuracy</string>
+    <string name="wup_rank">Rank</string>
+    <string name="wup_sub">Accuracy %1$s · Global rank %2$s</string>
+    <string name="wup_signin_title">Predictions</string>
+    <string name="wup_signin_message">Sign in to see your points and rank</string>
+    <string name="wup_empty_title">No predictions yet</string>
+    <string name="wup_empty_message">Make your first prediction in the app</string>
+    <string name="wup_open">Open</string>
+    <string name="wup_loading">Loading…</string>
+    <string name="wup_error">Couldn\'t load the predictions</string>
+    <string name="wup_available">%1$d open · until %2$s</string>
+    <string name="wup_make">Make a prediction</string>
+    <string name="wup_none_open">New predictions are coming soon</string>
+
+    <string name="wsd_label">Driver standings</string>
+    <string name="wsd_description">The leaders of the drivers\' championship. Tap to open the full table.</string>
+    <string name="wst_label">Team standings</string>
+    <string name="wst_description">The leaders of the constructors\' championship. Tap to open the full table.</string>
+
+    <string name="wsd_points_short">pts</string>
+    <string name="wsd_gap">−%1$s pts</string>
+    <plurals name="wsd_wins">
+        <item quantity="one">%d win</item>
+        <item quantity="other">%d wins</item>
+    </plurals>
+
+    <string name="wsd_loading">Loading standings…</string>
+    <string name="wsd_after_round">After R%1$d</string>
+    <string name="wsd_next_race">Next: %1$s</string>
 </resources>

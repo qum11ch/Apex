@@ -120,4 +120,34 @@
     <color name="podium_gold">#9A7B2F</color>
     <color name="podium_silver">#6B7580</color>
     <color name="podium_bronze">#8A5A37</color>
+
+    <color name="widget_glow_start">#26D50A00</color>
+    <color name="widget_glow_end">#00D50A00</color>
+    <color name="widget_glow_live_start">#47D50A00</color>
+    <color name="widget_seg_future">#D5D8DE</color>
+
+    <color name="widget_glass_fill">#B8FFFFFF</color>
+    <color name="widget_glass_top">#99FFFFFF</color>
+    <color name="widget_glass_bottom">#1F7D8AA3</color>
+    <color name="widget_glass_bottom_clear">#007D8AA3</color>
+    <color name="widget_glass_border">#CCFFFFFF</color>
+    <color name="widget_chip_fill">#1F0F172A</color>
+    <color name="widget_chip_border">#00000000</color>
+    <color name="widget_chip_selected_fill">#1AE10600</color>
+
+    <color name="widget_text">#0F172A</color>
+    <color name="widget_text_secondary">#334155</color>
+    <color name="widget_result_gold">#F5C542</color>
+    <color name="widget_result_silver">#C0C7D1</color>
+    <color name="widget_result_bronze">#D9904A</color>
+    <color name="widget_result_issue">#B3261E</color>
+    <color name="widget_on_result">#1A1A1A</color>
+    <color name="widget_on_result_secondary">#B31A1A1A</color>
+    <color name="widget_on_issue">#FFFFFF</color>
+    <color name="widget_on_issue_secondary">#CCFFFFFF</color>
+
+    <color name="pred_text_light">#FF475569</color>
+    <color name="pred_accent_light">#FF000000</color>
+    <color name="pred_text_dark">#B3FFFFFF</color>
+    <color name="pred_accent_dark">#FFFFFFFF</color>
 </resources>

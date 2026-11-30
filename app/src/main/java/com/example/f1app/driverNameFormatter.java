@@ -67,6 +67,12 @@ final class driverNameFormatter {
         return display != null ? display : given;
     }
 
+    /** The full name as the app shows it: Andrea Kimi Antonelli becomes Kimi Antonelli. */
+    static String displayName(String fullName) {
+        String[] parts = split(fullName);
+        return fullName(displayGivenName(parts[0]), parts[1]);
+    }
+
     private static String join(String[] tokens, int start, int end) {
         StringBuilder result = new StringBuilder();
 
