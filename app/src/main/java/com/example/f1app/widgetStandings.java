@@ -45,6 +45,12 @@ import java.util.Set;
 import java.util.Arrays;
 import android.graphics.Path;
 
+import android.appwidget.AppWidgetProviderInfo;
+import android.widget.FrameLayout;
+import androidx.annotation.RequiresApi;
+import java.io.File;
+import java.io.FileOutputStream;
+
 final class widgetStandings {
 
     static final int DRIVERS = 0;
@@ -1034,5 +1040,89 @@ final class widgetStandings {
 
     private static String trim(double value) {
         return value == Math.rint(value) ? String.valueOf((long) value) : String.valueOf(value);
+    }
+
+    private static widgetSnapshot previewSnapshot(Context context) {
+        widgetSnapshot s = widgetSnapshotStore.load(context);
+
+        return s != null && !s.drivers.isEmpty() && !s.teams.isEmpty() ? s : demoSnapshot();
+    }
+
+    /** Placeholder numbers for a phone that has not loaded the data yet. */
+    private static widgetSnapshot demoSnapshot() {
+        widgetSnapshot s = new widgetSnapshot();
+        s.season = "2026";
+        s.standingsRound = 10;
+
+        Object[][] drivers = {
+                {"ANT", "Antonelli", "mercedes", "Mercedes", "#27F4D2", "156"},
+                {"RUS", "Russell", "mercedes", "Mercedes", "#27F4D2", "141"},
+                {"VER", "Verstappen", "red_bull", "Red Bull", "#3671C6", "128"},
+                {"NOR", "Norris", "mclaren", "McLaren", "#FF8000", "117"},
+                {"LEC", "Leclerc", "ferrari", "Ferrari", "#E80020", "104"}
+        };
+
+        for (int i = 0; i < drivers.length; i++) {
+            widgetSnapshot.Standing x = new widgetSnapshot.Standing();
+            x.position = i + 1;
+            x.label = (String) drivers[i][0];
+            x.familyName = (String) drivers[i][1];
+            x.constructorId = (String) drivers[i][2];
+            x.teamName = (String) drivers[i][3];
+            x.color = (String) drivers[i][4];
+            x.points = (String) drivers[i][5];
+            s.drivers.add(x);
+        }
+
+        Object[][] teams = {
+                {"Mercedes", "mercedes", "#27F4D2", "297", "Antonelli · Russell"},
+                {"Ferrari", "ferrari", "#E80020", "214", "Leclerc · Hamilton"},
+                {"McLaren", "mclaren", "#FF8000", "201", "Norris · Piastri"},
+                {"Red Bull", "red_bull", "#3671C6", "168", "Verstappen · Hadjar"},
+                {"Williams", "williams", "#64C4FF", "92", "Albon · Sainz"}
+        };
+
+        for (int i = 0; i < teams.length; i++) {
+            widgetSnapshot.Standing x = new widgetSnapshot.Standing();
+            x.position = i + 1;
+            x.label = (String) teams[i][0];
+            x.constructorId = (String) teams[i][1];
+            x.color = (String) teams[i][2];
+            x.points = (String) teams[i][3];
+            x.lineup = (String) teams[i][4];
+            s.teams.add(x);
+        }
+
+        return s;
+    }
+
+    /** Debug: draws the real widget into a PNG for previewImage. */
+    static File exportPreview(Context context, int mode, int widthDp, int heightDp) {
+        widgetSnapshot s = previewSnapshot(context);
+        RemoteViews views = build(context, s, widthDp, heightDp, mode,
+                prepare(context, s, mode), isNight(context, false));
+
+        float density = context.getResources().getDisplayMetrics().density;
+        int w = Math.round(widthDp * density);
+        int h = Math.round(heightDp * density);
+
+        View view = views.apply(context, new FrameLayout(context));
+        view.measure(View.MeasureSpec.makeMeasureSpec(w, View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(h, View.MeasureSpec.EXACTLY));
+        view.layout(0, 0, w, h);
+
+        Bitmap bitmap = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
+        view.draw(new Canvas(bitmap));
+
+        File out = new File(context.getExternalFilesDir(null),
+                "widget_preview_" + (mode == DRIVERS ? "drivers" : "teams") + ".png");
+
+        try (FileOutputStream stream = new FileOutputStream(out)) {
+            bitmap.compress(Bitmap.CompressFormat.PNG, 100, stream);
+        } catch (java.io.IOException ignored) {
+            return null;
+        }
+
+        return out;
     }
 }
