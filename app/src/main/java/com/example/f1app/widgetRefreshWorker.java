@@ -60,7 +60,9 @@ public class widgetRefreshWorker extends ListenableWorker {
                     if (finished.compareAndSet(false, true)) {
                         main.removeCallbacks(giveUp);
                         widgetRegistry.updateAll(app);
-                        completer.set(Result.success());
+                        // nothing was saved (no network, no season): try again later with a pause
+                        completer.set(widgetSnapshotStore.load(app) == null
+                                ? Result.retry() : Result.success());
                     }
                 });
             }));

@@ -18,10 +18,16 @@ public class nextRaceWidgetProvider extends AppWidgetProvider {
         if (widgetNextRace.ACTION_TICK.equals(action)) {
             widgetNextRace.updateAll(context);
         } else if (Intent.ACTION_LOCALE_CHANGED.equals(action)) {
-            // the texts of the snapshot are in the old language: it is built again
-            widgetSnapshotStore.clear(context);
+            // only the weather depends on the language: it is asked again, the rest stays on the screen
+            widgetSnapshot s = widgetSnapshotStore.load(context);
+
+            if (s != null) {
+                s.weatherAt = 0;
+                widgetSnapshotStore.save(context, s);
+            }
+
             widgetNextRace.updateAll(context);
-            widgetRefreshWorker.runNow(context);
+            widgetRefreshWorker.runFresh(context);
         } else if (Intent.ACTION_BOOT_COMPLETED.equals(action)) {
             widgetNextRace.updateAll(context);
             widgetRefreshWorker.schedule(context);

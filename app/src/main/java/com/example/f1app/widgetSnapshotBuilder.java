@@ -41,6 +41,8 @@ final class widgetSnapshotBuilder {
 
     private static final List<Runnable> WAITING = new ArrayList<>();
     private static boolean running = false;
+    private static final long STUCK_MS = 90_000L;
+    private static long startedAt;
 
     private widgetSnapshotBuilder() {
     }
@@ -61,11 +63,14 @@ final class widgetSnapshotBuilder {
             WAITING.add(done);
         }
 
-        if (running) {
+        long now = System.currentTimeMillis();
+
+        if (running && now - startedAt < STUCK_MS) {
             return;
         }
 
         running = true;
+        startedAt = now;
 
         if (season != null && !season.trim().isEmpty()) {
             load(app, season.trim(), force);

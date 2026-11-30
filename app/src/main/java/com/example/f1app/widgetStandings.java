@@ -238,7 +238,7 @@ final class widgetStandings {
         if (list == null || list.isEmpty()) {
             v.setViewVisibility(R.id.ws_message, View.VISIBLE);
             v.setImageViewBitmap(R.id.ws_message, widgetGlyphs.text(context,
-                    context.getString(s == null ? R.string.widget_loading : R.string.widget_no_data),
+                    context.getString(s == null ? R.string.wsd_loading : R.string.widget_no_data),
                     R.font.good_timing_bd, 14, widthDp - 24, 2, false));
             widgetGlyphs.tint(context, v, R.id.ws_message, R.color.widget_text);
             return v;
