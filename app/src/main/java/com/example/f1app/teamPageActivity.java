@@ -47,6 +47,7 @@ import com.google.firebase.storage.StorageReference;
 
 import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.List;
 
 public class teamPageActivity extends AppCompatActivity {
     private TextView teamName;
@@ -107,11 +108,25 @@ public class teamPageActivity extends AppCompatActivity {
             LocalDate currentDate = LocalDate.now();
             String currentYear = Integer.toString(currentDate.getYear());
 
+            // the drivers of the team are remembered: a repeat visit opens the page at once
+            final String pageCacheKey = "teamPage|" + mTeamId + "|" + currentYear;
+            final List<String> cachedDrivers = cachedList.recall(pageCacheKey);
+            final boolean fromCache = cachedDrivers != null && !cachedDrivers.isEmpty();
+
+            if (fromCache) {
+                init(createTeamPageBundle(
+                        mTeamId, mTeamName, new ArrayList<>(cachedDrivers), mCurrentSeason), true);
+            }
+
             ArrayList<String> teamDrivers = new ArrayList<>();
             DatabaseReference rootRef = FirebaseDatabase.getInstance().getReference();
             rootRef.child("results/season/" + currentYear).addListenerForSingleValueEvent(new ValueEventListener() {
                 @Override
                 public void onDataChange(@NonNull DataSnapshot snapshot) {
+                    if (isFinishing() || isDestroyed()) {
+                        return;
+                    }
+
                     for (DataSnapshot driverSnap: snapshot.getChildren()){
                         String driverName = driverSnap.getKey();
                         for (DataSnapshot raceSnaps: driverSnap.getChildren()){
@@ -121,12 +136,15 @@ public class teamPageActivity extends AppCompatActivity {
                             }
                         }
                     }
-                    Bundle teamPageBundle = new Bundle();
-                    teamPageBundle.putString("teamId", mTeamId);
-                    teamPageBundle.putString("teamName", mTeamName);
-                    teamPageBundle.putStringArrayList("teamDrivers", teamDrivers);
-                    teamPageBundle.putString("currentSeason", mCurrentSeason);
-                    init(teamPageBundle);
+
+                    if (!teamDrivers.isEmpty()) {
+                        cachedList.remember(pageCacheKey, teamDrivers);
+                    }
+
+                    if (!fromCache) {
+                        init(createTeamPageBundle(
+                                mTeamId, mTeamName, teamDrivers, mCurrentSeason), false);
+                    }
                 }
 
                 @Override
@@ -173,6 +191,21 @@ public class teamPageActivity extends AppCompatActivity {
 
             setupToolbar(mTeamName);
         }
+    }
+
+    private Bundle createTeamPageBundle(
+            String teamId,
+            String teamName,
+            ArrayList<String> teamDrivers,
+            String currentSeason) {
+
+        Bundle teamPageBundle = new Bundle();
+        teamPageBundle.putString("teamId", teamId);
+        teamPageBundle.putString("teamName", teamName);
+        teamPageBundle.putStringArrayList("teamDrivers", teamDrivers);
+        teamPageBundle.putString("currentSeason", currentSeason);
+
+        return teamPageBundle;
     }
 
     private void setupCompare(String teamId, String season) {
@@ -454,7 +487,7 @@ public class teamPageActivity extends AppCompatActivity {
         });
     }
 
-    private void init(Bundle teamPageBundle) {
+    private void init(Bundle teamPageBundle, boolean instant) {
         ViewPager2 myViewPager2 = findViewById(R.id.viewPager2);
         viewPagerAdapter adapter = new viewPagerAdapter(this);
         teamStatsFragment teamStatsFragment = new teamStatsFragment();
@@ -481,6 +514,12 @@ public class teamPageActivity extends AppCompatActivity {
             }
         });
         tabLayoutMediator.attach();
+
+        if (instant) {
+            contentLayout.setVisibility(View.VISIBLE);
+            progressBar.setVisibility(View.GONE);
+            return;
+        }
 
         progressBar.animate()
                 .setDuration(500)

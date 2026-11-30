@@ -66,6 +66,13 @@ public class driverPageActivity extends AppCompatActivity {
 
     private String pageTeamId = "";
 
+    // the page was already loaded once in this session: it opens at once, the refresh runs quietly
+    private String pageCacheKey = "";
+    private boolean usedCache;
+    private String loadedNumber;
+    private String loadedStatus;
+    private String loadedDriverId;
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -118,6 +125,9 @@ public class driverPageActivity extends AppCompatActivity {
         setupFavouriteButton(currentDriverFullName);
         setupCompare(currentDriverFullName, mCurrentSeason);
 
+        pageCacheKey = "driverPage|" + currentDriverFullName + "|" + mCurrentSeason;
+        showFromCache(mDriverName, mDriverFamilyName, mDriverCode, mCurrentSeason);
+
         loadDriverData(
                 currentDriverFullName,
                 mDriverName,
@@ -166,6 +176,68 @@ public class driverPageActivity extends AppCompatActivity {
         });
 
         ViewCompat.requestApplyInsets(root);
+    }
+
+    /** Fills the page from what the last visit saved; nothing happens on the first visit. */
+    private void showFromCache(
+            String mDriverName,
+            String mDriverFamilyName,
+            String mDriverCode,
+            String mCurrentSeason) {
+
+        String[] cached = cachedList.getExtra(pageCacheKey);
+
+        if (cached == null || cached.length < 6 || cached[0] == null || cached[5] == null) {
+            return;
+        }
+
+        int latestSeason;
+
+        try {
+            latestSeason = Integer.parseInt(cached[5]);
+        } catch (NumberFormatException error) {
+            return;
+        }
+
+        usedCache = true;
+
+        String driverTeam = cached[0];
+        String teamId = cached[4];
+
+        displayDriverNumber(cached[1]);
+
+        driverFullNameView().setText(mDriverName);
+        driverFamilyName.setText(mDriverFamilyName);
+
+        applyDriverStatus(cached[2], driverTeam);
+        loadDriverImage(cached[3], mDriverCode, latestSeason);
+
+        pageTeamId = teamId == null ? "" : teamId;
+
+        init(
+                createDriverPageBundle(
+                        mDriverName,
+                        mDriverFamilyName,
+                        driverTeam,
+                        mDriverCode,
+                        teamId,
+                        mCurrentSeason,
+                        latestSeason
+                ),
+                true
+        );
+    }
+
+    private void rememberPage(String driverTeam, String driverTeamId, int latestSeason) {
+        cachedList.putExtra(
+                pageCacheKey,
+                driverTeam,
+                loadedNumber,
+                loadedStatus,
+                loadedDriverId,
+                driverTeamId,
+                String.valueOf(latestSeason)
+        );
     }
 
     private void loadDriverData(
@@ -217,6 +289,10 @@ public class driverPageActivity extends AppCompatActivity {
                         String driverId = snapshot.child("driverId")
                                 .getValue(String.class);
 
+                        loadedNumber = driverNumberText;
+                        loadedStatus = status;
+                        loadedDriverId = driverId;
+
                         if (driverTeam == null
                                 || lastEntry == null
                                 || status == null) {
@@ -267,7 +343,9 @@ public class driverPageActivity extends AppCompatActivity {
                                 driverTeam
                         );
 
-                        loadDriverImage(driverId, mDriverCode, latestSeason);
+                        if (!usedCache) {
+                            loadDriverImage(driverId, mDriverCode, latestSeason);
+                        }
 
                         loadConstructorAndInit(
                                 driverTeam,
@@ -291,6 +369,11 @@ public class driverPageActivity extends AppCompatActivity {
                                 "Failed to load driver",
                                 error.toException()
                         );
+
+                        if (usedCache) {
+                            // the page is already on screen from the last visit
+                            return;
+                        }
 
                         showError(
                                 getString(R.string.user_driver_error)
@@ -426,6 +509,12 @@ public class driverPageActivity extends AppCompatActivity {
 
                         pageTeamId = driverTeamId == null ? "" : driverTeamId;
 
+                        rememberPage(driverTeam, driverTeamId, latestSeason);
+
+                        if (usedCache) {
+                            return;
+                        }
+
                         init(
                                 createDriverPageBundle(
                                         mDriverName,
@@ -435,7 +524,8 @@ public class driverPageActivity extends AppCompatActivity {
                                         driverTeamId,
                                         mCurrentSeason,
                                         latestSeason
-                                )
+                                ),
+                                false
                         );
                     }
 
@@ -453,6 +543,10 @@ public class driverPageActivity extends AppCompatActivity {
                                 error.toException()
                         );
 
+                        if (usedCache) {
+                            return;
+                        }
+
                         pageTeamId = "";
 
                         init(
@@ -464,7 +558,8 @@ public class driverPageActivity extends AppCompatActivity {
                                         null,
                                         mCurrentSeason,
                                         latestSeason
-                                )
+                                ),
+                                false
                         );
                     }
                 });
@@ -578,7 +673,7 @@ public class driverPageActivity extends AppCompatActivity {
         );
     }
 
-    private void init(Bundle driverPageBundle) {
+    private void init(Bundle driverPageBundle, boolean instant) {
         ViewPager2 viewPager =
                 findViewById(R.id.viewPager2);
 
@@ -619,6 +714,12 @@ public class driverPageActivity extends AppCompatActivity {
                     }
                 }
         ).attach();
+
+        if (instant) {
+            contentLayout.setVisibility(View.VISIBLE);
+            progressBar.setVisibility(View.GONE);
+            return;
+        }
 
         progressBar.animate()
                 .setDuration(500)
