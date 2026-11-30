@@ -42,6 +42,8 @@ import android.graphics.RectF;
 import java.util.HashSet;
 import java.util.Set;
 
+import java.util.Arrays;
+
 final class widgetStandings {
 
     static final int DRIVERS = 0;
@@ -109,7 +111,8 @@ final class widgetStandings {
         GRADIENT.put("racing_bulls", 0xFF2B64E8);
         GRADIENT.put("alpine", 0xFF009CE0);
     }
-
+    /** Teams whose logo file brings its own square background: a rounded badge, no plate. */
+    private static final Set<String> BADGE = new HashSet<>(Arrays.asList("rb", "racing_bulls"));
 
 
     private widgetStandings() {
@@ -241,8 +244,7 @@ final class widgetStandings {
                 Bitmap logo = widgetTeamLogo.load(context, x.constructorId);
 
                 if (logo != null) {
-                    // a logo that brings its own background becomes a badge with a corner of 6dp of 22dp
-                    if (hasBackground(logo)) {
+                    if (BADGE.contains(x.constructorId.toLowerCase(Locale.ROOT))) {
                         logo = rounded(logo);
                         p.boxed.add(x.constructorId);
                     }
@@ -639,24 +641,6 @@ final class widgetStandings {
         } else {
             ink(v, id, 0x00FFFFFF, 0x24FFFFFF, night);
         }
-    }
-
-    /** Twelve points around the edge: a picture with its own background is opaque at most of them. */
-    private static boolean hasBackground(Bitmap b) {
-        int w = b.getWidth() - 1;
-        int h = b.getHeight() - 1;
-        int[][] points = {{0, 0}, {w / 4, 0}, {w / 2, 0}, {3 * w / 4, 0}, {w, 0},
-                {0, h / 2}, {w, h / 2},
-                {0, h}, {w / 4, h}, {w / 2, h}, {3 * w / 4, h}, {w, h}};
-        int opaque = 0;
-
-        for (int[] p : points) {
-            if (Color.alpha(b.getPixel(p[0], p[1])) > 200) {
-                opaque++;
-            }
-        }
-
-        return opaque >= 7;
     }
 
     /** The corner is 6dp of the 22dp badge: 0.27 of the side. */
