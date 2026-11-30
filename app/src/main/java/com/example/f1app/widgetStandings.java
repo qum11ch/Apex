@@ -37,6 +37,11 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 
+import android.graphics.RectF;
+
+import java.util.HashSet;
+import java.util.Set;
+
 final class widgetStandings {
 
     static final int DRIVERS = 0;
@@ -103,6 +108,8 @@ final class widgetStandings {
         final Map<String, Bitmap> media = new HashMap<>();
         final Map<String, PendingIntent> taps = new HashMap<>();
         private final Map<String, Bitmap> texts = new HashMap<>();
+        /** Logos that already have their own background: they get no plate behind them. */
+        final Set<String> boxed = new HashSet<>();
 
         Bitmap fit(Context context, String text, int font, float sp, int maxDp) {
             String key = font + "|" + sp + "|" + maxDp + "|" + text;
@@ -219,6 +226,12 @@ final class widgetStandings {
                 Bitmap logo = widgetTeamLogo.load(context, x.constructorId);
 
                 if (logo != null) {
+                    // a logo with its own square background becomes a neat rounded badge
+                    if (!widgetTeamLogo.needsPlate(x.constructorId) && hasBackground(logo)) {
+                        logo = rounded(logo);
+                        p.boxed.add(x.constructorId);
+                    }
+
                     p.media.put("l:" + x.constructorId, logo);
                 }
             }
@@ -518,7 +531,7 @@ final class widgetStandings {
 
             if (logo != null) {
                 c.setImageViewBitmap(R.id.wsc_logo, logo);
-                logoPlate(c, R.id.wsc_logo_plate, x.constructorId, team, night);
+                logoStyle(c, x.constructorId, team, p.boxed.contains(x.constructorId), night);
                 pictureDp = LOGO_BLOCK_DP;
             }
         }
@@ -593,18 +606,49 @@ final class widgetStandings {
         v.setInt(glow, "setImageLevel", percent * 100);
     }
 
-    /**
-     * The plate behind a logo. The light logos of some teams are made for a dark background and get
-     * the colour of the team; the others get nothing on a light plate and a pale wash on a graphite one.
-     */
-    private static void logoPlate(RemoteViews v, int id, String teamId, int team, boolean night) {
-        v.setViewVisibility(id, View.VISIBLE);
-
+    //**
+ * A light logo becomes a silhouette in the colour of the team, no plate; a logo with its own
+ * background stays as it is; the others get a pale round wash in the dark theme only.
+            */
+    private static void logoStyle(RemoteViews v, String teamId, int team, boolean boxed,
+                                  boolean night) {
         if (widgetTeamLogo.needsPlate(teamId)) {
-            ink(v, id, 0xFF000000 | team, 0xFF000000 | team, night);
-        } else {
-            ink(v, id, 0x00FFFFFF, 0x24FFFFFF, night);
+            v.setViewVisibility(R.id.wsc_logo_plate, View.GONE);
+            ink(v, R.id.wsc_logo, 0xFF000000 | ColorUtils.blendARGB(team, Color.BLACK, 0.2f),
+                    0xFF000000 | team, night);
+            return;
         }
+
+        if (boxed) {
+            v.setViewVisibility(R.id.wsc_logo_plate, View.GONE);
+            return;
+        }
+
+        v.setViewVisibility(R.id.wsc_logo_plate, View.VISIBLE);
+        ink(v, R.id.wsc_logo_plate, 0x00FFFFFF, 0x24FFFFFF, night);
+    }
+
+    /** The four corners are not transparent: the picture brings its own square background. */
+    private static boolean hasBackground(Bitmap b) {
+        int w = b.getWidth() - 1;
+        int h = b.getHeight() - 1;
+
+        return Color.alpha(b.getPixel(0, 0)) > 200 && Color.alpha(b.getPixel(w, 0)) > 200
+                && Color.alpha(b.getPixel(0, h)) > 200 && Color.alpha(b.getPixel(w, h)) > 200;
+    }
+
+    private static Bitmap rounded(Bitmap source) {
+        int w = source.getWidth();
+        int h = source.getHeight();
+        float radius = Math.min(w, h) * 0.28f;
+        Bitmap out = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
+        Canvas canvas = new Canvas(out);
+        Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+
+        canvas.drawRoundRect(new RectF(0, 0, w, h), radius, radius, paint);
+        paint.setXfermode(new PorterDuffXfermode(PorterDuff.Mode.SRC_IN));
+        canvas.drawBitmap(source, 0, 0, paint);
+        return out;
     }
 
     /**
