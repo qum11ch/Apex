@@ -3,6 +3,7 @@ package com.example.f1app;
 import android.appwidget.AppWidgetManager;
 import android.appwidget.AppWidgetProvider;
 import android.content.Context;
+import android.os.Build;
 import android.os.Bundle;
 
 public class favoriteTeamWidgetProvider extends AppWidgetProvider {
@@ -26,7 +27,10 @@ public class favoriteTeamWidgetProvider extends AppWidgetProvider {
     @Override
     public void onAppWidgetOptionsChanged(Context context, AppWidgetManager manager,
                                           int id, Bundle options) {
-        widgetFavoriteTeam.update(context, manager, id);
+        // from Android 12 the launcher picks the size variant itself
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) {
+            widgetFavoriteTeam.update(context, manager, id);
+        }
     }
 
     @Override

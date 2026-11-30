@@ -516,6 +516,9 @@ final class widgetFavoriteTeam {
         v.setOnClickPendingIntent(R.id.wt_root, widgetNavigation.open(
                 context, open, "favorite-team/team/" + teamId, String.valueOf(season)));
 
+        Log.d("WidgetTeam", width + "x" + height + " lineup=" + showLineup + " summary=" + summary
+                + " car=" + (bandShown || sideShown || wideShown) + " results=" + showResults);
+
         return v;
     }
 

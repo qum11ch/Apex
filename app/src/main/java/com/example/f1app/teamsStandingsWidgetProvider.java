@@ -4,6 +4,7 @@ import android.appwidget.AppWidgetManager;
 import android.appwidget.AppWidgetProvider;
 import android.content.Context;
 import android.content.Intent;
+import android.os.Build;
 import android.os.Bundle;
 
 public class teamsStandingsWidgetProvider extends AppWidgetProvider {
@@ -38,7 +39,9 @@ public class teamsStandingsWidgetProvider extends AppWidgetProvider {
     @Override
     public void onAppWidgetOptionsChanged(Context context, AppWidgetManager manager,
                                           int id, Bundle options) {
-        widgetStandings.update(context, manager, id, widgetStandings.TEAMS);
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) {
+            widgetStandings.update(context, manager, id, widgetStandings.TEAMS);
+        }
     }
 
     @Override

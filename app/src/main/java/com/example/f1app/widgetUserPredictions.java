@@ -61,7 +61,7 @@ final class widgetUserPredictions {
     private static final String PREFS = "widget_user_predictions";
     private static final String KEY = "state";
     private static final int[] WIDTHS = {170, 240, 360};
-    private static final int[] HEIGHTS = {140, 190, 230, 250};
+    private static final int[] HEIGHTS = {140, 190, 210, 230, 250};
     private static final int ROW_DP = 24;
     private static final int RIBBON_DP = 34;
     private static final int RIBBON_SIZE = 5;
@@ -770,6 +770,9 @@ final class widgetUserPredictions {
 
         boolean sub = shown == 0 && afterRibbon >= 18;
         v.setViewVisibility(R.id.wp_sub, sub ? View.VISIBLE : View.GONE);
+
+        android.util.Log.d("WidgetPred", width + "x" + height + " rows=" + shown
+                + " ribbon=" + ribbon + " sub=" + sub);
 
         if (sub) {
             v.setTextViewText(R.id.wp_sub, ahead[0] > 0

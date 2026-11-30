@@ -557,6 +557,9 @@ final class widgetFavoriteDriver {
                     pending(context, open, "driver/" + data.optString("driverId")));
         }
 
+        android.util.Log.d("WidgetDriver", width + "x" + height + " summary=" + summary
+                + " photo=" + photo + " recent=" + recent + " slack=" + slack);
+
         return v;
     }
 

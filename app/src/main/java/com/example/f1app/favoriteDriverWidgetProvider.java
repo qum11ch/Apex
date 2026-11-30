@@ -3,6 +3,7 @@ package com.example.f1app;
 import android.appwidget.AppWidgetManager;
 import android.appwidget.AppWidgetProvider;
 import android.content.Context;
+import android.os.Build;
 import android.os.Bundle;
 
 public class favoriteDriverWidgetProvider extends AppWidgetProvider {
@@ -27,7 +28,9 @@ public class favoriteDriverWidgetProvider extends AppWidgetProvider {
     public void onAppWidgetOptionsChanged(Context context,
                                           AppWidgetManager manager,
                                           int id, Bundle options) {
-        widgetFavoriteDriver.update(context, manager, id);
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) {
+            widgetFavoriteDriver.update(context, manager, id);
+        }
     }
 
     @Override

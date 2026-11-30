@@ -4,6 +4,7 @@ import android.appwidget.AppWidgetManager;
 import android.appwidget.AppWidgetProvider;
 import android.content.Context;
 import android.content.Intent;
+import android.os.Build;
 import android.os.Bundle;
 
 public class userPredictionsWidgetProvider extends AppWidgetProvider {
@@ -27,7 +28,9 @@ public class userPredictionsWidgetProvider extends AppWidgetProvider {
     @Override
     public void onAppWidgetOptionsChanged(Context context, AppWidgetManager manager,
                                           int id, Bundle options) {
-        widgetUserPredictions.update(context, manager, id);
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) {
+            widgetUserPredictions.update(context, manager, id);
+        }
     }
 
     @Override
