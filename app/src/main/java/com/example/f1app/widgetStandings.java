@@ -139,7 +139,7 @@ final class widgetStandings {
 
     private static final int PHOTO_TOP_DP = 4;
     private static final int PHOTO_LIFT_DP = 3;
-    private static final int PHOTO_FADE_DP = 14;
+    private static final int PHOTO_FADE_DP = 8;
 
     /** The portrait of the medium size: starts 4dp from the top, melts into the plate at the bottom. */
     private static Bitmap photoCard(Context context, Bitmap photo) {
@@ -789,7 +789,7 @@ final class widgetStandings {
         int pictureDp = 0;
 
         if (drivers) {
-            Bitmap photo = p.media.get("p:" + x.label);
+            Bitmap photo = p.media.get("pm:" + x.label);
 
             c.setViewVisibility(R.id.wsc_photo, photo == null ? View.GONE : View.VISIBLE);
 
