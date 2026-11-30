@@ -97,15 +97,8 @@ final class widgetStandings {
         BRAND.put("sauber", 0xFF52E252);
     }
 
-    /** The colour the gradient of a plate starts with, for the teams whose own colour is too dark to read. */
-    private static final Map<String, Integer> GRADIENT = new HashMap<>();
-
-    static {
-        GRADIENT.put("red_bull", 0xFF2649B8);
-        GRADIENT.put("rb", 0xFF2B64E8);
-        GRADIENT.put("racing_bulls", 0xFF2B64E8);
-        GRADIENT.put("alpine", 0xFF009CE0);
-    }
+    // a plate is dark: a colour that is darker than this does not read as a gradient
+    private static final float MIN_GLOW_LUMINANCE = 0.15f;
 
 
     private widgetStandings() {
@@ -732,29 +725,34 @@ final class widgetStandings {
                 ? ColorUtils.blendARGB(opaque, Color.WHITE, 0.3f) : opaque;
     }
 
-    /** The colour of the gradient of a plate: bright and saturated enough to read on the plate. */
+    /** The colour of the gradient of a plate: the colour of the team, lifted until it reads. */
     private static int glow(widgetSnapshot.Standing x) {
         Integer own = GRADIENT.get(x.constructorId.toLowerCase(Locale.ROOT));
 
-        return own != null ? lift(own, 0.5f) : lift(teamColor(x), 0.4f);
+        return lift(own != null ? own : teamColor(x));
     }
 
     /** A colour that is too dark gets lighter and more saturated; its hue stays. */
-    private static int lift(int color, float minLightness) {
-        float[] hsl = new float[3];
-        ColorUtils.colorToHSL(color, hsl);
-
-        if (hsl[2] >= minLightness) {
+    private static int lift(int color) {
+        if (ColorUtils.calculateLuminance(color) >= MIN_GLOW_LUMINANCE) {
             return color;
         }
 
-        hsl[2] = minLightness;
+        float[] hsl = new float[3];
+        ColorUtils.colorToHSL(color, hsl);
 
         if (hsl[1] > 0.15f) {
             hsl[1] = Math.max(hsl[1], 0.6f);
         }
 
-        return ColorUtils.HSLToColor(hsl);
+        int lifted = color;
+
+        while (hsl[2] < 0.8f && ColorUtils.calculateLuminance(lifted) < MIN_GLOW_LUMINANCE) {
+            hsl[2] += 0.03f;
+            lifted = ColorUtils.HSLToColor(hsl);
+        }
+
+        return lifted;
     }
 
     /** The share of the points of the leader, 0..100; any points show at least a mark. */
