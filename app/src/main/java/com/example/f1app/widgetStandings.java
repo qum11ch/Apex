@@ -16,14 +16,18 @@ import android.graphics.Paint;
 import android.graphics.PorterDuff;
 import android.graphics.PorterDuffXfermode;
 import android.graphics.Shader;
+import android.graphics.Typeface;
 import android.os.Build;
 import android.os.Bundle;
 import android.util.SizeF;
+import android.util.TypedValue;
 import android.view.View;
 import android.widget.RemoteViews;
 
+import androidx.core.content.res.ResourcesCompat;
 import androidx.core.graphics.ColorUtils;
 
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -46,7 +50,7 @@ final class widgetStandings {
     private static final int CHROME_DP = 46;
     private static final int PHOTO_DP = 44;
     private static final int CAR_MEDIUM_DP = 56;
-    private static final int CAR_WIDE_DP = 48;
+    private static final int CAR_WIDE_DP = 42;
     private static final int RIGHT_DP = 58;
     private static final int MAX_ROWS = 6;
     private static final int LIST_ROWS = 5;
@@ -198,7 +202,7 @@ final class widgetStandings {
                 Bitmap car = widgetStandingsMedia.car(context, x.constructorId, season);
 
                 if (car != null) {
-                    // the nose of the car melts away: the front wing never meets the text
+                    // the nose of the car melts away into the plate
                     p.media.put("c:" + x.constructorId, fadeLeft(car, 0.35f));
                 }
             }
@@ -212,12 +216,12 @@ final class widgetStandings {
         RemoteViews v = new RemoteViews(context.getPackageName(), R.layout.widget_standings);
         boolean wide = widthDp >= 360;
         boolean small = widthDp < 240;
+        boolean drivers = mode == DRIVERS;
         String season = s == null ? "" : s.season;
 
         String after = s == null || s.standingsRound <= 0 ? season
                 : context.getString(R.string.wsd_after_round, s.standingsRound);
-        String title = context.getString(mode == DRIVERS
-                ? R.string.wsd_label : R.string.wst_label)
+        String title = context.getString(drivers ? R.string.wsd_label : R.string.wst_label)
                 + (after.isEmpty() ? "" : " · " + after);
 
         v.setImageViewBitmap(R.id.ws_title, widgetGlyphs.fit(context, title,
@@ -229,8 +233,7 @@ final class widgetStandings {
         v.removeAllViews(R.id.ws_list_2);
         v.setViewVisibility(R.id.ws_list_2, View.GONE);
 
-        List<widgetSnapshot.Standing> list = s == null ? null
-                : mode == DRIVERS ? s.drivers : s.teams;
+        List<widgetSnapshot.Standing> list = s == null ? null : drivers ? s.drivers : s.teams;
 
         if (list == null || list.isEmpty()) {
             v.setViewVisibility(R.id.ws_message, View.VISIBLE);
@@ -254,30 +257,102 @@ final class widgetStandings {
 
         v.setViewVisibility(R.id.ws_list_2, wide && rows > perColumn ? View.VISIBLE : View.GONE);
 
+        // one size of the names for the whole column: the longest name decides
+        List<String> names = new ArrayList<>();
+
+        for (int i = 0; i < rows; i++) {
+            names.add(nameOf(list.get(i), drivers, small));
+        }
+
+        float nameSp = commonSize(context, names, R.font.good_timing_bd,
+                small ? 14 : wide ? 15 : 16, nameBudget(small, wide, drivers, columnDp));
+
         for (int i = 0; i < rows; i++) {
             widgetSnapshot.Standing x = list.get(i);
             RemoteViews row = small
-                    ? compact(context, x, i, mode, columnDp, leader, p, night)
+                    ? compact(context, x, i, mode, columnDp, leader, nameSp, p, night)
                     : wide
-                    ? wideCard(context, x, mode, columnDp, leader, p, night)
-                    : medium(context, x, i, mode, columnDp, leader, p, night);
+                    ? wideCard(context, x, mode, columnDp, leader, nameSp, p, night)
+                    : medium(context, x, i, mode, columnDp, leader, nameSp, p, night);
 
             v.addView(i < perColumn ? R.id.ws_list : R.id.ws_list_2, row);
         }
 
-        Intent open = new Intent(context, mode == DRIVERS
+        Intent open = new Intent(context, drivers
                 ? driversStandingsActivity.class : teamsStandingsActivity.class)
                 .putExtra("currentSeason", season);
 
         v.setOnClickPendingIntent(R.id.ws_root, widgetNavigation.open(context, open,
-                mode == DRIVERS ? "standings/drivers" : "standings/teams", season));
+                drivers ? "standings/drivers" : "standings/teams", season));
         return v;
+    }
+
+    private static String nameOf(widgetSnapshot.Standing x, boolean drivers, boolean small) {
+        if (small) {
+            return drivers ? x.label : shortTeam(x.label);
+        }
+
+        return drivers && !x.familyName.isEmpty() ? x.familyName : shortTeam(x.label);
+    }
+
+    /** The room of a name in the size, as if the picture is always there. */
+    private static int nameBudget(boolean small, boolean wide, boolean drivers, int columnDp) {
+        if (small) {
+            // 12 + 22 place + 6 gap + 44 points + 8 end margin
+            return Math.max(40, columnDp - 92);
+        }
+
+        if (wide) {
+            return Math.max(40, columnDp - (6 + 26 + 6 + 6)
+                    - (drivers ? PHOTO_DP : CAR_WIDE_DP));
+        }
+
+        return Math.max(48, columnDp - (6 + 26 + 6 + 6 + RIGHT_DP + 10)
+                - (drivers ? PHOTO_DP : CAR_MEDIUM_DP));
+    }
+
+    /** The biggest size, not above the maximum, at which every name fits into the room. */
+    private static float commonSize(Context context, List<String> names, int fontRes,
+                                    float maxSp, int maxDp) {
+        android.util.DisplayMetrics metrics = context.getResources().getDisplayMetrics();
+        Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        Typeface typeface = null;
+
+        try {
+            typeface = ResourcesCompat.getFont(context, fontRes);
+        } catch (RuntimeException ignored) {
+            // the system font stays
+        }
+
+        if (typeface != null) {
+            paint.setTypeface(typeface);
+        }
+
+        float maxPx = maxDp * metrics.density;
+
+        for (float sp = maxSp; sp > maxSp * 0.6f; sp -= 1f) {
+            paint.setTextSize(TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, sp, metrics));
+            boolean fits = true;
+
+            for (String name : names) {
+                if (paint.measureText(name) > maxPx) {
+                    fits = false;
+                    break;
+                }
+            }
+
+            if (fits) {
+                return sp;
+            }
+        }
+
+        return maxSp * 0.6f;
     }
 
     /** Medium, one column: the name and the team (or the lineup) on the left, the points and the gap on the right. */
     private static RemoteViews medium(Context context, widgetSnapshot.Standing x, int index,
-                                      int mode, int columnDp, double leader, Prepared p,
-                                      boolean night) {
+                                      int mode, int columnDp, double leader, float nameSp,
+                                      Prepared p, boolean night) {
         boolean drivers = mode == DRIVERS;
         RemoteViews c = new RemoteViews(context.getPackageName(), drivers
                 ? R.layout.widget_standings_driver_medium : R.layout.widget_standings_team_medium);
@@ -298,13 +373,13 @@ final class widgetStandings {
 
         // 6 + 26 + 6 left, 6 between the columns, the right column, 10 end margin, the picture
         int used = 6 + 26 + 6 + 6 + RIGHT_DP + 10
-                + (drivers ? (picture == null ? 0 : PHOTO_DP) : CAR_MEDIUM_DP);
+                + (picture == null ? 0 : drivers ? PHOTO_DP : CAR_MEDIUM_DP);
         int leftMax = Math.max(48, columnDp - used);
 
-        String name = drivers && !x.familyName.isEmpty() ? x.familyName : shortTeam(x.label);
+        String name = nameOf(x, drivers, false);
         String sub = drivers ? shortTeam(x.teamName) : x.lineup;
 
-        c.setImageViewBitmap(R.id.wsc_name, p.fit(context, name, R.font.good_timing_bd, 16, leftMax));
+        c.setImageViewBitmap(R.id.wsc_name, p.fit(context, name, R.font.good_timing_bd, nameSp, leftMax));
         ink(c, R.id.wsc_name, INK_LIGHT, INK_DARK, night);
         c.setContentDescription(R.id.wsc_root, x.position + ". " + name + ", " + x.points);
 
@@ -331,13 +406,13 @@ final class widgetStandings {
         return c;
     }
 
-    /** Wide, two columns: the name over the points; the short word "pts" so that nothing shrinks. */
+    /** Wide, two columns: the name over the big number; the car stands in the row, the text never reaches it. */
     private static RemoteViews wideCard(Context context, widgetSnapshot.Standing x, int mode,
-                                        int columnDp, double leader, Prepared p, boolean night) {
+                                        int columnDp, double leader, float nameSp, Prepared p,
+                                        boolean night) {
         boolean drivers = mode == DRIVERS;
         RemoteViews c = new RemoteViews(context.getPackageName(), drivers
                 ? R.layout.widget_standings_driver_wide : R.layout.widget_standings_team_wide);
-        float density = context.getResources().getDisplayMetrics().density;
 
         plate(c, R.id.wsc_base, R.id.wsc_glow, R.id.wsc_edge, glow(x), percent(x, leader), night);
         c.setImageViewBitmap(R.id.wsc_pos, p.fit(context, String.valueOf(x.position),
@@ -353,23 +428,16 @@ final class widgetStandings {
             c.setImageViewBitmap(pictureId, picture);
         }
 
-        // 6 + 26 + 6 left, 8 end margin; the car is under the text and has its own place on the right
-        int textMax = Math.max(40, columnDp - (6 + 26 + 6 + 8)
-                - (drivers ? (picture == null ? 0 : PHOTO_DP) : CAR_WIDE_DP));
-        String name = drivers && !x.familyName.isEmpty() ? x.familyName : shortTeam(x.label);
+        // 6 + 26 + 6 left, 6 between the text and the picture, the picture
+        int textMax = Math.max(40, columnDp - (6 + 26 + 6 + 6)
+                - (picture == null ? 0 : drivers ? PHOTO_DP : CAR_WIDE_DP));
+        String name = nameOf(x, drivers, false);
 
-        c.setImageViewBitmap(R.id.wsc_name, p.fit(context, name, R.font.good_timing_bd, 15, textMax));
+        c.setImageViewBitmap(R.id.wsc_name, p.fit(context, name, R.font.good_timing_bd, nameSp, textMax));
         ink(c, R.id.wsc_name, INK_LIGHT, INK_DARK, night);
         c.setContentDescription(R.id.wsc_root, x.position + ". " + name + ", " + x.points);
 
-        Bitmap unit = p.fit(context, context.getString(R.string.wsd_points_short),
-                R.font.audiowide, 10, 28);
-        int unitDp = Math.round(unit.getWidth() / density) + 4;
-
-        c.setImageViewBitmap(R.id.wsc_unit, unit);
-        ink(c, R.id.wsc_unit, INK2_LIGHT, INK2_DARK, night);
-        c.setImageViewBitmap(R.id.wsc_num, p.fit(context, x.points, R.font.audiowide, 16,
-                Math.max(24, textMax - unitDp)));
+        c.setImageViewBitmap(R.id.wsc_num, p.fit(context, x.points, R.font.audiowide, 18, textMax));
         ink(c, R.id.wsc_num, INK_LIGHT, INK_DARK, night);
 
         tap(c, R.id.wsc_root, drivers ? p.taps.get(x.label) : null);
@@ -378,8 +446,8 @@ final class widgetStandings {
 
     /** Narrow: the place, the name, the points and under them the gap to the leader. */
     private static RemoteViews compact(Context context, widgetSnapshot.Standing x, int index,
-                                       int mode, int columnDp, double leader, Prepared p,
-                                       boolean night) {
+                                       int mode, int columnDp, double leader, float nameSp,
+                                       Prepared p, boolean night) {
         boolean drivers = mode == DRIVERS;
         RemoteViews c = new RemoteViews(context.getPackageName(), R.layout.widget_standings_compact);
         int team = glow(x);
@@ -402,10 +470,9 @@ final class widgetStandings {
         c.setImageViewBitmap(R.id.wsk_pts, p.fit(context, x.points, R.font.audiowide, 14, 44));
         ink(c, R.id.wsk_pts, INK_LIGHT, INK_DARK, night);
 
-        // 12 + 22 place + 6 gap + 44 points + 8 end margin
-        String name = drivers ? x.label : shortTeam(x.label);
+        String name = nameOf(x, drivers, true);
 
-        c.setImageViewBitmap(R.id.wsk_name, p.fit(context, name, R.font.good_timing_bd, 14,
+        c.setImageViewBitmap(R.id.wsk_name, p.fit(context, name, R.font.good_timing_bd, nameSp,
                 Math.max(40, columnDp - 92)));
         ink(c, R.id.wsk_name, INK_LIGHT, INK_DARK, night);
         c.setContentDescription(R.id.wsk_root, x.position + ". " + name + ", " + x.points);

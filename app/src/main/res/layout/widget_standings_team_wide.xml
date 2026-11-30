@@ -29,22 +29,11 @@
         android:scaleType="fitXY"
         android:src="@drawable/widget_plate_edge" />
 
-    <ImageView
-        android:id="@+id/wsc_car"
-        android:layout_width="48dp"
-        android:layout_height="match_parent"
-        android:layout_gravity="end"
-        android:layout_marginTop="5dp"
-        android:layout_marginBottom="5dp"
-        android:contentDescription="@null"
-        android:scaleType="centerCrop" />
-
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:gravity="center_vertical"
-        android:orientation="horizontal"
-        android:paddingEnd="48dp">
+        android:orientation="horizontal">
 
         <ImageView
             android:id="@+id/wsc_pos"
@@ -55,9 +44,11 @@
             android:scaleType="fitStart" />
 
         <LinearLayout
-            android:layout_width="wrap_content"
+            android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_marginStart="6dp"
+            android:layout_marginEnd="6dp"
+            android:layout_weight="1"
             android:orientation="vertical">
 
             <ImageView
@@ -67,27 +58,22 @@
                 android:contentDescription="@null"
                 android:scaleType="fitStart" />
 
-            <LinearLayout
+            <ImageView
+                android:id="@+id/wsc_num"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="2dp"
-                android:gravity="bottom"
-                android:orientation="horizontal">
-
-                <ImageView
-                    android:id="@+id/wsc_num"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:contentDescription="@null" />
-
-                <ImageView
-                    android:id="@+id/wsc_unit"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="4dp"
-                    android:layout_marginBottom="1dp"
-                    android:contentDescription="@null" />
-            </LinearLayout>
+                android:contentDescription="@null"
+                android:scaleType="fitStart" />
         </LinearLayout>
+
+        <ImageView
+            android:id="@+id/wsc_car"
+            android:layout_width="42dp"
+            android:layout_height="match_parent"
+            android:layout_marginTop="5dp"
+            android:layout_marginBottom="5dp"
+            android:contentDescription="@null"
+            android:scaleType="centerCrop" />
     </LinearLayout>
 </FrameLayout>
