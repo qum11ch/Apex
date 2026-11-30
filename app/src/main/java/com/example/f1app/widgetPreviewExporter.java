@@ -18,6 +18,7 @@ final class widgetPreviewExporter {
     private static final int WIDTH_DP = 270;
     private static final int DRIVER_HEIGHT_DP = 230;
     private static final int TEAM_HEIGHT_DP = 260;
+    private static final int STANDINGS_HEIGHT_DP = 250;
     private static final int NEXT_RACE_HEIGHT_DP = 210;
 
     private widgetPreviewExporter() {
@@ -35,6 +36,10 @@ final class widgetPreviewExporter {
             save(themed, widgetFavoriteTeam.previewViews(themed), "preview_team" + suffix, TEAM_HEIGHT_DP);
             save(themed, widgetUserPredictions.previewViews(themed),
                     "preview_user_predictions" + suffix, USER_PREDICTIONS_HEIGHT_DP);
+            save(themed, widgetStandings.previewViews(themed, widgetStandings.DRIVERS),
+                    "preview_drivers" + suffix, STANDINGS_HEIGHT_DP);
+            save(themed, widgetStandings.previewViews(themed, widgetStandings.TEAMS),
+                    "preview_teams" + suffix, STANDINGS_HEIGHT_DP);
         }
     }
 

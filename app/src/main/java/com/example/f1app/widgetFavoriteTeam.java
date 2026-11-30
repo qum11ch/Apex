@@ -389,7 +389,6 @@ final class widgetFavoriteTeam {
         boolean carBand = allowCar && band >= 16;
         boolean carSide = (allowCar || !showResults) && !carBand
                 && width >= 240 && top >= 56;
-        boolean wantCar = band >= 28;
 
         String teamId = data.optString("teamId");
         String hex = teamColors.normalize(data.optString("color"));
