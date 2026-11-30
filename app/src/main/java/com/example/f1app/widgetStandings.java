@@ -316,8 +316,8 @@ final class widgetStandings {
             names.add(nameOf(list.get(i), drivers, small));
         }
 
-        // the narrow team names have one fixed size, the drivers are bigger
-        float maxSp = small ? (drivers ? 14f : 11.5f) : wide ? 15f : 16f;
+        // the narrow names are as big as the codes of the drivers
+        float maxSp = small ? 14f : wide ? 15f : 16f;
         float nameSp = commonSize(context, names, R.font.good_timing_bd, maxSp,
                 nameBudget(small, wide, drivers, columnDp));
 
@@ -399,17 +399,34 @@ final class widgetStandings {
 
     private static String nameOf(widgetSnapshot.Standing x, boolean drivers, boolean small) {
         if (small) {
-            return drivers ? x.label : shortTeam(x.label);
+            return drivers ? x.label : compactTeam(x.label);
         }
 
         return drivers && !x.familyName.isEmpty() ? x.familyName : shortTeam(x.label);
     }
 
+    /** The shortest honest name of a team for the narrow widget. */
+    private static String compactTeam(String name) {
+        String shorter = shortTeam(name);
+
+        switch (shorter.toLowerCase(Locale.ROOT)) {
+            case "aston martin":
+                return "Aston";
+            case "racing bulls":
+            case "visa cash app rb":
+                return "RB";
+            case "red bull racing":
+                return "Red Bull";
+            default:
+                return shorter;
+        }
+    }
+
     /** The room of a name in the size, as if the picture is always there. */
     private static int nameBudget(boolean small, boolean wide, boolean drivers, int columnDp) {
         if (small) {
-            // 12 + 22 place + 6 gap + 40 points + 8 end margin
-            return Math.max(40, columnDp - 88);
+            // 10 + 18 place + 4 gap + 36 points + 6 end margin
+            return Math.max(40, columnDp - 74);
         }
 
         if (wide) {
@@ -582,7 +599,7 @@ final class widgetStandings {
         plate(c, R.id.wsk_base, R.id.wsk_glow, R.id.wsk_edge, team, night);
         c.setInt(R.id.wsk_accent, "setColorFilter", team);
         c.setImageViewBitmap(R.id.wsk_pos, p.fit(context, String.valueOf(x.position),
-                R.font.audiowide, 16, 22));
+                R.font.audiowide, 16, 18));
         ink(c, R.id.wsk_pos, INK_LIGHT, INK_DARK, night);
 
         boolean gap = drivers && index > 0;
@@ -590,17 +607,17 @@ final class widgetStandings {
 
         if (gap) {
             c.setImageViewBitmap(R.id.wsk_gap, p.fit(context,
-                    "−" + trim(leader - number(x.points)), R.font.audiowide, 9, 40));
+                    "−" + trim(leader - number(x.points)), R.font.audiowide, 9, 36));
             ink(c, R.id.wsk_gap, INK2_LIGHT, INK2_DARK, night);
         }
 
-        c.setImageViewBitmap(R.id.wsk_pts, p.fit(context, x.points, R.font.audiowide, 14, 40));
+        c.setImageViewBitmap(R.id.wsk_pts, p.fit(context, x.points, R.font.audiowide, 14, 36));
         ink(c, R.id.wsk_pts, INK_LIGHT, INK_DARK, night);
 
         String name = nameOf(x, drivers, true);
 
         c.setImageViewBitmap(R.id.wsk_name, p.fit(context, name, R.font.good_timing_bd, nameSp,
-                Math.max(40, columnDp - 88)));
+                Math.max(40, columnDp - 74)));
         ink(c, R.id.wsk_name, INK_LIGHT, INK_DARK, night);
         c.setContentDescription(R.id.wsk_root, x.position + ". " + name + ", " + x.points);
 
