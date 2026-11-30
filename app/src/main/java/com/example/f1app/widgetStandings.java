@@ -324,7 +324,7 @@ final class widgetStandings {
             RemoteViews row = small
                     ? compact(context, x, i, mode, columnDp, leader, nameSp, p, night)
                     : wide
-                    ? wideCard(context, x, mode, columnDp, leader, nameSp, p, night)
+                    ? wideCard(context, x, mode, columnDp, nameSp, p, night)
                     : medium(context, x, i, mode, columnDp, leader, nameSp, p, night);
             int target = i < perColumn ? R.id.ws_list : R.id.ws_list_2;
 
@@ -516,8 +516,7 @@ final class widgetStandings {
 
     /** Wide, two columns: the name over the big number; a driver has the photo, a team has the logo. */
     private static RemoteViews wideCard(Context context, widgetSnapshot.Standing x, int mode,
-                                        int columnDp, double leader, float nameSp, Prepared p,
-                                        boolean night) {
+                                        int columnDp, float nameSp, Prepared p, boolean night) {
         boolean drivers = mode == DRIVERS;
         RemoteViews c = new RemoteViews(context.getPackageName(), drivers
                 ? R.layout.widget_standings_driver_wide : R.layout.widget_standings_team_wide);
@@ -619,7 +618,6 @@ final class widgetStandings {
         ink(v, base, PLATE_LIGHT, PLATE_DARK, night);
         ink(v, edge, EDGE_LIGHT, EDGE_DARK, night);
         ink(v, glow, withAlpha(team, GLOW_LIGHT), withAlpha(team, GLOW_DARK), night);
-        v.setInt(glow, "setImageLevel", 10000);
     }
 
     /**
@@ -761,18 +759,6 @@ final class widgetStandings {
         }
 
         return lifted;
-    }
-
-    /** The share of the points of the leader, 0..100; any points show at least a mark. */
-    private static int percent(widgetSnapshot.Standing x, double leader) {
-        if (leader <= 0) {
-            return 0;
-        }
-
-        double share = number(x.points) / leader;
-        int value = (int) Math.round(Math.min(1.0, share) * 100);
-
-        return share > 0 ? Math.max(1, value) : 0;
     }
 
     /** The left part of the picture melts into the plate. */
