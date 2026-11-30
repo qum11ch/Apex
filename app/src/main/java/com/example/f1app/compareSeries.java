@@ -163,8 +163,11 @@ final class compareSeries {
 
     static void loadOne(compareParticipant p, int year, Callback callback) {
         if (p.type == compareParticipant.TEAM) {
+            // the colour comes from the team itself: it does not depend on a colour that is still loading
+            final String ownTeamId = p.teamId == null ? "" : p.teamId;
+
             jolpicaSeasons.constructorStandings(year, standings ->
-                    startOne(compareDuel.constructorId(standings, p), "", year, true, callback));
+                    startOne(compareDuel.constructorId(standings, p), ownTeamId, year, true, callback));
             return;
         }
 
