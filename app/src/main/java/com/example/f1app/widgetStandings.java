@@ -97,6 +97,17 @@ final class widgetStandings {
         BRAND.put("sauber", 0xFF52E252);
     }
 
+    /** The colour the gradient of a plate starts with, for the teams whose own colour is too dark to read. */
+    private static final Map<String, Integer> GRADIENT = new HashMap<>();
+
+    static {
+        GRADIENT.put("red_bull", 0xFF2649B8);
+        GRADIENT.put("rb", 0xFF2B64E8);
+        GRADIENT.put("racing_bulls", 0xFF2B64E8);
+        GRADIENT.put("alpine", 0xFF009CE0);
+    }
+
+
     private widgetStandings() {
     }
 
@@ -506,9 +517,9 @@ final class widgetStandings {
         boolean drivers = mode == DRIVERS;
         RemoteViews c = new RemoteViews(context.getPackageName(), drivers
                 ? R.layout.widget_standings_driver_wide : R.layout.widget_standings_team_wide);
-        int team = glow(x);
 
-        plate(c, R.id.wsc_base, R.id.wsc_glow, R.id.wsc_edge, team, percent(x, leader), night);
+        plate(c, R.id.wsc_base, R.id.wsc_glow, R.id.wsc_edge, glow(x), percent(x, leader), night);
+
         c.setImageViewBitmap(R.id.wsc_pos, p.fit(context, String.valueOf(x.position),
                 R.font.audiowide, 20, 26));
         ink(c, R.id.wsc_pos, INK_LIGHT, INK_DARK, night);
@@ -535,7 +546,7 @@ final class widgetStandings {
                 c.setViewVisibility(R.id.wsc_logo, boxed ? View.GONE : View.VISIBLE);
                 c.setViewVisibility(R.id.wsc_logo_full, boxed ? View.VISIBLE : View.GONE);
                 c.setImageViewBitmap(boxed ? R.id.wsc_logo_full : R.id.wsc_logo, logo);
-                logoPlate(c, R.id.wsc_logo_plate, x.constructorId, team, boxed, night);
+                logoPlate(c, R.id.wsc_logo_plate, x.constructorId, teamColor(x), boxed, night);
                 pictureDp = LOGO_BLOCK_DP;
             }
         }
@@ -701,7 +712,7 @@ final class widgetStandings {
      * The colour of the team. A missing or almost colourless one is replaced by the colour
      * of the brand; a very dark one is lightened.
      */
-    private static int glow(widgetSnapshot.Standing x) {
+    private static int teamColor(widgetSnapshot.Standing x) {
         Integer brand = BRAND.get(x.constructorId.toLowerCase(Locale.ROOT));
         String hex = teamColors.normalize(x.color);
 
@@ -719,6 +730,31 @@ final class widgetStandings {
 
         return ColorUtils.calculateLuminance(opaque) < 0.12
                 ? ColorUtils.blendARGB(opaque, Color.WHITE, 0.3f) : opaque;
+    }
+
+    /** The colour of the gradient of a plate: bright and saturated enough to read on the plate. */
+    private static int glow(widgetSnapshot.Standing x) {
+        Integer own = GRADIENT.get(x.constructorId.toLowerCase(Locale.ROOT));
+
+        return own != null ? lift(own, 0.5f) : lift(teamColor(x), 0.4f);
+    }
+
+    /** A colour that is too dark gets lighter and more saturated; its hue stays. */
+    private static int lift(int color, float minLightness) {
+        float[] hsl = new float[3];
+        ColorUtils.colorToHSL(color, hsl);
+
+        if (hsl[2] >= minLightness) {
+            return color;
+        }
+
+        hsl[2] = minLightness;
+
+        if (hsl[1] > 0.15f) {
+            hsl[1] = Math.max(hsl[1], 0.6f);
+        }
+
+        return ColorUtils.HSLToColor(hsl);
     }
 
     /** The share of the points of the leader, 0..100; any points show at least a mark. */
