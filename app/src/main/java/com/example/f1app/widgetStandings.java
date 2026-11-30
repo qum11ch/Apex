@@ -578,7 +578,7 @@ final class widgetStandings {
         RemoteViews c = new RemoteViews(context.getPackageName(), R.layout.widget_standings_compact);
         int team = glow(x);
 
-        plate(c, R.id.wsk_base, R.id.wsk_glow, R.id.wsk_edge, team, percent(x, leader), night);
+        plate(c, R.id.wsk_base, R.id.wsk_glow, R.id.wsk_edge, team, night);
         c.setInt(R.id.wsk_accent, "setColorFilter", team);
         c.setImageViewBitmap(R.id.wsk_pos, p.fit(context, String.valueOf(x.position),
                 R.font.audiowide, 16, 22));
