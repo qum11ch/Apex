@@ -67,13 +67,27 @@
                 android:scaleType="fitStart" />
         </LinearLayout>
 
-        <ImageView
-            android:id="@+id/wsc_car"
-            android:layout_width="42dp"
-            android:layout_height="match_parent"
-            android:layout_marginTop="5dp"
-            android:layout_marginBottom="5dp"
-            android:contentDescription="@null"
-            android:scaleType="centerCrop" />
+        <FrameLayout
+            android:id="@+id/wsc_logo_box"
+            android:layout_width="30dp"
+            android:layout_height="30dp"
+            android:layout_marginEnd="8dp">
+
+            <ImageView
+                android:id="@+id/wsc_logo_plate"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:contentDescription="@null"
+                android:scaleType="fitXY"
+                android:src="@drawable/widget_logo_plate" />
+
+            <ImageView
+                android:id="@+id/wsc_logo"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:contentDescription="@null"
+                android:padding="3dp"
+                android:scaleType="fitCenter" />
+        </FrameLayout>
     </LinearLayout>
 </FrameLayout>

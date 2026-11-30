@@ -669,7 +669,7 @@ final class widgetNextRace {
     }
 
     /** The tap opens the screen of the race, with the same parameters as the notifications and the home card. */
-    private static PendingIntent openRace(Context context, widgetSnapshot s) {
+    static PendingIntent openRace(Context context, widgetSnapshot s) {
         if (s == null || s.raceName.isEmpty() || s.sessions.isEmpty()) {
             return openApp(context);
         }

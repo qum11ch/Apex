@@ -1518,4 +1518,5 @@
 
     <string name="wsd_loading">Загружаем таблицу…</string>
     <string name="wsd_after_round">После R%1$d</string>
+    <string name="wsd_next_race">Следующий: %1$s</string>
 </resources>

@@ -27,6 +27,9 @@ import android.widget.RemoteViews;
 import androidx.core.content.res.ResourcesCompat;
 import androidx.core.graphics.ColorUtils;
 
+import java.time.Instant;
+import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
@@ -50,8 +53,11 @@ final class widgetStandings {
     private static final int CHROME_DP = 46;
     private static final int PHOTO_DP = 44;
     private static final int CAR_MEDIUM_DP = 56;
-    private static final int CAR_WIDE_DP = 42;
+    // the logo box 30 + its end margin 8
+    private static final int LOGO_BLOCK_DP = 38;
     private static final int RIGHT_DP = 58;
+    private static final int FOOTER_DP = 28;
+    private static final int FOOTER_GAP_DP = 6;
     private static final int MAX_ROWS = 6;
     private static final int LIST_ROWS = 5;
 
@@ -66,6 +72,10 @@ final class widgetStandings {
     private static final int INK2_DARK = 0x99FFFFFF;
     private static final int GLOW_LIGHT = 0x2B;
     private static final int GLOW_DARK = 0xD9;
+    private static final int FOOTER_LIGHT = 0x1F0F172A;
+    private static final int FOOTER_DARK = 0x1FFFFFFF;
+    private static final int LIVE_LIGHT = 0xFFD50A00;
+    private static final int LIVE_DARK = 0xFFFF3B30;
 
     private static final Map<String, Integer> BRAND = new HashMap<>();
 
@@ -205,6 +215,12 @@ final class widgetStandings {
                     // the nose of the car melts away into the plate
                     p.media.put("c:" + x.constructorId, fadeLeft(car, 0.35f));
                 }
+
+                Bitmap logo = widgetTeamLogo.load(context, x.constructorId);
+
+                if (logo != null) {
+                    p.media.put("l:" + x.constructorId, logo);
+                }
             }
         }
 
@@ -213,10 +229,12 @@ final class widgetStandings {
 
     private static RemoteViews build(Context context, widgetSnapshot s, int widthDp,
                                      int heightDp, int mode, Prepared p, boolean night) {
-        RemoteViews v = new RemoteViews(context.getPackageName(), R.layout.widget_standings);
+        long now = System.currentTimeMillis();
         boolean wide = widthDp >= 360;
         boolean small = widthDp < 240;
         boolean drivers = mode == DRIVERS;
+        RemoteViews v = new RemoteViews(context.getPackageName(),
+                wide ? R.layout.widget_standings_wide : R.layout.widget_standings);
         String season = s == null ? "" : s.season;
 
         String after = s == null || s.standingsRound <= 0 ? season
@@ -232,6 +250,10 @@ final class widgetStandings {
         v.removeAllViews(R.id.ws_list);
         v.removeAllViews(R.id.ws_list_2);
         v.setViewVisibility(R.id.ws_list_2, View.GONE);
+
+        if (wide) {
+            v.setViewVisibility(R.id.ws_footer, View.GONE);
+        }
 
         List<widgetSnapshot.Standing> list = s == null ? null : drivers ? s.drivers : s.teams;
 
@@ -264,8 +286,10 @@ final class widgetStandings {
             names.add(nameOf(list.get(i), drivers, small));
         }
 
-        float nameSp = commonSize(context, names, R.font.good_timing_bd,
-                small ? 14 : wide ? 15 : 16, nameBudget(small, wide, drivers, columnDp));
+        // the narrow team names have one fixed size, the drivers are bigger
+        float maxSp = small ? (drivers ? 14f : 11.5f) : wide ? 15f : 16f;
+        float nameSp = commonSize(context, names, R.font.good_timing_bd, maxSp,
+                nameBudget(small, wide, drivers, columnDp));
 
         for (int i = 0; i < rows; i++) {
             widgetSnapshot.Standing x = list.get(i);
@@ -274,8 +298,23 @@ final class widgetStandings {
                     : wide
                     ? wideCard(context, x, mode, columnDp, leader, nameSp, p, night)
                     : medium(context, x, i, mode, columnDp, leader, nameSp, p, night);
+            int target = i < perColumn ? R.id.ws_list : R.id.ws_list_2;
 
-            v.addView(i < perColumn ? R.id.ws_list : R.id.ws_list_2, row);
+            // wide: the free height is shared evenly between the rows of a column
+            if (wide && i != 0 && i != perColumn) {
+                v.addView(target, new RemoteViews(context.getPackageName(),
+                        R.layout.widget_standings_gap));
+            }
+
+            v.addView(target, row);
+        }
+
+        if (wide && hasRace(s, now)) {
+            int used = CHROME_DP + perColumn * (CARD_DP + GAP_DP) - GAP_DP;
+
+            if (heightDp - used >= FOOTER_DP + FOOTER_GAP_DP) {
+                drawFooter(context, v, s, widthDp, p, night);
+            }
         }
 
         Intent open = new Intent(context, drivers
@@ -285,6 +324,47 @@ final class widgetStandings {
         v.setOnClickPendingIntent(R.id.ws_root, widgetNavigation.open(context, open,
                 drivers ? "standings/drivers" : "standings/teams", season));
         return v;
+    }
+
+    /** The race of the snapshot is known and is not over yet. */
+    private static boolean hasRace(widgetSnapshot s, long now) {
+        return s != null && !s.raceName.isEmpty() && !s.sessions.isEmpty()
+                && s.sessions.get(s.sessions.size() - 1).end > now;
+    }
+
+    /** The footer of the wide size: "Next: Abu Dhabi Grand Prix" on the left, "6 Dec ›" on the right. */
+    private static void drawFooter(Context context, RemoteViews v, widgetSnapshot s, int widthDp,
+                                   Prepared p, boolean night) {
+        float density = context.getResources().getDisplayMetrics().density;
+        String race = predictionRaceNameFormatter.getName(context, s.raceName);
+        String text = context.getString(R.string.wsd_next_race, race);
+        long start = s.sessions.get(s.sessions.size() - 1).start;
+        String date = DateTimeFormatter.ofPattern("d MMM", Locale.getDefault())
+                .withZone(ZoneId.systemDefault())
+                .format(Instant.ofEpochMilli(start)).replace(".", "") + "  ›";
+
+        v.setViewVisibility(R.id.ws_footer, View.VISIBLE);
+        ink(v, R.id.ws_footer_bg, FOOTER_LIGHT, FOOTER_DARK, night);
+        ink(v, R.id.ws_footer_dot, LIVE_LIGHT, LIVE_DARK, night);
+
+        Bitmap dateBitmap = p.fit(context, date, R.font.good_timing_bd, 11, 90);
+        int dateDp = Math.round(dateBitmap.getWidth() / density);
+
+        // 24 padding of the widget + 20 padding of the footer + 13 dot + 8 gap before the date
+        int textMax = Math.max(60, widthDp - 24 - 20 - 13 - 8 - dateDp);
+
+        v.setImageViewBitmap(R.id.ws_footer_date, dateBitmap);
+        ink(v, R.id.ws_footer_date, INK2_LIGHT, INK2_DARK, night);
+        v.setImageViewBitmap(R.id.ws_footer_text,
+                p.fit(context, text, R.font.good_timing_bd, 11, textMax));
+        ink(v, R.id.ws_footer_text, INK_LIGHT, INK_DARK, night);
+        v.setContentDescription(R.id.ws_footer, text + ", " + date);
+
+        PendingIntent open = widgetNextRace.openRace(context, s);
+
+        if (open != null) {
+            v.setOnClickPendingIntent(R.id.ws_footer, open);
+        }
     }
 
     private static String nameOf(widgetSnapshot.Standing x, boolean drivers, boolean small) {
@@ -298,13 +378,13 @@ final class widgetStandings {
     /** The room of a name in the size, as if the picture is always there. */
     private static int nameBudget(boolean small, boolean wide, boolean drivers, int columnDp) {
         if (small) {
-            // 12 + 22 place + 6 gap + 44 points + 8 end margin
-            return Math.max(40, columnDp - 92);
+            // 12 + 22 place + 6 gap + 40 points + 8 end margin
+            return Math.max(40, columnDp - 88);
         }
 
         if (wide) {
             return Math.max(40, columnDp - (6 + 26 + 6 + 6)
-                    - (drivers ? PHOTO_DP : CAR_WIDE_DP));
+                    - (drivers ? PHOTO_DP : LOGO_BLOCK_DP));
         }
 
         return Math.max(48, columnDp - (6 + 26 + 6 + 6 + RIGHT_DP + 10)
@@ -406,31 +486,45 @@ final class widgetStandings {
         return c;
     }
 
-    /** Wide, two columns: the name over the big number; the car stands in the row, the text never reaches it. */
+    /** Wide, two columns: the name over the big number; a driver has the photo, a team has the logo. */
     private static RemoteViews wideCard(Context context, widgetSnapshot.Standing x, int mode,
                                         int columnDp, double leader, float nameSp, Prepared p,
                                         boolean night) {
         boolean drivers = mode == DRIVERS;
         RemoteViews c = new RemoteViews(context.getPackageName(), drivers
                 ? R.layout.widget_standings_driver_wide : R.layout.widget_standings_team_wide);
+        int team = glow(x);
 
-        plate(c, R.id.wsc_base, R.id.wsc_glow, R.id.wsc_edge, glow(x), percent(x, leader), night);
+        plate(c, R.id.wsc_base, R.id.wsc_glow, R.id.wsc_edge, team, percent(x, leader), night);
         c.setImageViewBitmap(R.id.wsc_pos, p.fit(context, String.valueOf(x.position),
                 R.font.audiowide, 20, 26));
         ink(c, R.id.wsc_pos, INK_LIGHT, INK_DARK, night);
 
-        Bitmap picture = p.media.get(drivers ? "p:" + x.label : "c:" + x.constructorId);
-        int pictureId = drivers ? R.id.wsc_photo : R.id.wsc_car;
+        int pictureDp = 0;
 
-        c.setViewVisibility(pictureId, picture == null ? View.GONE : View.VISIBLE);
+        if (drivers) {
+            Bitmap photo = p.media.get("p:" + x.label);
 
-        if (picture != null) {
-            c.setImageViewBitmap(pictureId, picture);
+            c.setViewVisibility(R.id.wsc_photo, photo == null ? View.GONE : View.VISIBLE);
+
+            if (photo != null) {
+                c.setImageViewBitmap(R.id.wsc_photo, photo);
+                pictureDp = PHOTO_DP;
+            }
+        } else {
+            Bitmap logo = p.media.get("l:" + x.constructorId);
+
+            c.setViewVisibility(R.id.wsc_logo_box, logo == null ? View.GONE : View.VISIBLE);
+
+            if (logo != null) {
+                c.setImageViewBitmap(R.id.wsc_logo, logo);
+                logoPlate(c, R.id.wsc_logo_plate, x.constructorId, team, night);
+                pictureDp = LOGO_BLOCK_DP;
+            }
         }
 
-        // 6 + 26 + 6 left, 6 between the text and the picture, the picture
-        int textMax = Math.max(40, columnDp - (6 + 26 + 6 + 6)
-                - (picture == null ? 0 : drivers ? PHOTO_DP : CAR_WIDE_DP));
+        // 6 + 26 + 6 left, 6 between the text and the picture
+        int textMax = Math.max(40, columnDp - (6 + 26 + 6 + 6) - pictureDp);
         String name = nameOf(x, drivers, false);
 
         c.setImageViewBitmap(R.id.wsc_name, p.fit(context, name, R.font.good_timing_bd, nameSp, textMax));
@@ -463,17 +557,17 @@ final class widgetStandings {
 
         if (gap) {
             c.setImageViewBitmap(R.id.wsk_gap, p.fit(context,
-                    "−" + trim(leader - number(x.points)), R.font.audiowide, 9, 44));
+                    "−" + trim(leader - number(x.points)), R.font.audiowide, 9, 40));
             ink(c, R.id.wsk_gap, INK2_LIGHT, INK2_DARK, night);
         }
 
-        c.setImageViewBitmap(R.id.wsk_pts, p.fit(context, x.points, R.font.audiowide, 14, 44));
+        c.setImageViewBitmap(R.id.wsk_pts, p.fit(context, x.points, R.font.audiowide, 14, 40));
         ink(c, R.id.wsk_pts, INK_LIGHT, INK_DARK, night);
 
         String name = nameOf(x, drivers, true);
 
         c.setImageViewBitmap(R.id.wsk_name, p.fit(context, name, R.font.good_timing_bd, nameSp,
-                Math.max(40, columnDp - 92)));
+                Math.max(40, columnDp - 88)));
         ink(c, R.id.wsk_name, INK_LIGHT, INK_DARK, night);
         c.setContentDescription(R.id.wsk_root, x.position + ". " + name + ", " + x.points);
 
@@ -497,6 +591,20 @@ final class widgetStandings {
         ink(v, edge, EDGE_LIGHT, EDGE_DARK, night);
         ink(v, glow, withAlpha(team, GLOW_LIGHT), withAlpha(team, GLOW_DARK), night);
         v.setInt(glow, "setImageLevel", percent * 100);
+    }
+
+    /**
+     * The plate behind a logo. The light logos of some teams are made for a dark background and get
+     * the colour of the team; the others get nothing on a light plate and a pale wash on a graphite one.
+     */
+    private static void logoPlate(RemoteViews v, int id, String teamId, int team, boolean night) {
+        v.setViewVisibility(id, View.VISIBLE);
+
+        if (widgetTeamLogo.needsPlate(teamId)) {
+            ink(v, id, 0xFF000000 | team, 0xFF000000 | team, night);
+        } else {
+            ink(v, id, 0x00FFFFFF, 0x24FFFFFF, night);
+        }
     }
 
     /**

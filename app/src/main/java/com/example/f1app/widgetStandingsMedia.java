@@ -99,9 +99,29 @@ final class widgetStandingsMedia {
                 }
             }
 
+            List<String> logos = new ArrayList<>();
+
+            for (int i = 0; teams && i < Math.min(TOP, s.teams.size()); i++) {
+                String id = s.teams.get(i).constructorId;
+
+                if (!id.isEmpty()) {
+                    logos.add(id);
+                }
+            }
+
             prune(app, keep);
-            MAIN.post(done::onDone);
+            MAIN.post(() -> loadLogos(app, logos, 0, done));
         });
+    }
+
+    /** The logos of the teams are saved one by one by the same code as the logo of the favourite team. */
+    private static void loadLogos(Context app, List<String> ids, int index, Done done) {
+        if (index >= ids.size()) {
+            done.onDone();
+            return;
+        }
+
+        widgetTeamLogo.ensure(app, ids.get(index), changed -> loadLogos(app, ids, index + 1, done));
     }
 
     static void clearAll(Context context) {

@@ -105,6 +105,16 @@ final class widgetTeamLogo {
         return true;
     }
 
+    static Bitmap load(Context context, String teamId) {
+        if (teamId == null || teamId.isEmpty()) {
+            return null;
+        }
+
+        File file = file(context, teamId);
+        return file.exists() ? BitmapFactory.decodeFile(file.getAbsolutePath()) : null;
+    }
+
+
     static void ensure(Context context, String teamId, Done done) {
         Context app = context.getApplicationContext();
 
