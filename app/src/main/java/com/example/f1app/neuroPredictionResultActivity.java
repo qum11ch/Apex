@@ -334,9 +334,6 @@ public class neuroPredictionResultActivity extends AppCompatActivity {
                                         String circuitId = snapshot.child("Circuit").child("circuitId")
                                                 .getValue(String.class);
 
-                                        Boolean streetValue = snapshot.child("isStreetCircuit").getValue(Boolean.class);
-                                        Integer isStreetCircuit = Boolean.TRUE.equals(streetValue) ? 1 : 0;
-
                                         String raceQualiDate = snapshot.child("Qualifying").child("raceQualiDate")
                                                 .getValue(String.class);
                                         String raceQualiTime = snapshot.child("Qualifying").child("raceQualiTime")
@@ -406,6 +403,9 @@ public class neuroPredictionResultActivity extends AppCompatActivity {
                                                     public void onDataChange(@NonNull DataSnapshot snapshot) {
                                                         String circuitLength = snapshot.child("length").getValue(String.class);
                                                         String circuitCorners = snapshot.child("turnsCount").getValue(String.class);
+
+                                                        Boolean streetValue = snapshot.child("isStreetCircuit").getValue(Boolean.class);
+                                                        Integer isStreetCircuit = Boolean.TRUE.equals(streetValue) ? 1 : 0;
 
                                                         Double lat = snapshot.child("lat").getValue(Double.class);
                                                         Double lng = snapshot.child("lng").getValue(Double.class);
