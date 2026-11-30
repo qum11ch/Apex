@@ -58,8 +58,8 @@ final class widgetStandings {
     private static final int CHROME_DP = 46;
     private static final int PHOTO_DP = 44;
     private static final int CAR_MEDIUM_DP = 56;
-    // the logo box 30 + its end margin 8
-    private static final int LOGO_BLOCK_DP = 38;
+    // the logo box 22 + its end margin 10
+    private static final int LOGO_BLOCK_DP = 32;
     private static final int RIGHT_DP = 58;
     private static final int FOOTER_DP = 28;
     private static final int FOOTER_GAP_DP = 6;
@@ -226,8 +226,8 @@ final class widgetStandings {
                 Bitmap logo = widgetTeamLogo.load(context, x.constructorId);
 
                 if (logo != null) {
-                    // a logo with its own square background becomes a neat rounded badge
-                    if (!widgetTeamLogo.needsPlate(x.constructorId) && hasBackground(logo)) {
+                    // a logo that brings its own background becomes a badge with a corner of 6dp of 22dp
+                    if (hasBackground(logo)) {
                         logo = rounded(logo);
                         p.boxed.add(x.constructorId);
                     }
@@ -530,8 +530,12 @@ final class widgetStandings {
             c.setViewVisibility(R.id.wsc_logo_box, logo == null ? View.GONE : View.VISIBLE);
 
             if (logo != null) {
-                c.setImageViewBitmap(R.id.wsc_logo, logo);
-                logoStyle(c, x.constructorId, team, p.boxed.contains(x.constructorId), night);
+                boolean boxed = p.boxed.contains(x.constructorId);
+
+                c.setViewVisibility(R.id.wsc_logo, boxed ? View.GONE : View.VISIBLE);
+                c.setViewVisibility(R.id.wsc_logo_full, boxed ? View.VISIBLE : View.GONE);
+                c.setImageViewBitmap(boxed ? R.id.wsc_logo_full : R.id.wsc_logo, logo);
+                logoPlate(c, R.id.wsc_logo_plate, x.constructorId, team, boxed, night);
                 pictureDp = LOGO_BLOCK_DP;
             }
         }
@@ -607,40 +611,49 @@ final class widgetStandings {
     }
 
     /**
-     * A light logo becomes a silhouette in the colour of the team, no plate; a logo with its own
-     * background stays as it is; the others get a pale round wash in the dark theme only.
+     * The plate behind a logo. The light logos of some teams are made for a dark background and get
+     * the colour of the team; the others get nothing on a light plate and a pale wash on a graphite one.
+     * A logo with its own background has no plate.
      */
-    private static void logoStyle(RemoteViews v, String teamId, int team, boolean boxed,
+    private static void logoPlate(RemoteViews v, int id, String teamId, int team, boolean boxed,
                                   boolean night) {
-        if (widgetTeamLogo.needsPlate(teamId)) {
-            v.setViewVisibility(R.id.wsc_logo_plate, View.GONE);
-            ink(v, R.id.wsc_logo, 0xFF000000 | ColorUtils.blendARGB(team, Color.BLACK, 0.2f),
-                    0xFF000000 | team, night);
-            return;
-        }
-
         if (boxed) {
-            v.setViewVisibility(R.id.wsc_logo_plate, View.GONE);
+            v.setViewVisibility(id, View.GONE);
             return;
         }
 
-        v.setViewVisibility(R.id.wsc_logo_plate, View.VISIBLE);
-        ink(v, R.id.wsc_logo_plate, 0x00FFFFFF, 0x24FFFFFF, night);
+        v.setViewVisibility(id, View.VISIBLE);
+
+        if (widgetTeamLogo.needsPlate(teamId)) {
+            ink(v, id, 0xFF000000 | team, 0xFF000000 | team, night);
+        } else {
+            ink(v, id, 0x00FFFFFF, 0x24FFFFFF, night);
+        }
     }
 
-    /** The four corners are not transparent: the picture brings its own square background. */
+    /** Twelve points around the edge: a picture with its own background is opaque at most of them. */
     private static boolean hasBackground(Bitmap b) {
         int w = b.getWidth() - 1;
         int h = b.getHeight() - 1;
+        int[][] points = {{0, 0}, {w / 4, 0}, {w / 2, 0}, {3 * w / 4, 0}, {w, 0},
+                {0, h / 2}, {w, h / 2},
+                {0, h}, {w / 4, h}, {w / 2, h}, {3 * w / 4, h}, {w, h}};
+        int opaque = 0;
 
-        return Color.alpha(b.getPixel(0, 0)) > 200 && Color.alpha(b.getPixel(w, 0)) > 200
-                && Color.alpha(b.getPixel(0, h)) > 200 && Color.alpha(b.getPixel(w, h)) > 200;
+        for (int[] p : points) {
+            if (Color.alpha(b.getPixel(p[0], p[1])) > 200) {
+                opaque++;
+            }
+        }
+
+        return opaque >= 7;
     }
 
+    /** The corner is 6dp of the 22dp badge: 0.27 of the side. */
     private static Bitmap rounded(Bitmap source) {
         int w = source.getWidth();
         int h = source.getHeight();
-        float radius = Math.min(w, h) * 0.28f;
+        float radius = Math.min(w, h) * 0.27f;
         Bitmap out = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
         Canvas canvas = new Canvas(out);
         Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);

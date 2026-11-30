@@ -69,9 +69,9 @@
 
         <FrameLayout
             android:id="@+id/wsc_logo_box"
-            android:layout_width="30dp"
-            android:layout_height="30dp"
-            android:layout_marginEnd="8dp">
+            android:layout_width="22dp"
+            android:layout_height="22dp"
+            android:layout_marginEnd="10dp">
 
             <ImageView
                 android:id="@+id/wsc_logo_plate"
@@ -88,6 +88,14 @@
                 android:contentDescription="@null"
                 android:padding="3dp"
                 android:scaleType="fitCenter" />
+
+            <ImageView
+                android:id="@+id/wsc_logo_full"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:contentDescription="@null"
+                android:scaleType="fitCenter"
+                android:visibility="gone" />
         </FrameLayout>
     </LinearLayout>
 </FrameLayout>
