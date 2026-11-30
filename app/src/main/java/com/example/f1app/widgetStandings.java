@@ -98,7 +98,18 @@ final class widgetStandings {
     }
 
     // a plate is dark: a colour that is darker than this does not read as a gradient
-    private static final float MIN_GLOW_LUMINANCE = 0.15f;
+    private static final float MIN_GLOW_LUMINANCE = 0.16f;
+
+    /** The colour the gradient of a plate starts with, for the teams whose own colour is too dark to read. */
+    private static final Map<String, Integer> GRADIENT = new HashMap<>();
+
+    static {
+        GRADIENT.put("red_bull", 0xFF3A6BF0);
+        GRADIENT.put("rb", 0xFF2B64E8);
+        GRADIENT.put("racing_bulls", 0xFF2B64E8);
+        GRADIENT.put("alpine", 0xFF009CE0);
+    }
+
 
 
     private widgetStandings() {
@@ -454,7 +465,7 @@ final class widgetStandings {
         RemoteViews c = new RemoteViews(context.getPackageName(), drivers
                 ? R.layout.widget_standings_driver_medium : R.layout.widget_standings_team_medium);
 
-        plate(c, R.id.wsc_base, R.id.wsc_glow, R.id.wsc_edge, glow(x), percent(x, leader), night);
+        plate(c, R.id.wsc_base, R.id.wsc_glow, R.id.wsc_edge, glow(x), night);
         c.setImageViewBitmap(R.id.wsc_pos, p.fit(context, String.valueOf(x.position),
                 R.font.audiowide, 20, 26));
         ink(c, R.id.wsc_pos, INK_LIGHT, INK_DARK, night);
@@ -511,7 +522,7 @@ final class widgetStandings {
         RemoteViews c = new RemoteViews(context.getPackageName(), drivers
                 ? R.layout.widget_standings_driver_wide : R.layout.widget_standings_team_wide);
 
-        plate(c, R.id.wsc_base, R.id.wsc_glow, R.id.wsc_edge, glow(x), percent(x, leader), night);
+        plate(c, R.id.wsc_base, R.id.wsc_glow, R.id.wsc_edge, glow(x), night);
 
         c.setImageViewBitmap(R.id.wsc_pos, p.fit(context, String.valueOf(x.position),
                 R.font.audiowide, 20, 26));
@@ -602,16 +613,13 @@ final class widgetStandings {
         }
     }
 
-    /**
-     * Colours the plate by the theme: white or graphite, a hairline, and the glow of the team,
-     * the length of which is the share of the points of the leader.
-     */
+    /** Colours the plate by the theme: white or graphite, a hairline and the glow of the team, equal for all places. */
     private static void plate(RemoteViews v, int base, int glow, int edge, int team,
-                              int percent, boolean night) {
+                              boolean night) {
         ink(v, base, PLATE_LIGHT, PLATE_DARK, night);
         ink(v, edge, EDGE_LIGHT, EDGE_DARK, night);
         ink(v, glow, withAlpha(team, GLOW_LIGHT), withAlpha(team, GLOW_DARK), night);
-        v.setInt(glow, "setImageLevel", percent * 100);
+        v.setInt(glow, "setImageLevel", 10000);
     }
 
     /**
