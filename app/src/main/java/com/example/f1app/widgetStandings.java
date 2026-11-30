@@ -43,6 +43,7 @@ import java.util.HashSet;
 import java.util.Set;
 
 import java.util.Arrays;
+import android.graphics.Path;
 
 final class widgetStandings {
 
@@ -83,6 +84,10 @@ final class widgetStandings {
     private static final int FOOTER_DARK = 0x1FFFFFFF;
     private static final int LIVE_LIGHT = 0xFFD50A00;
     private static final int LIVE_DARK = 0xFFFF3B30;
+
+    // the left mark of a narrow plate: 4dp wide, the corner is the corner of the plate
+    private static final int ACCENT_DP = 4;
+    private static final int PLATE_RADIUS_DP = 12;
 
     private static final Map<String, Integer> BRAND = new HashMap<>();
 
@@ -128,6 +133,10 @@ final class widgetStandings {
         private final Map<String, Bitmap> texts = new HashMap<>();
         /** Logos that already have their own background: they get no plate behind them. */
         final Set<String> boxed = new HashSet<>();
+
+        /** The mark on the left of a narrow plate: one white Bitmap, painted by the colour of the team. */
+        Bitmap accent;
+
 
         Bitmap fit(Context context, String text, int font, float sp, int maxDp) {
             String key = font + "|" + sp + "|" + maxDp + "|" + text;
@@ -205,6 +214,7 @@ final class widgetStandings {
 
     private static Prepared prepare(Context context, widgetSnapshot s, int mode) {
         Prepared p = new Prepared();
+        p.accent = accentBitmap(context);
 
         if (s == null) {
             return p;
@@ -256,6 +266,28 @@ final class widgetStandings {
 
         return p;
     }
+
+    /**
+     * The left slice of the rounded plate: the corners on the left follow the plate, the right side is
+     * straight. The rounded rectangle is wider than the Bitmap, so the Bitmap cuts it by a straight line.
+     */
+    private static Bitmap accentBitmap(Context context) {
+        float density = context.getResources().getDisplayMetrics().density;
+        int width = Math.max(1, Math.round(ACCENT_DP * density));
+        int height = Math.round(COMPACT_DP * density);
+        float radius = PLATE_RADIUS_DP * density;
+
+        Bitmap bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888);
+        Path path = new Path();
+        Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+
+        path.addRoundRect(new RectF(0, 0, width + 2 * radius, height), radius, radius,
+                Path.Direction.CW);
+        paint.setColor(Color.WHITE);
+        new Canvas(bitmap).drawPath(path, paint);
+        return bitmap;
+    }
+
 
     private static RemoteViews build(Context context, widgetSnapshot s, int widthDp,
                                      int heightDp, int mode, Prepared p, boolean night) {
@@ -597,6 +629,7 @@ final class widgetStandings {
         int team = glow(x);
 
         plate(c, R.id.wsk_base, R.id.wsk_glow, R.id.wsk_edge, team, night);
+        c.setImageViewBitmap(R.id.wsk_accent, p.accent);
         c.setInt(R.id.wsk_accent, "setColorFilter", team);
         c.setImageViewBitmap(R.id.wsk_pos, p.fit(context, String.valueOf(x.position),
                 R.font.audiowide, 16, 18));
