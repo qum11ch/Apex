@@ -6,11 +6,12 @@
     android:layout_marginBottom="4dp">
 
     <ImageView
+        android:id="@+id/wsc_base"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:contentDescription="@null"
         android:scaleType="fitXY"
-        android:src="@drawable/widget_card_dark" />
+        android:src="@drawable/widget_plate_base" />
 
     <ImageView
         android:id="@+id/wsc_glow"
@@ -18,7 +19,15 @@
         android:layout_height="match_parent"
         android:contentDescription="@null"
         android:scaleType="fitXY"
-        android:src="@drawable/widget_card_glow_scale" />
+        android:src="@drawable/widget_plate_glow" />
+
+    <ImageView
+        android:id="@+id/wsc_edge"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:contentDescription="@null"
+        android:scaleType="fitXY"
+        android:src="@drawable/widget_plate_edge" />
 
     <LinearLayout
         android:layout_width="match_parent"
@@ -43,10 +52,10 @@
             android:scaleType="fitStart" />
 
         <LinearLayout
-            android:layout_width="wrap_content"
+            android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_marginStart="6dp"
-            android:layout_marginEnd="8dp"
+            android:layout_weight="1"
             android:orientation="vertical">
 
             <ImageView
@@ -57,12 +66,35 @@
                 android:scaleType="fitStart" />
 
             <ImageView
-                android:id="@+id/wsc_pts"
+                android:id="@+id/wsc_sub"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="2dp"
+                android:layout_marginTop="1dp"
                 android:contentDescription="@null"
                 android:scaleType="fitStart" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="6dp"
+            android:layout_marginEnd="10dp"
+            android:orientation="vertical">
+
+            <ImageView
+                android:id="@+id/wsc_num"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="end"
+                android:contentDescription="@null" />
+
+            <ImageView
+                android:id="@+id/wsc_note"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="end"
+                android:layout_marginTop="1dp"
+                android:contentDescription="@null" />
         </LinearLayout>
     </LinearLayout>
 </FrameLayout>

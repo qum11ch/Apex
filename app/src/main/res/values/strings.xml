@@ -1526,10 +1526,13 @@
     <string name="wst_label">Team standings</string>
     <string name="wst_description">The leaders of the constructors\' championship. Tap to open the full table.</string>
 
-    <plurals name="wsd_points_unit">
-        <item quantity="one">pt</item>
-        <item quantity="other">pts</item>
+    <string name="wsd_points_short">pts</string>
+    <string name="wsd_gap">−%1$s pts</string>
+    <plurals name="wsd_wins">
+        <item quantity="one">%d win</item>
+        <item quantity="other">%d wins</item>
     </plurals>
+
 
     <string name="wsd_after_round">After R%1$d</string>
 </resources>

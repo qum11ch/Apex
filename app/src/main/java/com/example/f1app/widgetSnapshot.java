@@ -41,6 +41,8 @@ final class widgetSnapshot {
         String givenName = "";
         String familyName = "";
         String teamName = "";
+        String wins = "";
+        String lineup = "";         // the family names of the drivers of a team: "Antonelli · Russell"
     }
 
     String season = "";
@@ -134,6 +136,8 @@ final class widgetSnapshot {
             j.put("familyName", x.familyName);
             j.put("color", x.color);
             j.put("teamName", x.teamName);
+            j.put("wins", x.wins);
+            j.put("lineup", x.lineup);
             a.put(j);
         }
         return a;
@@ -202,6 +206,8 @@ final class widgetSnapshot {
             x.color = j.optString("color", "");
             x.givenName = j.optString("givenName", "");
             x.familyName = j.optString("familyName", "");
+            x.wins = j.optString("wins", "");
+            x.lineup = j.optString("lineup", "");
             out.add(x);
         }
     }

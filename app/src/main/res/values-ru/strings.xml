@@ -1507,11 +1507,13 @@
     <string name="wst_label">Командный зачет</string>
     <string name="wst_description">Лидеры командного зачета чемпионата. Нажмите, чтобы открыть полную таблицу.</string>
 
-    <plurals name="wsd_points_unit">
-        <item quantity="one">очко</item>
-        <item quantity="few">очка</item>
-        <item quantity="many">очков</item>
-        <item quantity="other">очка</item>
+    <string name="wsd_points_short">очк.</string>
+    <string name="wsd_gap">−%1$s очк.</string>
+    <plurals name="wsd_wins">
+        <item quantity="one">%d победа</item>
+        <item quantity="few">%d победы</item>
+        <item quantity="many">%d побед</item>
+        <item quantity="other">%d победы</item>
     </plurals>
 
     <string name="wsd_after_round">После R%1$d</string>

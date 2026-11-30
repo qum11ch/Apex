@@ -23,6 +23,8 @@ import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicInteger;
 
+import java.util.HashMap;
+
 /**
  * Fills the snapshot of the widgets from what the app already knows how to load. Main thread only.
  * Every part is refreshed only when it is old enough, and a part that fails keeps its previous value.
@@ -47,6 +49,7 @@ final class widgetSnapshotBuilder {
         Map<String, sessionWeather> weather;   // null: failed or not asked
         List<widgetSnapshot.Standing> drivers; // null: failed or not asked
         List<widgetSnapshot.Standing> teams;
+        Map<String, String> lineups;
         int standingsRound;
     }
 
@@ -203,8 +206,10 @@ final class widgetSnapshotBuilder {
             jolpicaSeasons.driverStandings(year, response -> {
                 result.drivers = parse(response, false, DRIVERS);
                 result.standingsRound = roundOf(response);
+                result.lineups = lineupsOf(response);
                 join.run();
             });
+
             jolpicaSeasons.constructorStandings(year, response -> {
                 result.teams = parse(response, true, TEAMS);
                 join.run();
@@ -327,6 +332,15 @@ final class widgetSnapshotBuilder {
 
         if (result.drivers != null && result.teams != null) {
             next.drivers.addAll(result.drivers);
+
+            for (widgetSnapshot.Standing t : result.teams) {
+                String lineup = result.lineups == null ? null : result.lineups.get(t.constructorId);
+
+                if (lineup != null) {
+                    t.lineup = lineup;
+                }
+            }
+
             next.teams.addAll(result.teams);
             next.standingsAt = now;
             next.standingsRound = result.standingsRound;
@@ -369,9 +383,60 @@ final class widgetSnapshotBuilder {
         }
     }
 
-    /** The saved table has no round or no team names: it is asked again once. */
+    /** The family names of the drivers of every team, in the order of the drivers table. */
+    private static Map<String, String> lineupsOf(JSONObject response) {
+        Map<String, String> out = new HashMap<>();
+
+        if (response == null) {
+            return out;
+        }
+
+        try {
+            JSONArray lists = response.getJSONObject("MRData").getJSONObject("StandingsTable")
+                    .optJSONArray("StandingsLists");
+
+            if (lists == null || lists.length() == 0) {
+                return out;
+            }
+
+            JSONArray rows = lists.getJSONObject(0).optJSONArray("DriverStandings");
+
+            for (int i = 0; rows != null && i < rows.length(); i++) {
+                JSONObject row = rows.getJSONObject(i);
+                JSONObject driver = row.optJSONObject("Driver");
+                JSONArray all = row.optJSONArray("Constructors");
+                JSONObject constructor = all == null || all.length() == 0
+                        ? null : all.optJSONObject(all.length() - 1);
+
+                if (driver == null || constructor == null) {
+                    continue;
+                }
+
+                String id = constructor.optString("constructorId", "");
+                String family = driver.optString("familyName", "");
+
+                if (id.isEmpty() || family.isEmpty()) {
+                    continue;
+                }
+
+                String before = out.get(id);
+                out.put(id, before == null ? family : before + " · " + family);
+            }
+        } catch (JSONException error) {
+            // the lineups stay as they are
+        }
+
+        return out;
+    }
+
+    /** The saved table has no round, no team name, no wins or no lineup: it is asked again once. */
     private static boolean staleStandings(widgetSnapshot old) {
-        return !old.drivers.isEmpty() && old.standingsRound == 0;
+        boolean drivers = !old.drivers.isEmpty()
+                && (old.standingsRound == 0 || old.drivers.get(0).teamName.isEmpty()
+                || old.drivers.get(0).wins.isEmpty());
+        boolean teams = !old.teams.isEmpty() && old.teams.get(0).lineup.isEmpty();
+
+        return drivers || teams;
     }
 
     /** The number of the last finished round of the table, 0 when it is not known. */
@@ -415,6 +480,7 @@ final class widgetSnapshotBuilder {
                 widgetSnapshot.Standing s = new widgetSnapshot.Standing();
                 s.position = row.optInt("position", i + 1);
                 s.points = row.optString("points", "");
+                s.wins = row.optString("wins", "0");
 
                 JSONObject constructor;
 
