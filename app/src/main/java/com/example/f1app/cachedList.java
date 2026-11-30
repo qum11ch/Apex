@@ -185,6 +185,10 @@ public class cachedList<T> extends ArrayList<T> {
         return EXTRAS.get(key);
     }
 
+    public static void removeExtra(String key) {
+        EXTRAS.remove(key);
+    }
+
     public static void clearAll() {
         STORE.clear();
         EXTRAS.clear();
