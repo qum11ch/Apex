@@ -60,10 +60,13 @@ final class widgetStandings {
     // every entry is the smallest size at which the next row (or the footer) fits;
     // the launcher takes the biggest entry that fits into the widget. 16 is the limit of RemoteViews
     private static final int[][] SIZES = {
-            {170, 110}, {170, 122}, {170, 162}, {170, 202}, {170, 242},
-            {240, 110}, {240, 146}, {240, 198}, {240, 250}, {240, 302},
-            {360, 110}, {360, 146}, {360, 198}, {360, 232}, {360, 284}, {360, 336}
+            {170, 162}, {170, 202}, {170, 242}, {170, 282}, {170, 322}, {170, 362},
+            {240, 146}, {240, 198}, {240, 250}, {240, 302}, {240, 354},
+            {360, 146}, {360, 198}, {360, 232}, {360, 284}, {360, 336}
     };
+
+    private static final int SMALL_ROWS = 8;
+    private static final int MEDIUM_ROWS = 6;
 
     private static final int CARD_DP = 48;
     private static final int COMPACT_DP = 36;
@@ -77,7 +80,6 @@ final class widgetStandings {
     private static final int RIGHT_DP = 58;
     private static final int FOOTER_DP = 28;
     private static final int FOOTER_GAP_DP = 6;
-    private static final int LIST_ROWS = 5;
 
     // light and dark: the plate, its hairline, the texts, the strength of the glow of the team
     private static final int PLATE_LIGHT = 0xFFFFFFFF;
@@ -506,7 +508,7 @@ final class widgetStandings {
         } else {
             int fit = Math.max(1, free / step);
 
-            rows = Math.min(LIST_ROWS, Math.min(fit, list.size()));
+            rows = Math.min(small ? SMALL_ROWS : MEDIUM_ROWS, Math.min(fit, list.size()));
             perColumn = rows;
         }
 
