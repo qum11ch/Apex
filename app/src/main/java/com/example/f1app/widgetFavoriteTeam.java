@@ -35,7 +35,7 @@ final class widgetFavoriteTeam {
     private static final String KEY = "state";
     private static final int[] WIDTHS = {170, 240, 360};
     // RemoteViews accepts at most 16 size variants: keep WIDTHS * HEIGHTS <= 16
-    private static final int[] HEIGHTS = {140, 190, 210, 230, 250};
+    private static final int[] HEIGHTS = {140, 190, 210, 230, 245};
 
     private widgetFavoriteTeam() {
     }
@@ -417,7 +417,7 @@ final class widgetFavoriteTeam {
                 && widgetTeamCar.bind(context, v, R.id.wt_car, teamId, season);
 
         // tall wide widget: the car stands at the right of the name and the drivers
-        boolean wideShown = wide && height >= 250 && showLineup
+        boolean wideShown = wide && height >= 245 && showLineup
                 && widgetTeamCar.bind(context, v, R.id.wt_car_wide, teamId, season);
 
         boolean sideShown = !wideShown && carSide
