@@ -79,7 +79,7 @@
                 android:layout_height="match_parent"
                 android:contentDescription="@null"
                 android:scaleType="fitXY"
-                android:src="@drawable/widget_logo_plate" />
+                android:src="@drawable/widget_standings_logo_plate" />
 
             <ImageView
                 android:id="@+id/wsc_logo"

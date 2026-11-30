@@ -639,7 +639,7 @@ final class widgetStandings {
         if (widgetTeamLogo.needsPlate(teamId)) {
             ink(v, id, 0xFF000000 | team, 0xFF000000 | team, night);
         } else {
-            ink(v, id, 0x00FFFFFF, 0x24FFFFFF, night);
+            ink(v, id, widgetTeamLogo.TILE_LIGHT, widgetTeamLogo.TILE_DARK, night);
         }
     }
 

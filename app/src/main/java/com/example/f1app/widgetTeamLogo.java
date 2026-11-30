@@ -24,6 +24,9 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
 
+import android.content.res.Configuration;
+import android.content.res.Resources;
+
 final class widgetTeamLogo {
 
     interface Done {
@@ -34,6 +37,11 @@ final class widgetTeamLogo {
     private static final String PREFIX = "widget_logo_";
     private static final long KEEP_MS = 30L * 24 * 60 * 60 * 1000;
     private static final int MAX_PX = 96;
+
+    /** The tile under a coloured logo; light and dark theme. Set TILE_LIGHT to 0 for no tile in the light theme. */
+    static final int TILE_LIGHT = 0x1F0F172A;
+    static final int TILE_DARK = 0x24FFFFFF;
+
 
     private static final ExecutorService IO = Executors.newSingleThreadExecutor();
     private static final Handler MAIN = new Handler(Looper.getMainLooper());
@@ -63,7 +71,7 @@ final class widgetTeamLogo {
         }
     }
 
-    /** Shows the coloured plate behind a light logo; hides it for the others. */
+    /** Shows the coloured plate behind a light logo and the pale tile behind the others. */
     static void plate(RemoteViews views, int plateId, String teamId, boolean logo) {
         if (!logo) {
             views.setViewVisibility(plateId, View.GONE);
@@ -75,17 +83,22 @@ final class widgetTeamLogo {
         String color = teamColors.get(teamId);
         int team = color == null ? 0xFF2B2B2B : Color.parseColor(color);
 
+        views.setViewVisibility(plateId, View.VISIBLE);
+
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            views.setViewVisibility(plateId, View.VISIBLE);
             views.setColorStateList(plateId, "setImageTintList",
-                    ColorStateList.valueOf(light ? team : Color.TRANSPARENT),
-                    ColorStateList.valueOf(light ? team : 0x24FFFFFF));
-        } else if (light) {
-            views.setViewVisibility(plateId, View.VISIBLE);
-            views.setInt(plateId, "setColorFilter", team);
-        } else {
-            views.setViewVisibility(plateId, View.GONE);
+                    ColorStateList.valueOf(light ? team : TILE_LIGHT),
+                    ColorStateList.valueOf(light ? team : TILE_DARK));
+            return;
         }
+
+        // before Android 12 the theme of the system is checked here, once per drawing
+        boolean night = (Resources.getSystem().getConfiguration().uiMode
+                & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
+        int tile = night ? TILE_DARK : TILE_LIGHT;
+
+        views.setInt(plateId, "setColorFilter", light ? team : (tile | 0xFF000000));
+        views.setInt(plateId, "setImageAlpha", light ? 255 : Color.alpha(tile));
     }
 
     static boolean bind(Context context, RemoteViews views, int viewId, String teamId) {
