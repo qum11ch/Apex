@@ -342,14 +342,15 @@ final class widgetStandings {
                     p.media.put("pm:" + x.label, photoCard(context, photo));
                 }
 
-                if (!x.constructorId.isEmpty()) {
-                    Intent open = new Intent(context, teamPageActivity.class)
-                            .putExtra("teamId", x.constructorId)
-                            .putExtra("teamName", x.label)
+                if (!x.familyName.isEmpty()) {
+                    Intent open = new Intent(context, driverPageActivity.class)
+                            .putExtra("driverName", x.givenName)
+                            .putExtra("driverFamilyName", x.familyName)
+                            .putExtra("driverCode", x.label)
                             .putExtra("currentSeason", s.season);
 
-                    p.taps.put("t:" + x.constructorId, widgetNavigation.open(context, open,
-                            "team/" + x.constructorId, s.season));
+                    p.taps.put(x.label, widgetNavigation.open(context, open,
+                            "driver/" + x.label, s.season));
                 }
             } else {
                 Bitmap car = widgetStandingsMedia.car(context, x.constructorId, season);
@@ -373,6 +374,16 @@ final class widgetStandings {
 
                 if (logo != null) {
                     p.media.put("l:" + x.constructorId, logo);
+                }
+
+                if (!x.constructorId.isEmpty()) {
+                    Intent open = new Intent(context, teamPageActivity.class)
+                            .putExtra("teamId", x.constructorId)
+                            .putExtra("teamName", x.label)
+                            .putExtra("currentSeason", s.season);
+
+                    p.taps.put("t:" + x.constructorId, widgetNavigation.open(context, open,
+                            "team/" + x.constructorId, s.season));
                 }
             }
         }
@@ -850,7 +861,6 @@ final class widgetStandings {
             ink(c, R.id.wsc_note, INK2_LIGHT, INK2_DARK, night);
         }
 
-        tap(c, R.id.wsk_root, drivers ? p.taps.get(x.label) : p.taps.get("t:" + x.constructorId));
         tap(c, R.id.wsc_root, drivers ? p.taps.get(x.label) : p.taps.get("t:" + x.constructorId));
         return c;
     }
@@ -905,7 +915,6 @@ final class widgetStandings {
         c.setImageViewBitmap(R.id.wsc_num, p.fit(context, x.points, R.font.audiowide, 18, textMax));
         ink(c, R.id.wsc_num, INK_LIGHT, INK_DARK, night);
 
-        tap(c, R.id.wsk_root, drivers ? p.taps.get(x.label) : p.taps.get("t:" + x.constructorId));
         tap(c, R.id.wsc_root, drivers ? p.taps.get(x.label) : p.taps.get("t:" + x.constructorId));
         return c;
     }
