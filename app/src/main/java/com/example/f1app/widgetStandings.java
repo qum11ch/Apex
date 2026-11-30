@@ -137,6 +137,21 @@ final class widgetStandings {
         /** The mark on the left of a narrow plate: one white Bitmap, painted by the colour of the team. */
         Bitmap accent;
 
+        private final Map<String, Bitmap> positions = new HashMap<>();
+
+        /** The place of a row: tabular digits, so that 1 is as wide as 2. */
+        Bitmap position(Context context, int value, float sp, int columnDp) {
+            String key = value + "|" + sp + "|" + columnDp;
+            Bitmap bitmap = positions.get(key);
+
+            if (bitmap == null) {
+                bitmap = tabularDigits(context, String.valueOf(value), R.font.audiowide, sp, columnDp);
+                positions.put(key, bitmap);
+            }
+
+            return bitmap;
+        }
+
 
         Bitmap fit(Context context, String text, int font, float sp, int maxDp) {
             String key = font + "|" + sp + "|" + maxDp + "|" + text;
@@ -429,6 +444,59 @@ final class widgetStandings {
         }
     }
 
+    /** Every digit stands in a cell as wide as the widest digit of the font; the whole number shrinks to fit. */
+    private static Bitmap tabularDigits(Context context, String digits, int fontRes, float sp,
+                                        int maxDp) {
+        android.util.DisplayMetrics metrics = context.getResources().getDisplayMetrics();
+        Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        Typeface typeface = null;
+
+        try {
+            typeface = ResourcesCompat.getFont(context, fontRes);
+        } catch (RuntimeException ignored) {
+            // the system font stays
+        }
+
+        if (typeface != null) {
+            paint.setTypeface(typeface);
+        }
+
+        paint.setColor(Color.WHITE);
+        paint.setTextAlign(Paint.Align.CENTER);
+
+        float maxPx = maxDp * metrics.density;
+        float size = sp;
+        float cell;
+
+        while (true) {
+            paint.setTextSize(TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, size, metrics));
+            cell = 0;
+
+            for (char digit = '0'; digit <= '9'; digit++) {
+                cell = Math.max(cell, paint.measureText(String.valueOf(digit)));
+            }
+
+            if (cell * digits.length() <= maxPx || size <= sp * 0.6f) {
+                break;
+            }
+
+            size -= 1f;
+        }
+
+        Paint.FontMetrics m = paint.getFontMetrics();
+        int width = (int) Math.ceil(cell * digits.length());
+        int height = (int) Math.ceil(m.descent - m.ascent) + 2;
+        Bitmap bitmap = Bitmap.createBitmap(Math.max(1, width), height, Bitmap.Config.ARGB_8888);
+        Canvas canvas = new Canvas(bitmap);
+        float baseline = -m.ascent + 1;
+
+        for (int i = 0; i < digits.length(); i++) {
+            canvas.drawText(String.valueOf(digits.charAt(i)), cell * i + cell / 2, baseline, paint);
+        }
+
+        return bitmap;
+    }
+
     private static String nameOf(widgetSnapshot.Standing x, boolean drivers, boolean small) {
         if (small) {
             return drivers ? x.label : compactTeam(x.label);
@@ -462,11 +530,11 @@ final class widgetStandings {
         }
 
         if (wide) {
-            return Math.max(40, columnDp - (6 + 26 + 6 + 6)
+            return Math.max(40, columnDp - (6 + 18 + 6 + 6) -
                     - (drivers ? PHOTO_DP : LOGO_BLOCK_DP));
         }
 
-        return Math.max(48, columnDp - (6 + 26 + 6 + 6 + RIGHT_DP + 10)
+        return Math.max(48, columnDp - (6 + 22 + 6 + 6 + RIGHT_DP + 10) -
                 - (drivers ? PHOTO_DP : CAR_MEDIUM_DP));
     }
 
@@ -517,8 +585,7 @@ final class widgetStandings {
                 ? R.layout.widget_standings_driver_medium : R.layout.widget_standings_team_medium);
 
         plate(c, R.id.wsc_base, R.id.wsc_glow, R.id.wsc_edge, glow(x), night);
-        c.setImageViewBitmap(R.id.wsc_pos, p.fit(context, String.valueOf(x.position),
-                R.font.audiowide, 20, 26));
+        c.setImageViewBitmap(R.id.wsc_pos, p.position(context, x.position, 20, 22));
         ink(c, R.id.wsc_pos, INK_LIGHT, INK_DARK, night);
 
         Bitmap picture = p.media.get(drivers ? "p:" + x.label : "c:" + x.constructorId);
@@ -531,7 +598,7 @@ final class widgetStandings {
         }
 
         // 6 + 26 + 6 left, 6 between the columns, the right column, 10 end margin, the picture
-        int used = 6 + 26 + 6 + 6 + RIGHT_DP + 10
+        int used = 6 + 22 + 6 + 6 + RIGHT_DP + 10
                 + (picture == null ? 0 : drivers ? PHOTO_DP : CAR_MEDIUM_DP);
         int leftMax = Math.max(48, columnDp - used);
 
@@ -574,8 +641,7 @@ final class widgetStandings {
 
         plate(c, R.id.wsc_base, R.id.wsc_glow, R.id.wsc_edge, glow(x), night);
 
-        c.setImageViewBitmap(R.id.wsc_pos, p.fit(context, String.valueOf(x.position),
-                R.font.audiowide, 20, 26));
+        c.setImageViewBitmap(R.id.wsc_pos, p.position(context, x.position, 20, 18));
         ink(c, R.id.wsc_pos, INK_LIGHT, INK_DARK, night);
 
         int pictureDp = 0;
@@ -606,7 +672,7 @@ final class widgetStandings {
         }
 
         // 6 + 26 + 6 left, 6 between the text and the picture
-        int textMax = Math.max(40, columnDp - (6 + 26 + 6 + 6) - pictureDp);
+        int textMax = Math.max(40, columnDp - (6 + 18 + 6 + 6) - pictureDp);
         String name = nameOf(x, drivers, false);
 
         c.setImageViewBitmap(R.id.wsc_name, p.fit(context, name, R.font.good_timing_bd, nameSp, textMax));
@@ -631,8 +697,7 @@ final class widgetStandings {
         plate(c, R.id.wsk_base, R.id.wsk_glow, R.id.wsk_edge, team, night);
         c.setImageViewBitmap(R.id.wsk_accent, p.accent);
         c.setInt(R.id.wsk_accent, "setColorFilter", team);
-        c.setImageViewBitmap(R.id.wsk_pos, p.fit(context, String.valueOf(x.position),
-                R.font.audiowide, 16, 18));
+        c.setImageViewBitmap(R.id.wsk_pos, p.position(context, x.position, 16, 18));
         ink(c, R.id.wsk_pos, INK_LIGHT, INK_DARK, night);
 
         boolean gap = drivers && index > 0;
