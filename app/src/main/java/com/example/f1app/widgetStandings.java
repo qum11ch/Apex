@@ -55,11 +55,15 @@ final class widgetStandings {
 
     static final int DRIVERS = 0;
     static final int TEAMS = 1;
-    private static final int MAX_ROWS = 8;
+    private static final int MAX_ROWS = 10;
 
-    // 4 widths * 4 heights = 16 (RemoteViews accepts at most 16): narrow, two medium ones, wide
-    private static final int[] WIDTHS = {170, 240, 275, 360};
-    private static final int[] HEIGHTS = {110, 210, 250, 305};
+    // every entry is the smallest size at which the next row (or the footer) fits;
+    // the launcher takes the biggest entry that fits into the widget. 16 is the limit of RemoteViews
+    private static final int[][] SIZES = {
+            {170, 110}, {170, 122}, {170, 162}, {170, 202}, {170, 242},
+            {240, 110}, {240, 146}, {240, 198}, {240, 250}, {240, 302},
+            {360, 110}, {360, 146}, {360, 198}, {360, 232}, {360, 284}, {360, 336}
+    };
 
     private static final int CARD_DP = 48;
     private static final int COMPACT_DP = 36;
@@ -269,12 +273,15 @@ final class widgetStandings {
         boolean night = isNight(context, false);
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            if (SIZES.length > 16) {
+                throw new IllegalStateException("RemoteViews accepts at most 16 size variants");
+            }
+
             Map<SizeF, RemoteViews> views = new LinkedHashMap<>();
 
-            for (int w : WIDTHS) {
-                for (int h : HEIGHTS) {
-                    views.put(new SizeF(w, h), build(context, s, w, h, mode, prepared, night));
-                }
+            for (int[] size : SIZES) {
+                views.put(new SizeF(size[0], size[1]),
+                        build(context, s, size[0], size[1], mode, prepared, night));
             }
 
             manager.updateAppWidget(id, new RemoteViews(views));
