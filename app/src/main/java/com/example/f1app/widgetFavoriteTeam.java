@@ -35,7 +35,7 @@ final class widgetFavoriteTeam {
     private static final String KEY = "state";
     private static final int[] WIDTHS = {170, 240, 360};
     // RemoteViews accepts at most 16 size variants: keep WIDTHS * HEIGHTS <= 16
-    private static final int[] HEIGHTS = {140, 190, 210, 230, 260};
+    private static final int[] HEIGHTS = {140, 190, 210, 230, 250};
 
     private widgetFavoriteTeam() {
     }

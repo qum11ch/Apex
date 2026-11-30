@@ -61,7 +61,7 @@ final class widgetUserPredictions {
     private static final String PREFS = "widget_user_predictions";
     private static final String KEY = "state";
     private static final int[] WIDTHS = {170, 240, 360};
-    private static final int[] HEIGHTS = {140, 190, 230, 260};
+    private static final int[] HEIGHTS = {140, 190, 230, 250};
     private static final int ROW_DP = 24;
     private static final int RIBBON_DP = 34;
     private static final int RIBBON_SIZE = 5;

@@ -512,6 +512,9 @@ final class widgetStandings {
             perColumn = rows;
         }
 
+        android.util.Log.d("WidgetRows", (drivers ? "drivers " : "teams ") + widthDp + "x" + heightDp
+                + " rows=" + rows + " perColumn=" + perColumn + " footer=" + footer);
+
         int columnDp = wide ? (widthDp - 24 - 6) / 2 : widthDp - 24;
         double leader = number(list.get(0).points);
 
