@@ -523,12 +523,6 @@ final class widgetStandings {
                     : medium(context, x, i, mode, columnDp, leader, nameSp, subSp, p, night);
             int target = i < perColumn ? R.id.ws_list : R.id.ws_list_2;
 
-            // wide: the free height is shared evenly between the rows of a column
-            if (wide && i != 0 && i != perColumn) {
-                v.addView(target, new RemoteViews(context.getPackageName(),
-                        R.layout.widget_standings_gap));
-            }
-
             v.addView(target, row);
         }
 
