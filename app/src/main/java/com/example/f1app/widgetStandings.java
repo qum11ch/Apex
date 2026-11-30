@@ -662,6 +662,29 @@ final class widgetStandings {
         paint.setColor(Color.WHITE);
         paint.setTextAlign(Paint.Align.CENTER);
 
+        if (digits.length() > 1) {
+            // two digits: the natural spacing of the font, centred; the size shrinks to the column
+            float natural = sp;
+            float maxWidth = maxDp * metrics.density;
+
+            while (natural > sp * 0.6f) {
+                paint.setTextSize(TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, natural, metrics));
+
+                if (paint.measureText(digits) <= maxWidth) {
+                    break;
+                }
+
+                natural -= 1f;
+            }
+
+            Paint.FontMetrics fm = paint.getFontMetrics();
+            int w = Math.max(1, (int) Math.ceil(paint.measureText(digits)));
+            int h = (int) Math.ceil(fm.descent - fm.ascent) + 2;
+            Bitmap single = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
+            new Canvas(single).drawText(digits, w / 2f, -fm.ascent + 1, paint);
+            return single;
+        }
+
         float maxPx = maxDp * metrics.density;
         float size = sp;
         float cell;
