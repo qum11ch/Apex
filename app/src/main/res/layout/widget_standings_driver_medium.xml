@@ -47,9 +47,9 @@
             android:id="@+id/wsc_photo"
             android:layout_width="44dp"
             android:layout_height="match_parent"
+            android:layout_marginBottom="3dp"
             android:contentDescription="@null"
-            android:paddingTop="4dp"
-            android:scaleType="fitStart" />
+            android:scaleType="fitXY" />
 
         <LinearLayout
             android:layout_width="0dp"

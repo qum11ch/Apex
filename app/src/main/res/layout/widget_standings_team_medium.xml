@@ -93,9 +93,7 @@
             android:id="@+id/wsc_car"
             android:layout_width="56dp"
             android:layout_height="match_parent"
-            android:layout_marginTop="5dp"
-            android:layout_marginBottom="5dp"
             android:contentDescription="@null"
-            android:scaleType="centerCrop" />
+            android:scaleType="fitXY" />
     </LinearLayout>
 </FrameLayout>

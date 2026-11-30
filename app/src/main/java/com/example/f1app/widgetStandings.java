@@ -88,6 +88,82 @@ final class widgetStandings {
     // the left mark of a narrow plate: 4dp wide, the corner is the corner of the plate
     private static final int ACCENT_DP = 4;
     private static final int PLATE_RADIUS_DP = 12;
+    private static final int CAR_INSET_DP = 5;
+    private static final int EDGE_DP = 1;
+
+    /** The car of the medium size: placed like centerCrop, faded on the left, cut by the right corners of the plate. */
+    private static Bitmap carCard(Context context, Bitmap car) {
+        float density = context.getResources().getDisplayMetrics().density;
+        int w = Math.round(CAR_MEDIUM_DP * density);
+        int h = Math.round(CARD_DP * density);
+        int inset = Math.round(CAR_INSET_DP * density);
+        float edge = EDGE_DP * density;
+        float radius = PLATE_RADIUS_DP * density - edge;
+
+        Bitmap placed = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
+        Canvas canvas = new Canvas(placed);
+        float areaH = h - 2f * inset;
+        float scale = Math.max(w / (float) car.getWidth(), areaH / car.getHeight());
+        float dw = car.getWidth() * scale;
+        float dh = car.getHeight() * scale;
+        float left = (w - dw) / 2f;
+        float top = inset + (areaH - dh) / 2f;
+
+        canvas.save();
+        canvas.clipRect(0, inset, w, h - inset);
+        canvas.drawBitmap(car, null, new RectF(left, top, left + dw, top + dh),
+                new Paint(Paint.FILTER_BITMAP_FLAG));
+        canvas.restore();
+
+        Bitmap faded = fadeLeft(placed, 0.35f);
+        Bitmap result = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
+        Canvas out = new Canvas(result);
+        out.drawBitmap(faded, 0, 0, null);
+
+        // only the right corners are round: top-left, top-right, bottom-right, bottom-left
+        Path path = new Path();
+        path.addRoundRect(new RectF(0, edge, w - edge, h - edge),
+                new float[]{0, 0, radius, radius, radius, radius, 0, 0}, Path.Direction.CW);
+
+        Bitmap mask = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
+        Paint fill = new Paint(Paint.ANTI_ALIAS_FLAG);
+        fill.setColor(Color.WHITE);
+        new Canvas(mask).drawPath(path, fill);
+
+        Paint dstIn = new Paint();
+        dstIn.setXfermode(new PorterDuffXfermode(PorterDuff.Mode.DST_IN));
+        out.drawBitmap(mask, 0, 0, dstIn);
+        mask.recycle();
+        return result;
+    }
+
+    private static final int PHOTO_TOP_DP = 4;
+    private static final int PHOTO_LIFT_DP = 3;
+    private static final int PHOTO_FADE_DP = 14;
+
+    /** The portrait of the medium size: starts 4dp from the top, melts into the plate at the bottom. */
+    private static Bitmap photoCard(Context context, Bitmap photo) {
+        float density = context.getResources().getDisplayMetrics().density;
+        int w = Math.round(PHOTO_DP * density);
+        int h = Math.round((CARD_DP - PHOTO_LIFT_DP) * density);
+        int top = Math.round(PHOTO_TOP_DP * density);
+        int fade = Math.round(PHOTO_FADE_DP * density);
+
+        Bitmap out = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
+        Canvas canvas = new Canvas(out);
+        float scale = w / (float) photo.getWidth();
+
+        canvas.drawBitmap(photo, null, new RectF(0, top, w, top + photo.getHeight() * scale),
+                new Paint(Paint.FILTER_BITMAP_FLAG));
+
+        Paint melt = new Paint();
+        melt.setShader(new LinearGradient(0, h - fade, 0, h, 0xFF000000, 0x00000000,
+                Shader.TileMode.CLAMP));
+        melt.setXfermode(new PorterDuffXfermode(PorterDuff.Mode.DST_IN));
+        canvas.drawRect(0, 0, w, h, melt);
+        return out;
+    }
+
 
     private static final Map<String, Integer> BRAND = new HashMap<>();
 
@@ -246,6 +322,7 @@ final class widgetStandings {
 
                 if (photo != null) {
                     p.media.put("p:" + x.label, photo);
+                    p.media.put("pm:" + x.label, photoCard(context, photo));
                 }
 
                 if (!x.familyName.isEmpty()) {
@@ -263,7 +340,7 @@ final class widgetStandings {
 
                 if (car != null) {
                     // the nose of the car melts away into the plate
-                    p.media.put("c:" + x.constructorId, fadeLeft(car, 0.35f));
+                    p.media.put("c:" + x.constructorId, carCard(context, car));
                 }
 
                 Bitmap logo = widgetTeamLogo.load(context, x.constructorId);
@@ -302,6 +379,55 @@ final class widgetStandings {
         new Canvas(bitmap).drawPath(path, paint);
         return bitmap;
     }
+
+    /** The lineup of the team: two drivers. */
+    private static String actualLineup(String lineup) {
+        if (lineup == null || lineup.isEmpty()) {
+            return "";
+        }
+
+        String[] names = lineup.split("\\s*·\\s*");
+        return names.length <= 2 ? lineup : names[0] + " · " + names[1];
+    }
+
+    /** The biggest size from maxSp down to minSp at which every text fits. */
+    private static float fitSize(Context context, List<String> texts, int fontRes, float maxSp,
+                                 float minSp, int maxDp) {
+        android.util.DisplayMetrics metrics = context.getResources().getDisplayMetrics();
+        Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        Typeface typeface = null;
+
+        try {
+            typeface = ResourcesCompat.getFont(context, fontRes);
+        } catch (RuntimeException ignored) {
+            // the system font stays
+        }
+
+        if (typeface != null) {
+            paint.setTypeface(typeface);
+        }
+
+        float maxPx = maxDp * metrics.density;
+
+        for (float sp = maxSp; sp >= minSp; sp -= 0.5f) {
+            paint.setTextSize(TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, sp, metrics));
+            boolean fits = true;
+
+            for (String text : texts) {
+                if (paint.measureText(text) > maxPx) {
+                    fits = false;
+                    break;
+                }
+            }
+
+            if (fits) {
+                return sp;
+            }
+        }
+
+        return minSp;
+    }
+
 
 
     private static RemoteViews build(Context context, widgetSnapshot s, int widthDp,
@@ -368,13 +494,27 @@ final class widgetStandings {
         float nameSp = commonSize(context, names, R.font.good_timing_bd, maxSp,
                 nameBudget(small, wide, drivers, columnDp));
 
+        float subSp = 11f;
+
+        if (!small && !wide && !drivers) {
+            List<String> lines = new ArrayList<>();
+
+            for (int i = 0; i < rows; i++) {
+                lines.add(actualLineup(list.get(i).lineup));
+            }
+
+            subSp = fitSize(context, lines, R.font.good_timing_bd, 11f, 8f,
+                    nameBudget(false, false, false, columnDp));
+        }
+
+
         for (int i = 0; i < rows; i++) {
             widgetSnapshot.Standing x = list.get(i);
             RemoteViews row = small
                     ? compact(context, x, i, mode, columnDp, leader, nameSp, p, night)
                     : wide
                     ? wideCard(context, x, mode, columnDp, nameSp, p, night)
-                    : medium(context, x, i, mode, columnDp, leader, nameSp, p, night);
+                    : medium(context, x, i, mode, columnDp, leader, nameSp, subSp, p, night);
             int target = i < perColumn ? R.id.ws_list : R.id.ws_list_2;
 
             // wide: the free height is shared evenly between the rows of a column
@@ -578,7 +718,7 @@ final class widgetStandings {
 
     /** Medium, one column: the name and the team (or the lineup) on the left, the points and the gap on the right. */
     private static RemoteViews medium(Context context, widgetSnapshot.Standing x, int index,
-                                      int mode, int columnDp, double leader, float nameSp,
+                                      int mode, int columnDp, double leader, float nameSp,float subSp,
                                       Prepared p, boolean night) {
         boolean drivers = mode == DRIVERS;
         RemoteViews c = new RemoteViews(context.getPackageName(), drivers
@@ -588,7 +728,7 @@ final class widgetStandings {
         c.setImageViewBitmap(R.id.wsc_pos, p.position(context, x.position, 20, 22));
         ink(c, R.id.wsc_pos, INK_LIGHT, INK_DARK, night);
 
-        Bitmap picture = p.media.get(drivers ? "p:" + x.label : "c:" + x.constructorId);
+        Bitmap picture = p.media.get(drivers ? "pm:" + x.label : "c:" + x.constructorId);
         int pictureId = drivers ? R.id.wsc_photo : R.id.wsc_car;
 
         c.setViewVisibility(pictureId, picture == null ? View.GONE : View.VISIBLE);
@@ -603,7 +743,7 @@ final class widgetStandings {
         int leftMax = Math.max(48, columnDp - used);
 
         String name = nameOf(x, drivers, false);
-        String sub = drivers ? shortTeam(x.teamName) : x.lineup;
+        String sub = drivers ? shortTeam(x.teamName) : actualLineup(x.lineup);
 
         c.setImageViewBitmap(R.id.wsc_name, p.fit(context, name, R.font.good_timing_bd, nameSp, leftMax));
         ink(c, R.id.wsc_name, INK_LIGHT, INK_DARK, night);
@@ -612,7 +752,9 @@ final class widgetStandings {
         c.setViewVisibility(R.id.wsc_sub, sub.isEmpty() ? View.GONE : View.VISIBLE);
 
         if (!sub.isEmpty()) {
-            c.setImageViewBitmap(R.id.wsc_sub, p.fit(context, sub, R.font.good_timing_bd, 11, leftMax));
+            c.setImageViewBitmap(R.id.wsc_sub, p.fit(context, sub, R.font.good_timing_bd,
+                    drivers ? 11 : subSp, leftMax));
+
             ink(c, R.id.wsc_sub, INK2_LIGHT, INK2_DARK, night);
         }
 
