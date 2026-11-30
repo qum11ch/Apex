@@ -55,6 +55,7 @@ final class widgetStandings {
 
     static final int DRIVERS = 0;
     static final int TEAMS = 1;
+    private static final int MAX_ROWS = 8;
 
     // 4 widths * 4 heights = 16 (RemoteViews accepts at most 16): narrow, two medium ones, wide
     private static final int[] WIDTHS = {170, 240, 275, 360};
@@ -72,7 +73,6 @@ final class widgetStandings {
     private static final int RIGHT_DP = 58;
     private static final int FOOTER_DP = 28;
     private static final int FOOTER_GAP_DP = 6;
-    private static final int MAX_ROWS = 6;
     private static final int LIST_ROWS = 5;
 
     // light and dark: the plate, its hairline, the texts, the strength of the glow of the team
@@ -479,10 +479,30 @@ final class widgetStandings {
 
         // as many rows as the height gives: no empty hole under the last place
         int rowDp = small ? COMPACT_DP : CARD_DP;
-        int fit = Math.max(1, (heightDp - CHROME_DP + GAP_DP) / (rowDp + GAP_DP));
-        int columns = wide ? 2 : 1;
-        int rows = Math.min(wide ? MAX_ROWS : LIST_ROWS, Math.min(fit * columns, list.size()));
-        int perColumn = wide ? (rows + 1) / 2 : rows;
+        int step = rowDp + GAP_DP;
+        // the height the rows may take; a row costs its height and the gap under it
+        int free = heightDp - CHROME_DP + GAP_DP;
+        int rows;
+        int perColumn;
+        boolean footer = false;
+
+        if (wide) {
+            boolean race = hasRace(s, now);
+            int byHeight = Math.max(1, free / step);
+            int withFooter = (free - FOOTER_DP - FOOTER_GAP_DP) / step;
+            // the footer wins when it leaves at least three rows in a column
+            int per = race && withFooter >= 3 ? withFooter : byHeight;
+
+            rows = Math.min(MAX_ROWS, Math.min(per * 2, list.size()));
+            perColumn = (rows + 1) / 2;
+            footer = race && free - perColumn * step >= FOOTER_DP + FOOTER_GAP_DP;
+        } else {
+            int fit = Math.max(1, free / step);
+
+            rows = Math.min(LIST_ROWS, Math.min(fit, list.size()));
+            perColumn = rows;
+        }
+
         int columnDp = wide ? (widthDp - 24 - 6) / 2 : widthDp - 24;
         double leader = number(list.get(0).points);
 
@@ -526,12 +546,8 @@ final class widgetStandings {
             v.addView(target, row);
         }
 
-        if (wide && hasRace(s, now)) {
-            int used = CHROME_DP + perColumn * (CARD_DP + GAP_DP) - GAP_DP;
-
-            if (heightDp - used >= FOOTER_DP + FOOTER_GAP_DP) {
-                drawFooter(context, v, s, widthDp, p, night);
-            }
+        if (wide && footer) {
+            drawFooter(context, v, s, widthDp, p, night);
         }
 
         Intent open = new Intent(context, drivers

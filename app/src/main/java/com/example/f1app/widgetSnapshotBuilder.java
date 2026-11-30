@@ -31,8 +31,8 @@ import java.util.HashMap;
  */
 final class widgetSnapshotBuilder {
 
-    private static final int DRIVERS = 6;
-    private static final int TEAMS = 6;
+    private static final int DRIVERS = 8;
+    private static final int TEAMS = 8;
     private static final long HOUR_MS = 3_600_000L;
     private static final long STANDINGS_TTL_MS = 3 * HOUR_MS;
     private static final long WEATHER_NEAR_TTL_MS = 3 * HOUR_MS;

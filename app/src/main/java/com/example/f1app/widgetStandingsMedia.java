@@ -36,7 +36,7 @@ final class widgetStandingsMedia {
     private static final long RECHECK_MS = 24L * 60 * 60 * 1000;
     private static final int PHOTO_PX = 200;
     private static final int CAR_PX = 320;
-    private static final int TOP = 6;
+    private static final int TOP = 8;
 
     private static final ExecutorService IO = Executors.newSingleThreadExecutor();
     private static final Handler MAIN = new Handler(Looper.getMainLooper());
