@@ -27,6 +27,8 @@ import java.util.LinkedHashMap;
 import java.util.Locale;
 import java.util.Map;
 
+import android.view.Gravity;
+
 final class widgetFavoriteTeam {
     private static int generation;
     private static final String PREFS = "widget_favorite_team";
@@ -274,7 +276,7 @@ final class widgetFavoriteTeam {
         int[] hidden = {
                 R.id.wt_stats, R.id.wt_extra, R.id.wt_results_group, R.id.wt_action,
                 R.id.wt_stale, R.id.wt_name, R.id.wt_season, R.id.wt_car, R.id.wt_car_side,
-                R.id.wt_title, R.id.wt_wash, R.id.wt_summary_box,
+                R.id.wt_title, R.id.wt_wash, R.id.wt_summary_box, R.id.wt_car_wide,
                 R.id.wt_logo_box, R.id.wt_lineup, R.id.wt_podiums_card, R.id.wt_poles_card
         };
 
@@ -413,14 +415,29 @@ final class widgetFavoriteTeam {
 
         boolean bandShown = carBand
                 && widgetTeamCar.bind(context, v, R.id.wt_car, teamId, season);
-        boolean sideShown = carSide
+
+        // tall wide widget: the car stands at the right of the name and the drivers
+        boolean wideShown = wide && height >= 250 && showLineup
+                && widgetTeamCar.bind(context, v, R.id.wt_car_wide, teamId, season);
+
+        boolean sideShown = !wideShown && carSide
                 && widgetTeamCar.bind(context, v, R.id.wt_car_side, teamId, season);
+
+        v.setViewVisibility(R.id.wt_car, bandShown ? View.VISIBLE : View.GONE);
+        v.setViewVisibility(R.id.wt_car_side, sideShown ? View.VISIBLE : View.GONE);
+        v.setViewVisibility(R.id.wt_car_wide, wideShown ? View.VISIBLE : View.GONE);
+
+        // with the car the summary stands right under the drivers; without it the free height is
+        // shared evenly above and under the summary
+        v.setInt(R.id.wt_summary_box, "setGravity",
+                wideShown ? Gravity.TOP : Gravity.CENTER_VERTICAL);
 
         v.setViewVisibility(R.id.wt_car, bandShown ? View.VISIBLE : View.GONE);
         v.setViewVisibility(R.id.wt_car_side, sideShown ? View.VISIBLE : View.GONE);
 
         String name = team.isEmpty() ? data.optString("teamName") : team;
-        int nameWidth = width - 24 - (logo ? 32 : 0) - (sideShown ? 116 : 0);
+        int nameWidth = width - 24 - (logo ? 32 : 0) - (sideShown ? 116 : 0)
+                - (wideShown ? 128 : 0);
 
         widgetFavoriteDriver.image(context, v, R.id.wt_name, shortName(name),
                 R.font.good_timing_bd, 17, Math.max(60, nameWidth), 2);
