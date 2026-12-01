@@ -4,6 +4,7 @@ import android.app.Dialog;
 import android.os.Looper;
 import android.view.ViewGroup;
 import android.view.Window;
+import android.widget.Button;
 
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
@@ -18,17 +19,25 @@ import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.functions.FirebaseFunctions;
 import com.google.firebase.functions.HttpsCallableResult;
 
-import java.util.Collections;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Objects;
 
-/** Consent gate placed after form validation, immediately before submission. */
+/**
+ * Consent to the public leaderboard: the gate before a prediction is sent (notice 2)
+ * and the actions of the switch in the legal information (status, enable, disable).
+ */
 public final class publicLeaderboardConsent {
 
-    private static final int NOTICE_VERSION = 1;
+    private static final int NOTICE_VERSION = 2;
 
     private publicLeaderboardConsent() {
+    }
+
+    private static Map<String, Object> noticePayload() {
+        Map<String, Object> payload = new HashMap<>();
+        payload.put("noticeVersion", NOTICE_VERSION);
+        return payload;
     }
 
     public static Task<HttpsCallableResult> submit(
@@ -47,6 +56,122 @@ public final class publicLeaderboardConsent {
 
     public static boolean isCancelled(Exception error) {
         return error instanceof ConsentCancelledException;
+    }
+
+    /** True while the consent of the user is in force, whatever the notice version. */
+    public static Task<Boolean> loadStatus(FirebaseFunctions functions) {
+        return functions.getHttpsCallable("getPublicLeaderboardConsent")
+                .call(noticePayload())
+                .continueWith(task -> {
+                    Object raw = task.getResult().getData();
+
+                    if (!(raw instanceof Map)) {
+                        throw new IllegalStateException("Invalid consent response");
+                    }
+
+                    return Boolean.TRUE.equals(((Map<?, ?>) raw).get("active"));
+                });
+    }
+
+    /** Shows notice 2 and records the consent without sending a prediction. */
+    public static Task<Void> enable(AppCompatActivity activity, FirebaseFunctions functions) {
+        TaskCompletionSource<Void> source = new TaskCompletionSource<>();
+
+        if (Looper.myLooper() != Looper.getMainLooper() || !canShow(activity)) {
+            source.trySetException(new ConsentCancelledException());
+            return source.getTask();
+        }
+
+        Dialog dialog = createDialog(activity, R.layout.dialog_public_leaderboard_consent);
+        Button accept = dialog.findViewById(R.id.leaderboardConsentAccept);
+        accept.setText(R.string.leaderboard_consent_v2_accept_enable);
+
+        dialog.setOnCancelListener(ignored ->
+                source.trySetException(new ConsentCancelledException()));
+
+        dialog.findViewById(R.id.leaderboardConsentCancel)
+                .setOnClickListener(view -> dialog.cancel());
+
+        accept.setOnClickListener(view -> {
+            accept.setEnabled(false);
+            dialog.setOnCancelListener(null);
+            dialog.dismiss();
+
+            Map<String, Object> payload = new HashMap<>();
+            payload.put("accepted", true);
+            payload.put("noticeVersion", NOTICE_VERSION);
+
+            functions.getHttpsCallable("grantPublicLeaderboardConsent")
+                    .call(payload)
+                    .addOnSuccessListener(result -> source.trySetResult(null))
+                    .addOnFailureListener(source::trySetException);
+        });
+
+        showSized(activity, dialog);
+        return source.getTask();
+    }
+
+    /** Asks for confirmation and withdraws the consent. */
+    public static Task<Void> disable(AppCompatActivity activity, FirebaseFunctions functions) {
+        TaskCompletionSource<Void> source = new TaskCompletionSource<>();
+
+        if (Looper.myLooper() != Looper.getMainLooper() || !canShow(activity)) {
+            source.trySetException(new ConsentCancelledException());
+            return source.getTask();
+        }
+
+        Dialog dialog = createDialog(activity, R.layout.dialog_public_leaderboard_revoke);
+        Button confirm = dialog.findViewById(R.id.leaderboardRevokeConfirm);
+
+        dialog.setOnCancelListener(ignored ->
+                source.trySetException(new ConsentCancelledException()));
+
+        dialog.findViewById(R.id.leaderboardRevokeCancel)
+                .setOnClickListener(view -> dialog.cancel());
+
+        confirm.setOnClickListener(view -> {
+            confirm.setEnabled(false);
+            dialog.setOnCancelListener(null);
+            dialog.dismiss();
+
+            functions.getHttpsCallable("revokePublicLeaderboardConsent")
+                    .call(new HashMap<String, Object>())
+                    .addOnSuccessListener(result -> source.trySetResult(null))
+                    .addOnFailureListener(source::trySetException);
+        });
+
+        showSized(activity, dialog);
+        return source.getTask();
+    }
+
+    private static boolean canShow(AppCompatActivity activity) {
+        return !activity.isFinishing()
+                && !activity.isDestroyed()
+                && activity.getLifecycle().getCurrentState()
+                .isAtLeast(Lifecycle.State.STARTED);
+    }
+
+    private static Dialog createDialog(AppCompatActivity activity, int layout) {
+        Dialog dialog = new Dialog(activity);
+        dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
+        dialog.setContentView(layout);
+        dialog.setCanceledOnTouchOutside(true);
+        return dialog;
+    }
+
+    private static void showSized(AppCompatActivity activity, Dialog dialog) {
+        dialog.show();
+        Window window = dialog.getWindow();
+
+        if (window != null) {
+            window.setBackgroundDrawableResource(android.R.color.transparent);
+            int margin = Math.round(32 * activity.getResources().getDisplayMetrics().density);
+            int width = Math.max(
+                    1,
+                    activity.getResources().getDisplayMetrics().widthPixels - margin
+            );
+            window.setLayout(width, ViewGroup.LayoutParams.WRAP_CONTENT);
+        }
     }
 
     private static final class ConsentCancelledException extends Exception {
@@ -99,7 +224,7 @@ public final class publicLeaderboardConsent {
             completion.getTask().addOnCompleteListener(task -> cleanup());
 
             functions.getHttpsCallable("getPublicLeaderboardConsent")
-                    .call(Collections.emptyMap())
+                    .call(noticePayload())
                     .addOnSuccessListener(result -> {
                         if (!active()) {
                             cancel();
@@ -143,10 +268,7 @@ public final class publicLeaderboardConsent {
             return !completion.getTask().isComplete()
                     && ownerUid != null
                     && Objects.equals(ownerUid, FirebaseAuth.getInstance().getUid())
-                    && !activity.isFinishing()
-                    && !activity.isDestroyed()
-                    && activity.getLifecycle().getCurrentState()
-                    .isAtLeast(Lifecycle.State.STARTED);
+                    && canShow(activity);
         }
 
         private void showNotice() {
@@ -155,41 +277,27 @@ public final class publicLeaderboardConsent {
                 return;
             }
 
-            dialog = new Dialog(activity);
-            dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
-            dialog.setContentView(R.layout.dialog_public_leaderboard_consent);
-            dialog.setCanceledOnTouchOutside(true);
+            dialog = createDialog(activity, R.layout.dialog_public_leaderboard_consent);
             dialog.setOnCancelListener(ignored -> cancel());
+
+            Button accept = dialog.findViewById(R.id.leaderboardConsentAccept);
+            accept.setText(R.string.leaderboard_consent_v2_accept_submit);
 
             dialog.findViewById(R.id.leaderboardConsentCancel)
                     .setOnClickListener(view -> cancel());
 
-            dialog.findViewById(R.id.leaderboardConsentAccept)
-                    .setOnClickListener(view -> {
-                        if (!active() || sending) {
-                            return;
-                        }
+            accept.setOnClickListener(view -> {
+                if (!active() || sending) {
+                    return;
+                }
 
-                        dialog.findViewById(R.id.leaderboardConsentAccept)
-                                .setEnabled(false);
-                        dialog.findViewById(R.id.leaderboardConsentCancel)
-                                .setEnabled(false);
-                        dialog.dismiss();
-                        send(true);
-                    });
+                accept.setEnabled(false);
+                dialog.findViewById(R.id.leaderboardConsentCancel).setEnabled(false);
+                dialog.dismiss();
+                send(true);
+            });
 
-            dialog.show();
-            Window window = dialog.getWindow();
-
-            if (window != null) {
-                window.setBackgroundDrawableResource(android.R.color.transparent);
-                int margin = Math.round(32 * activity.getResources().getDisplayMetrics().density);
-                int width = Math.max(
-                        1,
-                        activity.getResources().getDisplayMetrics().widthPixels - margin
-                );
-                window.setLayout(width, ViewGroup.LayoutParams.WRAP_CONTENT);
-            }
+            showSized(activity, dialog);
         }
 
         private void send(boolean acceptedNow) {

@@ -19,13 +19,21 @@ import androidx.core.view.WindowCompat;
 import androidx.core.view.WindowInsetsCompat;
 import androidx.core.view.WindowInsetsControllerCompat;
 
+import com.google.android.gms.tasks.Task;
 import com.google.android.material.switchmaterial.SwitchMaterial;
+import com.google.firebase.auth.FirebaseAuth;
+import com.google.firebase.functions.FirebaseFunctions;
 
-/** Links to the legal documents and the switch for statistics and crash reports. */
+/** Links to the legal documents, the switch for statistics and crash reports and the leaderboard switch. */
 public class legalInfoActivity extends AppCompatActivity {
 
     private static final String PRIVACY_URL = "https://qum11ch.github.io/Apex/privacy/";
     private static final String TERMS_URL = "https://qum11ch.github.io/Apex/terms/";
+
+    private FirebaseFunctions functions;
+    private SwitchMaterial leaderboardSwitch;
+    private boolean leaderboardSyncing;
+    private boolean leaderboardBusy;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -59,6 +67,99 @@ public class legalInfoActivity extends AppCompatActivity {
                 diagnosticsConsent.set(getApplicationContext(), checked));
 
         findViewById(R.id.diagnosticsRow).setOnClickListener(v -> diagnosticsSwitch.toggle());
+
+        setupLeaderboardSwitch();
+    }
+
+    @Override
+    protected void onStart() {
+        super.onStart();
+        loadLeaderboardStatus();
+    }
+
+    private boolean signedIn() {
+        return FirebaseAuth.getInstance().getCurrentUser() != null;
+    }
+
+    private void setupLeaderboardSwitch() {
+        View card = findViewById(R.id.leaderboardCard);
+
+        if (!signedIn()) {
+            card.setVisibility(View.GONE);
+            return;
+        }
+
+        functions = FirebaseFunctions.getInstance();
+        leaderboardSwitch = findViewById(R.id.leaderboardSwitch);
+        leaderboardSwitch.setEnabled(false);
+
+        leaderboardSwitch.setOnCheckedChangeListener((button, checked) -> {
+            if (!leaderboardSyncing) {
+                changeLeaderboard(checked);
+            }
+        });
+
+        findViewById(R.id.leaderboardRow).setOnClickListener(v -> {
+            if (leaderboardSwitch.isEnabled()) {
+                leaderboardSwitch.toggle();
+            } else {
+                loadLeaderboardStatus();
+            }
+        });
+    }
+
+    private void setLeaderboardChecked(boolean value) {
+        leaderboardSyncing = true;
+        leaderboardSwitch.setChecked(value);
+        leaderboardSyncing = false;
+    }
+
+    private void loadLeaderboardStatus() {
+        if (leaderboardSwitch == null || leaderboardBusy || !signedIn()) {
+            return;
+        }
+
+        leaderboardBusy = true;
+
+        publicLeaderboardConsent.loadStatus(functions)
+                .addOnCompleteListener(this, task -> {
+                    leaderboardBusy = false;
+
+                    if (task.isSuccessful()) {
+                        setLeaderboardChecked(Boolean.TRUE.equals(task.getResult()));
+                        leaderboardSwitch.setEnabled(true);
+                    } else {
+                        leaderboardSwitch.setEnabled(false);
+                        Toast.makeText(this, R.string.leaderboard_switch_load_error,
+                                Toast.LENGTH_SHORT).show();
+                    }
+                });
+    }
+
+    private void changeLeaderboard(boolean enable) {
+        leaderboardBusy = true;
+        leaderboardSwitch.setEnabled(false);
+
+        Task<Void> task = enable
+                ? publicLeaderboardConsent.enable(this, functions)
+                : publicLeaderboardConsent.disable(this, functions);
+
+        task.addOnCompleteListener(this, done -> {
+            leaderboardBusy = false;
+            leaderboardSwitch.setEnabled(true);
+
+            if (done.isSuccessful()) {
+                setLeaderboardChecked(enable);
+                return;
+            }
+
+            setLeaderboardChecked(!enable);
+
+            if (!publicLeaderboardConsent.isCancelled(done.getException())) {
+                Toast.makeText(this, R.string.leaderboard_switch_error,
+                        Toast.LENGTH_SHORT).show();
+            }
+        });
     }
 
     private void closeScreen() {

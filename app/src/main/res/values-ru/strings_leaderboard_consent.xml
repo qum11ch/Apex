@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="leaderboard_consent_v2_title">Публичный рейтинг</string>
+    <string name="leaderboard_consent_v2_intro">Участие добровольное. Если вы согласитесь, вы появитесь в общей таблице лидеров.</string>
+    <string name="leaderboard_consent_v2_visible_title">Что увидят другие игроки</string>
+    <string name="leaderboard_consent_v2_visible_1">•  Никнейм и аватар</string>
+    <string name="leaderboard_consent_v2_visible_2">•  Очки, место в рейтинге и статистика прогнозов</string>
+    <string name="leaderboard_consent_v2_visible_3">•  Публичный профиль: награды, любимый пилот или команда, цвет шапки</string>
+    <string name="leaderboard_consent_v2_private_title">Что останется личным</string>
+    <string name="leaderboard_consent_v2_private_1">•  Ваши ответы на прогнозы</string>
+    <string name="leaderboard_consent_v2_withdraw_title">Отказаться можно в любой момент</string>
+    <string name="leaderboard_consent_v2_withdraw">Отключите участие в разделе «Правовая информация» → «Участие в публичном рейтинге». Профиль и место сразу исчезнут из таблицы. Место и очки обновляются после расчёта результатов прогнозов.</string>
+    <string name="leaderboard_consent_v2_accept_submit">Согласен, отправить</string>
+    <string name="leaderboard_consent_v2_accept_enable">Согласен</string>
+    <string name="leaderboard_consent_v2_cancel">Отмена</string>
+
+    <string name="leaderboard_switch_title">Участие в публичном рейтинге</string>
+    <string name="leaderboard_switch_summary">Ник, аватар, очки и награды видны другим игрокам. При выключении профиль скрывается из таблицы.</string>
+    <string name="leaderboard_switch_error">Не удалось изменить настройку. Проверьте соединение и попробуйте снова.</string>
+    <string name="leaderboard_switch_load_error">Не удалось загрузить настройку рейтинга. Нажмите на строку, чтобы повторить.</string>
+
+    <string name="leaderboard_revoke_title">Выйти из публичного рейтинга?</string>
+    <string name="leaderboard_revoke_message">Ваш профиль и место исчезнут из таблицы лидеров для всех игроков. Ваши прогнозы и награды сохранятся.\n\nВернуться можно в любой момент, но очки прошлых сезонов в таблице не восстановятся.</string>
+    <string name="leaderboard_revoke_confirm">Выйти из рейтинга</string>
+    <string name="leaderboard_revoke_cancel">Отмена</string>
+</resources>
