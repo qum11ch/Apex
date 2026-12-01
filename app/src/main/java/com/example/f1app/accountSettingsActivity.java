@@ -296,6 +296,9 @@ public class accountSettingsActivity extends AppCompatActivity {
 
         logoutButton.setOnClickListener(v -> logout());
 
+        findViewById(R.id.legalInfoButton).setOnClickListener(v ->
+                startActivity(new Intent(this, legalInfoActivity.class)));
+
         networkNotice.watch(this, changeAvatarLayout, changeBackgroundLayout,
                 changeUsernameLayout, changeEmailButton, changePasswordButton, deleteButton);
     }
