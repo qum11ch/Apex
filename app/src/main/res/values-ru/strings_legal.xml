@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="reg_consent_age">Мне исполнилось 14 лет</string>
+    <string name="reg_consent_terms">Я принимаю %1$s и %2$s и даю согласие на обработку моих персональных данных, в том числе на их передачу за рубеж (Google Firebase)</string>
+    <string name="reg_consent_privacy_link">Политику конфиденциальности</string>
+    <string name="reg_consent_terms_link">Пользовательское соглашение</string>
+</resources>
