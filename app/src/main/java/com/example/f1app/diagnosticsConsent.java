@@ -63,8 +63,13 @@ public final class diagnosticsConsent {
 
         FirebaseAnalytics.getInstance(context).setAnalyticsCollectionEnabled(enabled);
         // crash reports come from release builds only: debug crashes stay out of the statistics
-        FirebaseCrashlytics.getInstance()
-                .setCrashlyticsCollectionEnabled(enabled && !BuildConfig.DEBUG);
+        FirebaseCrashlytics crashlytics = FirebaseCrashlytics.getInstance();
+        crashlytics.setCrashlyticsCollectionEnabled(enabled && !BuildConfig.DEBUG);
+
+        if (!enabled) {
+            // a crash that happened without consent must not be sent after a later "allow"
+            crashlytics.deleteUnsentReports();
+        }
     }
 
     /** Shows the question once, on the first visit to the main screen after this version. */
