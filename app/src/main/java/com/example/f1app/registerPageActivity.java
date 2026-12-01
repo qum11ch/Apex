@@ -98,6 +98,7 @@ public class registerPageActivity extends AppCompatActivity {
 
     private ActivityResultLauncher<PickVisualMediaRequest> avatarPicker;
     private Uri selectedAvatarUri;
+    private registrationConsentBlock consentBlock;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -148,6 +149,7 @@ public class registerPageActivity extends AppCompatActivity {
 
         registerButton = findViewById(R.id.registerButton);
         registerProgress = findViewById(R.id.registerProgress);
+        consentBlock = registrationConsentBlock.attach(this, this::updateRegisterButtonState);
 
         avatarImage = findViewById(R.id.avatarImage);
         avatarInitial = findViewById(R.id.avatarInitial);
@@ -1300,7 +1302,10 @@ public class registerPageActivity extends AppCompatActivity {
                         && password.length() >= 6;
 
         registerButton.setEnabled(
-                fieldsValid && !registrationInProgress
+                fieldsValid
+                        && consentBlock != null
+                        && consentBlock.isAccepted()
+                        && !registrationInProgress
         );
     }
 
