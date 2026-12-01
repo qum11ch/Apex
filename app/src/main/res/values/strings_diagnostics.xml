@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="diag_consent_title">Help improve Apex?</string>
+    <string name="diag_consent_message">The app can send crash reports and anonymous usage statistics (device model, Android and app version, screens opened) to Google Firebase. No advertising ID is used and no ads are shown. You can change this later in Legal information.</string>
+    <string name="diag_consent_allow">Allow</string>
+    <string name="diag_consent_deny">Don’t allow</string>
+</resources>

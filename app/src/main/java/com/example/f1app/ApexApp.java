@@ -1,12 +1,16 @@
 package com.example.f1app;
 
+import android.app.Activity;
 import android.app.Application;
 import android.content.Context;
 import android.content.res.Configuration;
+import android.os.Bundle;
+
+import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 
 import com.google.firebase.FirebaseApp;
 import com.google.firebase.auth.FirebaseAuth;
-import com.google.firebase.crashlytics.FirebaseCrashlytics;
 
 /** Only keeps the application context for the on-disk API cache (see cachedJsonRequest). */
 public class ApexApp extends Application {
@@ -24,8 +28,42 @@ public class ApexApp extends Application {
             return;
         }
 
-        // crash reports come from release builds only: debug crashes stay out of the statistics
-        FirebaseCrashlytics.getInstance().setCrashlyticsCollectionEnabled(!BuildConfig.DEBUG);
+        // analytics and crash reports run only when the user agreed (off by default in the manifest);
+        // debug builds never send crash reports
+        diagnosticsConsent.apply(this);
+
+        registerActivityLifecycleCallbacks(new ActivityLifecycleCallbacks() {
+            @Override
+            public void onActivityResumed(@NonNull Activity activity) {
+                if (activity instanceof MainActivity) {
+                    diagnosticsConsent.askIfNeeded(activity);
+                }
+            }
+
+            @Override
+            public void onActivityCreated(@NonNull Activity activity, @Nullable Bundle state) {
+            }
+
+            @Override
+            public void onActivityStarted(@NonNull Activity activity) {
+            }
+
+            @Override
+            public void onActivityPaused(@NonNull Activity activity) {
+            }
+
+            @Override
+            public void onActivityStopped(@NonNull Activity activity) {
+            }
+
+            @Override
+            public void onActivitySaveInstanceState(@NonNull Activity activity, @NonNull Bundle state) {
+            }
+
+            @Override
+            public void onActivityDestroyed(@NonNull Activity activity) {
+            }
+        });
 
         FirebaseAuth.getInstance().addAuthStateListener(auth -> {
             widgetFavoriteDriver.updateAll(getApplicationContext());

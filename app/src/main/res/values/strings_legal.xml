@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="reg_consent_age">I am at least 14 years old</string>
+    <string name="reg_consent_terms">I accept the %1$s and the %2$s and consent to the processing of my personal data, including its transfer abroad (Google Firebase)</string>
+    <string name="reg_consent_privacy_link">Privacy Policy</string>
+    <string name="reg_consent_terms_link">Terms of Use</string>
+</resources>
