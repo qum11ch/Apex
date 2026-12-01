@@ -414,7 +414,7 @@
         <item quantity="other">%1$s начнётся через %2$d минуты</item>
     </plurals>
     <string name="notify_end_line">Сессия «%1$s» завершена</string>
-    <string name="notify_end_detail">Результаты уже в приложении</string>
+    <string name="notify_end_detail">Результаты скоро появятся в приложении</string>
     <string name="notify_pred_title_many">Открылись новые прогнозы</string>
     <string name="notify_pred_row_deadline">до %1$s</string>
     <string name="notify_pred_more">и ещё %1$d</string>
@@ -1348,7 +1348,7 @@
     <string name="podium_pole">Поул</string>
     <string name="podium_fastest">Быстрый круг</string>
 
-    <string name="fact_climber">Больше всех обогнал</string>
+    <string name="fact_climber">Отыграно позиций</string>
     <string name="fact_retired">Сошли</string>
     <string name="fact_retired_value">%1$d из %2$d</string>
     <string name="race_laps_total">Кругов: %1$d</string>

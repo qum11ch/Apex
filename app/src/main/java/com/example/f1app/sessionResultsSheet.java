@@ -40,6 +40,7 @@ public class sessionResultsSheet extends neuroBaseSheet {
     private static final String ARG_KEY = "key";
     private static final String ARG_JSON = "json";
     private static final int NEUTRAL = 0xFF8E8E93;
+    private static final String NO_TIME = "\u2014";
     private static final Map<String, Integer> BRIGHT = new HashMap<>();
 
     private static final class Entry {
@@ -157,6 +158,11 @@ public class sessionResultsSheet extends neuroBaseSheet {
                     } else {
                         e.right = q1;
                         e.sub = q1.isEmpty() ? "" : "Q1";
+                    }
+
+                    // the API can know the order before it has the times
+                    if (e.right.isEmpty()) {
+                        e.right = NO_TIME;
                     }
                 } else {
                     JSONObject time = o.optJSONObject("Time");

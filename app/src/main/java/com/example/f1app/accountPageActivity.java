@@ -78,8 +78,9 @@ public class accountPageActivity extends AppCompatActivity {
     private String currentDriverChoice, currentTeamChoice;
 
     private RelativeLayout header;
-
     private String currentSeason;
+
+    private static final String PROFILE_CACHE = "accountPage|";
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -263,6 +264,12 @@ public class accountPageActivity extends AppCompatActivity {
         ImageButton settings = findViewById(R.id.settings_button);
 
         settings.setOnClickListener(view -> {
+            FirebaseUser profileUser = auth.getCurrentUser();
+
+            if (profileUser != null) {
+                cachedList.removeExtra(PROFILE_CACHE + profileUser.getUid());
+            }
+
             Intent intent = new Intent(
                     accountPageActivity.this,
                     accountSettingsActivity.class
@@ -361,13 +368,31 @@ public class accountPageActivity extends AppCompatActivity {
             return;
         }
 
-        main_content.setVisibility(View.GONE);
-        loadingProgress.setVisibility(View.VISIBLE);
+        FirebaseUser cachedUser = auth.getCurrentUser();
+        String[] cached = cachedUser == null
+                ? null
+                : cachedList.getExtra(PROFILE_CACHE + cachedUser.getUid());
 
-        int grey = ContextCompat.getColor(this, R.color.grey);
+        if (cached != null) {
+            // already loaded once in this session: show it at once, refresh quietly below
+            String cachedColor = cached[1];
 
-        driver_layout.setBackground(cardBg(grey, true));
-        team_layout.setBackground(cardBg(grey, true));
+            if (cachedColor != null && cachedColor.matches("^#[0-9A-Fa-f]{6}$")) {
+                header.setBackgroundColor(Color.parseColor(cachedColor));
+            } else {
+                header.setBackgroundColor(getColor(R.color.account_settings_header_color));
+            }
+
+            showMainContent(cached[0]);
+        } else {
+            main_content.setVisibility(View.GONE);
+            loadingProgress.setVisibility(View.VISIBLE);
+
+            int grey = ContextCompat.getColor(this, R.color.grey);
+
+            driver_layout.setBackground(cardBg(grey, true));
+            team_layout.setBackground(cardBg(grey, true));
+        }
 
         userInfoRestarts = 0;
         getUserInfo();
@@ -524,6 +549,8 @@ public class accountPageActivity extends AppCompatActivity {
                         String choiceTeam =
                                 snapshot.child("choiceTeam")
                                         .getValue(String.class);
+
+                        cachedList.putExtra(PROFILE_CACHE + uid, publicUsername, backgroundColor);
 
                         currentDriverChoice =
                                 isNullChoice(choiceDriver)

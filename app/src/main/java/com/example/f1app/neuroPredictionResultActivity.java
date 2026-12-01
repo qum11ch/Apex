@@ -51,7 +51,6 @@ import java.time.ZonedDateTime;
 import java.time.format.DateTimeFormatter;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
@@ -397,8 +396,6 @@ public class neuroPredictionResultActivity extends AppCompatActivity {
 
                                         String sprintEventTime = sprintQualiDate + " " + fixedTimeSprint;
 
-                                        Integer isStreetCircuit = isStreetCircuit(circuitId);
-
                                         Integer finalGpRound = gpRound;
                                         rootRef.child("circuits").child(circuitId)
                                                 .addListenerForSingleValueEvent(new ValueEventListener() {
@@ -406,6 +403,9 @@ public class neuroPredictionResultActivity extends AppCompatActivity {
                                                     public void onDataChange(@NonNull DataSnapshot snapshot) {
                                                         String circuitLength = snapshot.child("length").getValue(String.class);
                                                         String circuitCorners = snapshot.child("turnsCount").getValue(String.class);
+
+                                                        Boolean streetValue = snapshot.child("isStreetCircuit").getValue(Boolean.class);
+                                                        Integer isStreetCircuit = Boolean.TRUE.equals(streetValue) ? 1 : 0;
 
                                                         Double lat = snapshot.child("lat").getValue(Double.class);
                                                         Double lng = snapshot.child("lng").getValue(Double.class);
@@ -1147,16 +1147,6 @@ public class neuroPredictionResultActivity extends AppCompatActivity {
                             .stopShimmer();
                 })
                 .start();
-    }
-
-    public static Integer isStreetCircuit(String circuitId){
-        String[] street_circuits_list = {"albert_park", "baku", "monaco", "villeneuve", "jeddah",
-                "vegas", "miami", "marina_bay", "madring"};
-        if (Arrays.asList(street_circuits_list).contains(circuitId)){
-            return 1;
-        }else{
-            return 0;
-        }
     }
 
     private String formatDateForUser(String utcDateTime) {

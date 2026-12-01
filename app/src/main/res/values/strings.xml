@@ -436,7 +436,7 @@
         <item quantity="other">%1$s starts in %2$d minutes</item>
     </plurals>
     <string name="notify_end_line">The %1$s session has ended</string>
-    <string name="notify_end_detail">Results are already in the app</string>
+    <string name="notify_end_detail">Results will appear in the app soon</string>
     <string name="notify_pred_title_many">New predictions are open</string>
     <string name="notify_pred_row_deadline">until %1$s</string>
     <string name="notify_pred_more">and %1$d more</string>
