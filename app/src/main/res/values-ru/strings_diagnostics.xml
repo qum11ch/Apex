@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="diag_consent_title">Помочь улучшить Apex?</string>
+    <string name="diag_consent_message">Приложение может отправлять в Google Firebase отчёты о сбоях и обезличенную статистику использования (модель устройства, версия Android и приложения, открытые экраны). Рекламный идентификатор не используется, реклама не показывается. Выбор можно изменить позже в разделе «Правовая информация».</string>
+    <string name="diag_consent_allow">Разрешить</string>
+    <string name="diag_consent_deny">Не разрешать</string>
+</resources>
