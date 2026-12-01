@@ -6,6 +6,7 @@ import android.content.res.Configuration;
 
 import com.google.firebase.FirebaseApp;
 import com.google.firebase.auth.FirebaseAuth;
+import com.google.firebase.crashlytics.FirebaseCrashlytics;
 
 /** Only keeps the application context for the on-disk API cache (see cachedJsonRequest). */
 public class ApexApp extends Application {
@@ -22,6 +23,9 @@ public class ApexApp extends Application {
         if (FirebaseApp.getApps(this).isEmpty()) {
             return;
         }
+
+        // crash reports come from release builds only: debug crashes stay out of the statistics
+        FirebaseCrashlytics.getInstance().setCrashlyticsCollectionEnabled(!BuildConfig.DEBUG);
 
         FirebaseAuth.getInstance().addAuthStateListener(auth -> {
             widgetFavoriteDriver.updateAll(getApplicationContext());
