@@ -36,6 +36,11 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 
+import android.widget.Toast;
+import androidx.appcompat.app.AlertDialog;
+import com.google.firebase.auth.FirebaseAuth;
+import com.google.firebase.auth.FirebaseUser;
+
 public class publicProfileActivity extends AppCompatActivity {
 
     public static final String EXTRA_UID = "profileUid";
@@ -82,6 +87,12 @@ public class publicProfileActivity extends AppCompatActivity {
     private LinearLayout scopeTabs;
     private final Map<String, View> ratingRows = new LinkedHashMap<>();
     private final Map<String, TextView> scopeTabViews = new LinkedHashMap<>();
+
+    private static final String[] REPORT_REASONS = {
+            "name", "avatar", "impersonation", "other"
+    };
+
+    private View reportButton;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -131,6 +142,9 @@ public class publicProfileActivity extends AppCompatActivity {
         findViewById(R.id.backButton)
                 .setOnClickListener(v -> finish());
 
+        reportButton = findViewById(R.id.reportButton);
+        reportButton.setOnClickListener(v -> showReportDialog());
+
         content.setVisibility(View.VISIBLE);
         name.setText("");
         initial.setText("");
@@ -156,6 +170,15 @@ public class publicProfileActivity extends AppCompatActivity {
         if (!validUid(profileUid)) {
             showError(R.string.public_profile_invalid, false);
             return;
+        }
+
+        View reportButton = findViewById(R.id.reportButton);
+        FirebaseUser current = FirebaseAuth.getInstance().getCurrentUser();
+
+        if (current != null && current.getUid().equals(profileUid)) {
+            reportButton.setVisibility(View.GONE);
+        } else {
+            reportButton.setOnClickListener(v -> showReportDialog());
         }
 
         if ("global".equals(requestedScope)) {
@@ -219,6 +242,7 @@ public class publicProfileActivity extends AppCompatActivity {
         name.setText("");
         initial.setText("");
 
+        reportButton.setVisibility(View.GONE);
         stats.setVisibility(View.GONE);
 
         GlideApp.with(avatar).clear(avatar);
@@ -302,6 +326,14 @@ public class publicProfileActivity extends AppCompatActivity {
                     }
 
                     content.setVisibility(View.VISIBLE);
+
+                    FirebaseUser current = FirebaseAuth.getInstance().getCurrentUser();
+
+                    reportButton.setVisibility(
+                            current != null && current.getUid().equals(profileUid)
+                                    ? View.GONE
+                                    : View.VISIBLE
+                    );
 
                     loadPublicStatistics(request);
 
@@ -942,6 +974,53 @@ public class publicProfileActivity extends AppCompatActivity {
                             favoriteDriverImage,
                             favoriteDriverState
                     );
+                });
+    }
+
+    private void showReportDialog() {
+        if (FirebaseAuth.getInstance().getCurrentUser() == null) {
+            Toast.makeText(this, R.string.report_sign_in_required,
+                    Toast.LENGTH_LONG).show();
+            return;
+        }
+
+        String[] labels = {
+                getString(R.string.report_reason_name),
+                getString(R.string.report_reason_avatar),
+                getString(R.string.report_reason_impersonation),
+                getString(R.string.report_reason_other)
+        };
+
+        final int[] selected = {0};
+
+        new AlertDialog.Builder(this)
+                .setTitle(R.string.report_title)
+                .setSingleChoiceItems(labels, 0,
+                        (dialog, which) -> selected[0] = which)
+                .setPositiveButton(R.string.report_send,
+                        (dialog, which) -> sendReport(REPORT_REASONS[selected[0]]))
+                .setNegativeButton(android.R.string.cancel, null)
+                .show();
+    }
+
+    private void sendReport(String reason) {
+        Map<String, Object> data = new HashMap<>();
+        data.put("profileUid", profileUid);
+        data.put("reason", reason);
+
+        FirebaseFunctions.getInstance("us-central1")
+                .getHttpsCallable("reportPublicProfile")
+                .call(data)
+                .addOnSuccessListener(result -> {
+                    if (isFinishing() || isDestroyed()) return;
+                    Toast.makeText(this, R.string.report_sent,
+                            Toast.LENGTH_LONG).show();
+                })
+                .addOnFailureListener(exception -> {
+                    Log.e("PublicProfile", "Failed to send report", exception);
+                    if (isFinishing() || isDestroyed()) return;
+                    Toast.makeText(this, R.string.report_failed,
+                            Toast.LENGTH_LONG).show();
                 });
     }
 
