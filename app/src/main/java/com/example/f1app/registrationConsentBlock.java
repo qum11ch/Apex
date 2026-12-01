@@ -1,5 +1,6 @@
 package com.example.f1app;
 
+import android.animation.AnimatorInflater;
 import android.app.Activity;
 import android.content.ActivityNotFoundException;
 import android.content.Intent;
@@ -11,6 +12,7 @@ import android.text.TextPaint;
 import android.text.method.LinkMovementMethod;
 import android.text.style.ClickableSpan;
 import android.view.Gravity;
+import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.CheckBox;
@@ -21,13 +23,13 @@ import android.widget.TextView;
 import androidx.annotation.NonNull;
 import androidx.core.content.ContextCompat;
 import androidx.core.widget.CompoundButtonCompat;
-import androidx.core.widget.TextViewCompat;
 
 /**
  * Two required checkboxes shown above the register button: the user is at least
  * 14 years old, and accepts the privacy policy and the terms of use.
  * Each row is a checkbox plus a separate label, so the box stays level with the
- * first line of a multi-line label.
+ * first line of a multi-line label. The register button is dimmed to half opacity
+ * while it is disabled.
  */
 public final class registrationConsentBlock {
 
@@ -46,11 +48,6 @@ public final class registrationConsentBlock {
         return ageBox.isChecked() && termsBox.isChecked();
     }
 
-    /** Full opacity when the button can be pressed, half transparent otherwise. */
-    public static void applyButtonLook(View button) {
-        button.setAlpha(button.isEnabled() ? 1f : 0.5f);
-    }
-
     /**
      * Inserts the block between the favourite cards and the register button.
      * The layout file does not have to change.
@@ -58,24 +55,25 @@ public final class registrationConsentBlock {
     public static registrationConsentBlock attach(Activity activity, Runnable onChanged) {
         View buttonLayout = activity.findViewById(R.id.registerButton_layout);
         View anchor = activity.findViewById(R.id.favDriverTeams_layout);
+        View registerButton = activity.findViewById(R.id.registerButton);
         ViewGroup parent = (ViewGroup) buttonLayout.getParent();
 
         float density = activity.getResources().getDisplayMetrics().density;
 
-        CheckBox ageBox = checkBox(activity, onChanged);
-        TextView ageLabel = label(activity, activity.getString(R.string.reg_consent_age));
-        ageLabel.setOnClickListener(view -> ageBox.toggle());
+        // half opacity whenever the button is disabled, whoever changes its state
+        registerButton.setStateListAnimator(
+                AnimatorInflater.loadStateListAnimator(activity, R.animator.register_button_state)
+        );
 
+        CheckBox ageBox = checkBox(activity, onChanged);
         CheckBox termsBox = checkBox(activity, onChanged);
-        TextView termsLabel = label(activity, termsText(activity));
-        termsLabel.setOnClickListener(view -> termsBox.toggle());
 
         LinearLayout block = new LinearLayout(activity);
         block.setId(View.generateViewId());
         block.setOrientation(LinearLayout.VERTICAL);
-        block.addView(row(activity, ageBox, ageLabel));
+        block.addView(row(activity, ageBox, activity.getString(R.string.reg_consent_age)));
 
-        View termsRow = row(activity, termsBox, termsLabel);
+        View termsRow = row(activity, termsBox, termsText(activity));
         LinearLayout.LayoutParams termsParams = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT
@@ -99,7 +97,7 @@ public final class registrationConsentBlock {
         return new registrationConsentBlock(ageBox, termsBox);
     }
 
-    private static LinearLayout row(Activity activity, CheckBox box, TextView label) {
+    private static LinearLayout row(Activity activity, CheckBox box, CharSequence text) {
         float density = activity.getResources().getDisplayMetrics().density;
 
         LinearLayout row = new LinearLayout(activity);
@@ -115,13 +113,19 @@ public final class registrationConsentBlock {
                 ViewGroup.LayoutParams.WRAP_CONTENT
         ));
 
-        LinearLayout.LayoutParams labelParams = new LinearLayout.LayoutParams(
-                0,
-                ViewGroup.LayoutParams.WRAP_CONTENT,
-                1f
-        );
-        labelParams.setMarginStart(Math.round(8 * density));
-        row.addView(label, labelParams);
+        // inflated from XML so it gets exactly the same text appearance and weight
+        // as the section titles (TextStyle.Gram.Regular.ForInfo + textStyle=normal)
+        TextView label = (TextView) LayoutInflater.from(activity)
+                .inflate(R.layout.view_register_consent_label, row, false);
+        label.setText(text);
+        label.setLinkTextColor(ContextCompat.getColor(activity, R.color.text_color_main));
+        label.setMovementMethod(LinkMovementMethod.getInstance());
+        // the box drawable has its own inner padding; this puts the first text line level with it
+        label.setPadding(0, Math.round(6 * density), 0, 0);
+        ((LinearLayout.LayoutParams) label.getLayoutParams())
+                .setMarginStart(Math.round(8 * density));
+        label.setOnClickListener(view -> box.toggle());
+        row.addView(label);
         return row;
     }
 
@@ -140,22 +144,6 @@ public final class registrationConsentBlock {
         ));
         box.setOnCheckedChangeListener((button, checked) -> onChanged.run());
         return box;
-    }
-
-    private static TextView label(Activity activity, CharSequence text) {
-        float density = activity.getResources().getDisplayMetrics().density;
-
-        TextView label = new TextView(activity);
-        label.setText(text);
-        TextViewCompat.setTextAppearance(label, R.style.TextStyle_Gram_Regular_ForInfo);
-
-        int main = ContextCompat.getColor(activity, R.color.text_color_main);
-        label.setTextColor(main);
-        label.setLinkTextColor(main);
-        label.setMovementMethod(LinkMovementMethod.getInstance());
-        // the box drawable has its own inner padding; this puts the first text line level with it
-        label.setPadding(0, Math.round(6 * density), 0, 0);
-        return label;
     }
 
     private static CharSequence termsText(Activity activity) {
