@@ -842,12 +842,14 @@ public class logInPageActivity extends AppCompatActivity {
                 Toast.LENGTH_SHORT
         ).show();
 
-        startActivity_seasonData(
-                logInPageActivity.this,
-                accountPageActivity.class,
-                currentSeason
-        );
-        finish();
+        Intent main = new Intent(logInPageActivity.this, MainActivity.class);
+        Intent account = new Intent(logInPageActivity.this, accountPageActivity.class);
+
+        if (currentSeason != null) {
+            account.putExtra("currentSeason", currentSeason);
+        }
+
+        startActivities(new Intent[]{main, account});
     }
 
     private void showMigrationError() {

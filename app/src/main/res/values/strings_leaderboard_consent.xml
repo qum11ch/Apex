@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="leaderboard_consent_v2_title">Public leaderboard</string>
+    <string name="leaderboard_consent_v2_intro">Taking part is optional. If you agree, you will appear in the shared leaderboard.</string>
+    <string name="leaderboard_consent_v2_visible_title">Other players will see</string>
+    <string name="leaderboard_consent_v2_visible_1">•  Your nickname and avatar</string>
+    <string name="leaderboard_consent_v2_visible_2">•  Your points, rank and prediction statistics</string>
+    <string name="leaderboard_consent_v2_visible_3">•  Your public profile: awards, favourite driver or team and header colour</string>
+    <string name="leaderboard_consent_v2_private_title">Stays private</string>
+    <string name="leaderboard_consent_v2_private_1">•  Your prediction answers</string>
+    <string name="leaderboard_consent_v2_withdraw_title">You can opt out at any time</string>
+    <string name="leaderboard_consent_v2_withdraw">Turn it off in Legal information → Public leaderboard. Your profile and rank disappear from the table at once. Rank and points are updated after prediction results are calculated.</string>
+    <string name="leaderboard_consent_v2_accept_submit">Agree and submit</string>
+    <string name="leaderboard_consent_v2_accept_enable">Agree</string>
+    <string name="leaderboard_consent_v2_cancel">Cancel</string>
+
+    <string name="leaderboard_switch_title">Public leaderboard</string>
+    <string name="leaderboard_switch_summary">Your nickname, avatar, points and awards are visible to other players. Turning it off hides your profile from the table.</string>
+    <string name="leaderboard_switch_error">Couldn’t change the setting. Check your connection and try again.</string>
+    <string name="leaderboard_switch_load_error">Couldn’t load the leaderboard setting. Tap the row to retry.</string>
+
+    <string name="leaderboard_revoke_title">Leave the public leaderboard?</string>
+    <string name="leaderboard_revoke_message">Your profile and rank will disappear from the leaderboard for all players. Your predictions and awards stay with you.\n\nYou can come back at any time, but points from past seasons will not return to the table.</string>
+    <string name="leaderboard_revoke_confirm">Leave leaderboard</string>
+    <string name="leaderboard_revoke_cancel">Cancel</string>
+</resources>

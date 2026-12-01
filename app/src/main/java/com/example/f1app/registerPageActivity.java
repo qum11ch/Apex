@@ -1528,7 +1528,6 @@ public class registerPageActivity extends AppCompatActivity {
         Map<String, Object> updates = new HashMap<>();
         updates.put("/users/" + uid, profile);
         updates.put("/loginIndex/" + login.toLowerCase(Locale.ROOT), uid);
-        updates.put("/publicProfiles/" + uid + "/username", publicUsername);
 
         FirebaseDatabase.getInstance()
                 .getReference()

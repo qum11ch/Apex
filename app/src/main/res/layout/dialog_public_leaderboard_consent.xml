@@ -23,25 +23,131 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:accessibilityHeading="true"
-                android:text="@string/leaderboard_consent_title"
+                android:text="@string/leaderboard_consent_v2_title"
                 android:textAppearance="@style/TextStyle.Gram.Regular.Simple"
-                android:textStyle="bold"
                 android:textColor="@color/text_color_main"
-                android:textSize="20sp" />
+                android:textSize="20sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:text="@string/leaderboard_consent_v2_intro"
+                android:textAppearance="@style/TextStyle.Gram.Regular.Simple"
+                android:textColor="@color/text_color_main"
+                android:textSize="14sp" />
+
+            <androidx.cardview.widget.CardView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="16dp"
+                app:cardBackgroundColor="@color/account_settings_input_color"
+                app:cardCornerRadius="14dp"
+                app:cardElevation="0dp">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:padding="14dp">
+
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="@string/leaderboard_consent_v2_visible_title"
+                        android:textAllCaps="true"
+                        android:textAppearance="@style/TextStyle.Gram.Regular.Simple"
+                        android:textColor="@color/neuro_accent"
+                        android:textSize="12sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:text="@string/leaderboard_consent_v2_visible_1"
+                        android:textAppearance="@style/TextStyle.Gram.Regular.Simple"
+                        android:textColor="@color/text_color_main"
+                        android:textSize="14sp" />
+
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="6dp"
+                        android:text="@string/leaderboard_consent_v2_visible_2"
+                        android:textAppearance="@style/TextStyle.Gram.Regular.Simple"
+                        android:textColor="@color/text_color_main"
+                        android:textSize="14sp" />
+
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="6dp"
+                        android:text="@string/leaderboard_consent_v2_visible_3"
+                        android:textAppearance="@style/TextStyle.Gram.Regular.Simple"
+                        android:textColor="@color/text_color_main"
+                        android:textSize="14sp" />
+                </LinearLayout>
+            </androidx.cardview.widget.CardView>
+
+            <androidx.cardview.widget.CardView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                app:cardBackgroundColor="@color/account_settings_input_color"
+                app:cardCornerRadius="14dp"
+                app:cardElevation="0dp">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:padding="14dp">
+
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="@string/leaderboard_consent_v2_private_title"
+                        android:textAllCaps="true"
+                        android:textAppearance="@style/TextStyle.Gram.Regular.Simple"
+                        android:textColor="@color/neuro_accent"
+                        android:textSize="12sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:text="@string/leaderboard_consent_v2_private_1"
+                        android:textAppearance="@style/TextStyle.Gram.Regular.Simple"
+                        android:textColor="@color/text_color_main"
+                        android:textSize="14sp" />
+                </LinearLayout>
+            </androidx.cardview.widget.CardView>
 
             <TextView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="16dp"
-                android:text="@string/leaderboard_consent_message"
+                android:text="@string/leaderboard_consent_v2_withdraw_title"
                 android:textAppearance="@style/TextStyle.Gram.Regular.Simple"
                 android:textColor="@color/text_color_main"
-                android:textSize="14sp" />
+                android:textSize="13sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:text="@string/leaderboard_consent_v2_withdraw"
+                android:textAppearance="@style/TextStyle.Gram.Regular.Simple"
+                android:textColor="@color/grey"
+                android:textSize="13sp" />
 
             <Button
-                style="@style/LogoutButtonStyle"
-                android:textStyle="bold"
                 android:id="@+id/leaderboardConsentAccept"
+                style="@style/LogoutButtonStyle"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="20dp"
@@ -50,10 +156,11 @@
                 android:gravity="center"
                 android:minHeight="48dp"
                 android:padding="12dp"
-                android:text="@string/leaderboard_consent_accept"
+                android:text="@string/leaderboard_consent_v2_accept_submit"
                 android:textAppearance="@style/TextStyle.Gram.Regular.Simple"
                 android:textColor="@color/neuro_accent"
-                android:textSize="14sp" />
+                android:textSize="14sp"
+                android:textStyle="bold" />
 
             <TextView
                 android:id="@+id/leaderboardConsentCancel"
@@ -65,13 +172,10 @@
                 android:gravity="center"
                 android:minHeight="48dp"
                 android:padding="12dp"
-                android:text="@string/leaderboard_consent_cancel"
+                android:text="@string/leaderboard_consent_v2_cancel"
                 android:textAppearance="@style/TextStyle.Gram.Regular.Simple"
                 android:textColor="@color/grey"
                 android:textSize="14sp" />
-
         </LinearLayout>
-
     </ScrollView>
-
 </androidx.cardview.widget.CardView>
