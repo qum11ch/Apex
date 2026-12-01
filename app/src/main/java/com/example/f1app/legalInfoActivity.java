@@ -1,7 +1,6 @@
 package com.example.f1app;
 
 import android.content.ActivityNotFoundException;
-import android.content.Intent;
 import android.net.Uri;
 import android.os.Bundle;
 import android.view.View;
@@ -11,6 +10,9 @@ import android.widget.Toast;
 import androidx.activity.EdgeToEdge;
 import androidx.activity.OnBackPressedCallback;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.browser.customtabs.CustomTabColorSchemeParams;
+import androidx.browser.customtabs.CustomTabsIntent;
+import androidx.core.content.ContextCompat;
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowCompat;
@@ -64,9 +66,19 @@ public class legalInfoActivity extends AppCompatActivity {
         overridePendingTransition(0, 0);
     }
 
+    /** Opens the page in a Custom Tab; falls back to a message when no browser is installed. */
     private void openLink(String url) {
+        CustomTabColorSchemeParams colors = new CustomTabColorSchemeParams.Builder()
+                .setToolbarColor(ContextCompat.getColor(this, R.color.account_settings_header_color))
+                .build();
+
+        CustomTabsIntent tab = new CustomTabsIntent.Builder()
+                .setDefaultColorSchemeParams(colors)
+                .setShowTitle(true)
+                .build();
+
         try {
-            startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url)));
+            tab.launchUrl(this, Uri.parse(url));
         } catch (ActivityNotFoundException e) {
             Toast.makeText(this, R.string.legal_info_no_browser, Toast.LENGTH_SHORT).show();
         }

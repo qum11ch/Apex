@@ -71,6 +71,7 @@ dependencies {
     implementation ("com.github.bumptech.glide:glide:5.0.9")
     annotationProcessor ("com.github.bumptech.glide:compiler:5.0.9")
     implementation("androidx.appcompat:appcompat:1.8.0")
+    implementation("androidx.browser:browser:1.10.0")
     annotationProcessor ("androidx.room:room-compiler:2.8.5")
     testImplementation("junit:junit:4.13.2")
     androidTestImplementation("androidx.test.ext:junit:1.3.0")
