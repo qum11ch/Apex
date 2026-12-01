@@ -1672,6 +1672,36 @@ public class accountSettingsActivity extends AppCompatActivity {
             return;
         }
 
+        // The public copy is skipped only when it is known that there is no consent.
+        // If the status cannot be read, the old behaviour stays: the server trigger
+        // removes the public profile of a user without consent.
+        publicLeaderboardConsent.loadStatus(FirebaseFunctions.getInstance())
+                .addOnCompleteListener(task -> {
+                    if (isFinishing() || isDestroyed()) {
+                        return;
+                    }
+
+                    boolean publishProfile = !task.isSuccessful()
+                            || Boolean.TRUE.equals(task.getResult());
+
+                    writeUsername(
+                            user,
+                            newUsername,
+                            publishProfile,
+                            progress,
+                            saveButton,
+                            cancelButton
+                    );
+                });
+    }
+
+    private void writeUsername(
+            FirebaseUser user,
+            String newUsername,
+            boolean publishProfile,
+            ProgressBar progress,
+            Button saveButton,
+            Button cancelButton) {
         String uid = user.getUid();
 
         Map<String, Object> updates = new HashMap<>();
@@ -1681,10 +1711,12 @@ public class accountSettingsActivity extends AppCompatActivity {
                 newUsername
         );
 
-        updates.put(
-                "/publicProfiles/" + uid + "/username",
-                newUsername
-        );
+        if (publishProfile) {
+            updates.put(
+                    "/publicProfiles/" + uid + "/username",
+                    newUsername
+            );
+        }
 
         FirebaseDatabase.getInstance()
                 .getReference()
