@@ -984,26 +984,62 @@ public class publicProfileActivity extends AppCompatActivity {
             return;
         }
 
-        String[] labels = {
-                getString(R.string.report_reason_name),
-                getString(R.string.report_reason_avatar),
-                getString(R.string.report_reason_impersonation),
-                getString(R.string.report_reason_other)
-        };
+        View view = getLayoutInflater().inflate(R.layout.dialog_report_profile, null);
 
-        final int[] selected = {0};
+        AlertDialog dialog = new AlertDialog.Builder(this)
+                .setView(view)
+                .create();
 
-        new AlertDialog.Builder(this)
-                .setTitle(R.string.report_title)
-                .setSingleChoiceItems(labels, 0,
-                        (dialog, which) -> selected[0] = which)
-                .setPositiveButton(R.string.report_send,
-                        (dialog, which) -> sendReport(REPORT_REASONS[selected[0]]))
-                .setNegativeButton(android.R.string.cancel, null)
-                .show();
+        RadioGroup group = view.findViewById(R.id.reportReasonGroup);
+        View progressView = view.findViewById(R.id.reportProgress);
+        View buttons = view.findViewById(R.id.reportButtons);
+        Button cancel = view.findViewById(R.id.cancelReportButton);
+        Button send = view.findViewById(R.id.sendReportButton);
+
+        cancel.setOnClickListener(v -> dialog.dismiss());
+
+        send.setOnClickListener(v -> {
+            int checked = group.getCheckedRadioButtonId();
+            String reason;
+
+            if (checked == R.id.reportReasonAvatar) {
+                reason = "avatar";
+            } else if (checked == R.id.reportReasonImpersonation) {
+                reason = "impersonation";
+            } else if (checked == R.id.reportReasonOther) {
+                reason = "other";
+            } else {
+                reason = "name";
+            }
+
+            buttons.setVisibility(View.GONE);
+            progressView.setVisibility(View.VISIBLE);
+            dialog.setCancelable(false);
+
+            sendReport(reason, dialog, buttons, progressView);
+        });
+
+        dialog.setCanceledOnTouchOutside(false);
+        dialog.show();
+
+        Window window = dialog.getWindow();
+
+        if (window != null) {
+            window.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
+
+            int margin = Math.round(24 * getResources().getDisplayMetrics().density);
+            int width = getResources().getDisplayMetrics().widthPixels;
+
+            window.setLayout(width - margin * 2, ViewGroup.LayoutParams.WRAP_CONTENT);
+        }
     }
 
-    private void sendReport(String reason) {
+    private void sendReport(
+            String reason,
+            AlertDialog dialog,
+            View buttons,
+            View progressView
+    ) {
         Map<String, Object> data = new HashMap<>();
         data.put("profileUid", profileUid);
         data.put("reason", reason);
@@ -1012,13 +1048,25 @@ public class publicProfileActivity extends AppCompatActivity {
                 .getHttpsCallable("reportPublicProfile")
                 .call(data)
                 .addOnSuccessListener(result -> {
+                    dialog.dismiss();
+
                     if (isFinishing() || isDestroyed()) return;
+
                     Toast.makeText(this, R.string.report_sent,
                             Toast.LENGTH_LONG).show();
                 })
                 .addOnFailureListener(exception -> {
                     Log.e("PublicProfile", "Failed to send report", exception);
-                    if (isFinishing() || isDestroyed()) return;
+
+                    if (isFinishing() || isDestroyed()) {
+                        dialog.dismiss();
+                        return;
+                    }
+
+                    progressView.setVisibility(View.GONE);
+                    buttons.setVisibility(View.VISIBLE);
+                    dialog.setCancelable(true);
+
                     Toast.makeText(this, R.string.report_failed,
                             Toast.LENGTH_LONG).show();
                 });

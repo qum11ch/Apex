@@ -1546,4 +1546,5 @@
     <string name="report_sent">Report sent. Thank you!</string>
     <string name="report_failed">Could not send the report. Please try again later.</string>
     <string name="report_sign_in_required">Sign in to report a profile.</string>
+    <string name="report_description">Choose a reason. The report will go to a moderator.</string>
 </resources>

@@ -1,0 +1,140 @@
+<?xml version="1.0" encoding="utf-8"?>
+<androidx.cardview.widget.CardView
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:backgroundTint="@color/colorPrimary"
+    app:cardCornerRadius="15dp"
+    app:cardElevation="15dp">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:paddingTop="30dp"
+        android:paddingBottom="30dp">
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="20dp"
+            android:layout_marginEnd="20dp"
+            android:gravity="center"
+            android:text="@string/report_title"
+            android:textAllCaps="true"
+            android:textAppearance="@style/TextStyle.GoodTiming.Bold.ForHeader"
+            android:textColor="@color/text_color_main"
+            android:textSize="21sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="20dp"
+            android:layout_marginTop="13dp"
+            android:layout_marginEnd="20dp"
+            android:text="@string/report_description"
+            android:textAlignment="center"
+            android:textAppearance="@style/TextStyle.Gram.Regular.Simple"
+            android:textColor="@color/grey" />
+
+        <RadioGroup
+            android:id="@+id/reportReasonGroup"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="20dp"
+            android:layout_marginTop="20dp"
+            android:layout_marginEnd="20dp"
+            android:checkedButton="@+id/reportReasonName"
+            android:orientation="vertical">
+
+            <RadioButton
+                android:id="@+id/reportReasonName"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:minHeight="48dp"
+                android:buttonTint="@color/red"
+                android:text="@string/report_reason_name"
+                android:textAppearance="@style/TextStyle.Gram.Regular.Simple"
+                android:textColor="@color/text_color_main" />
+
+            <RadioButton
+                android:id="@+id/reportReasonAvatar"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:minHeight="48dp"
+                android:buttonTint="@color/red"
+                android:text="@string/report_reason_avatar"
+                android:textAppearance="@style/TextStyle.Gram.Regular.Simple"
+                android:textColor="@color/text_color_main" />
+
+            <RadioButton
+                android:id="@+id/reportReasonImpersonation"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:minHeight="48dp"
+                android:buttonTint="@color/red"
+                android:text="@string/report_reason_impersonation"
+                android:textAppearance="@style/TextStyle.Gram.Regular.Simple"
+                android:textColor="@color/text_color_main" />
+
+            <RadioButton
+                android:id="@+id/reportReasonOther"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:minHeight="48dp"
+                android:buttonTint="@color/red"
+                android:text="@string/report_reason_other"
+                android:textAppearance="@style/TextStyle.Gram.Regular.Simple"
+                android:textColor="@color/text_color_main" />
+        </RadioGroup>
+
+        <ProgressBar
+            android:id="@+id/reportProgress"
+            android:layout_width="36dp"
+            android:layout_height="36dp"
+            android:layout_gravity="center_horizontal"
+            android:layout_marginTop="20dp"
+            android:visibility="gone" />
+
+        <LinearLayout
+            android:id="@+id/reportButtons"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="20dp"
+            android:layout_marginTop="20dp"
+            android:layout_marginEnd="20dp"
+            android:orientation="horizontal"
+            android:weightSum="2">
+
+            <Button
+                android:id="@+id/cancelReportButton"
+                style="@style/declineButtonStyle"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginEnd="5dp"
+                android:layout_weight="1"
+                android:maxHeight="30dp"
+                android:text="@string/cancel"
+                android:textAllCaps="true"
+                android:textAppearance="@style/TextStyle.GoodTiming.Regular"
+                android:textColor="@color/dark_grey"
+                android:textSize="14sp" />
+
+            <Button
+                android:id="@+id/sendReportButton"
+                style="@style/ButtonStyle"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="5dp"
+                android:layout_weight="1"
+                android:backgroundTint="@color/red"
+                android:text="@string/report_send"
+                android:textAllCaps="true"
+                android:textAppearance="@style/TextStyle.GoodTiming.Bold"
+                android:textColor="@color/white"
+                android:textSize="14sp" />
+        </LinearLayout>
+    </LinearLayout>
+</androidx.cardview.widget.CardView>
