@@ -390,24 +390,33 @@
                     android:id="@+id/avatarContainer"
                     android:layout_width="120dp"
                     android:layout_height="120dp"
-                    android:background="@drawable/avatar_bg"
-                    android:backgroundTint="@color/grey">
+                    android:background="@drawable/avatar_outer"
+                    android:padding="2dp">
 
-                    <com.google.android.material.imageview.ShapeableImageView
-                        android:id="@+id/avatarImage"
+                    <FrameLayout
                         android:layout_width="match_parent"
                         android:layout_height="match_parent"
-                        android:contentDescription="@string/change_avatar"
-                        android:scaleType="centerCrop" />
+                        android:background="@drawable/avatar_inner">
 
-                    <TextView
-                        android:id="@+id/avatarInitial"
-                        android:layout_width="match_parent"
-                        android:layout_height="match_parent"
-                        android:gravity="center"
-                        android:textColor="@color/text_color_main"
-                        android:textSize="30sp"
-                        android:textStyle="bold" />
+                        <com.google.android.material.imageview.ShapeableImageView
+                            android:id="@+id/avatarImage"
+                            android:layout_width="match_parent"
+                            android:layout_height="match_parent"
+                            android:layout_gravity="center"
+                            android:contentDescription="@string/change_avatar"
+                            android:scaleType="centerCrop"
+                            app:shapeAppearanceOverlay="@style/customRoundedImageView.Avatar" />
+
+                        <TextView
+                            android:id="@+id/avatarInitial"
+                            android:layout_width="match_parent"
+                            android:layout_height="match_parent"
+                            android:gravity="center"
+                            android:textColor="@color/text_color_secondary"
+                            android:textSize="38sp"
+                            android:textStyle="bold" />
+
+                    </FrameLayout>
 
                 </FrameLayout>
 

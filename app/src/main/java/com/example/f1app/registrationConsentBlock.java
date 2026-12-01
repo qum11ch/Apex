@@ -10,11 +10,13 @@ import android.text.Spanned;
 import android.text.TextPaint;
 import android.text.method.LinkMovementMethod;
 import android.text.style.ClickableSpan;
+import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.CheckBox;
 import android.widget.LinearLayout;
 import android.widget.RelativeLayout;
+import android.widget.TextView;
 
 import androidx.annotation.NonNull;
 import androidx.core.content.ContextCompat;
@@ -24,6 +26,8 @@ import androidx.core.widget.TextViewCompat;
 /**
  * Two required checkboxes shown above the register button: the user is at least
  * 14 years old, and accepts the privacy policy and the terms of use.
+ * Each row is a checkbox plus a separate label, so the box stays level with the
+ * first line of a multi-line label.
  */
 public final class registrationConsentBlock {
 
@@ -42,6 +46,11 @@ public final class registrationConsentBlock {
         return ageBox.isChecked() && termsBox.isChecked();
     }
 
+    /** Full opacity when the button can be pressed, half transparent otherwise. */
+    public static void applyButtonLook(View button) {
+        button.setAlpha(button.isEnabled() ? 1f : 0.5f);
+    }
+
     /**
      * Inserts the block between the favourite cards and the register button.
      * The layout file does not have to change.
@@ -53,27 +62,26 @@ public final class registrationConsentBlock {
 
         float density = activity.getResources().getDisplayMetrics().density;
 
-        CheckBox ageBox = box(
-                activity,
-                activity.getString(R.string.reg_consent_age),
-                onChanged
-        );
-        CheckBox termsBox = box(activity, termsText(activity), onChanged);
+        CheckBox ageBox = checkBox(activity, onChanged);
+        TextView ageLabel = label(activity, activity.getString(R.string.reg_consent_age));
+        ageLabel.setOnClickListener(view -> ageBox.toggle());
+
+        CheckBox termsBox = checkBox(activity, onChanged);
+        TextView termsLabel = label(activity, termsText(activity));
+        termsLabel.setOnClickListener(view -> termsBox.toggle());
 
         LinearLayout block = new LinearLayout(activity);
         block.setId(View.generateViewId());
         block.setOrientation(LinearLayout.VERTICAL);
-        block.addView(ageBox, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT
-        ));
+        block.addView(row(activity, ageBox, ageLabel));
 
+        View termsRow = row(activity, termsBox, termsLabel);
         LinearLayout.LayoutParams termsParams = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT
         );
-        termsParams.topMargin = Math.round(8 * density);
-        block.addView(termsBox, termsParams);
+        termsParams.topMargin = Math.round(12 * density);
+        block.addView(termsRow, termsParams);
 
         RelativeLayout.LayoutParams blockParams = new RelativeLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
@@ -91,23 +99,63 @@ public final class registrationConsentBlock {
         return new registrationConsentBlock(ageBox, termsBox);
     }
 
-    private static CheckBox box(Activity activity, CharSequence text, Runnable onChanged) {
+    private static LinearLayout row(Activity activity, CheckBox box, TextView label) {
+        float density = activity.getResources().getDisplayMetrics().density;
+
+        LinearLayout row = new LinearLayout(activity);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(Gravity.TOP);
+        row.setLayoutParams(new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT
+        ));
+
+        row.addView(box, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT
+        ));
+
+        LinearLayout.LayoutParams labelParams = new LinearLayout.LayoutParams(
+                0,
+                ViewGroup.LayoutParams.WRAP_CONTENT,
+                1f
+        );
+        labelParams.setMarginStart(Math.round(8 * density));
+        row.addView(label, labelParams);
+        return row;
+    }
+
+    private static CheckBox checkBox(Activity activity, Runnable onChanged) {
         CheckBox box = new CheckBox(activity);
-        box.setText(text);
-        TextViewCompat.setTextAppearance(box, R.style.TextStyle_Gram_Regular_ForInfo);
+        box.setMinWidth(0);
+        box.setMinHeight(0);
+        box.setPadding(0, 0, 0, 0);
 
         int main = ContextCompat.getColor(activity, R.color.text_color_main);
         int grey = ContextCompat.getColor(activity, R.color.grey);
 
-        box.setTextColor(main);
-        box.setLinkTextColor(main);
         CompoundButtonCompat.setButtonTintList(box, new ColorStateList(
                 new int[][]{{android.R.attr.state_checked}, {}},
                 new int[]{main, grey}
         ));
-        box.setMovementMethod(LinkMovementMethod.getInstance());
         box.setOnCheckedChangeListener((button, checked) -> onChanged.run());
         return box;
+    }
+
+    private static TextView label(Activity activity, CharSequence text) {
+        float density = activity.getResources().getDisplayMetrics().density;
+
+        TextView label = new TextView(activity);
+        label.setText(text);
+        TextViewCompat.setTextAppearance(label, R.style.TextStyle_Gram_Regular_ForInfo);
+
+        int main = ContextCompat.getColor(activity, R.color.text_color_main);
+        label.setTextColor(main);
+        label.setLinkTextColor(main);
+        label.setMovementMethod(LinkMovementMethod.getInstance());
+        // the box drawable has its own inner padding; this puts the first text line level with it
+        label.setPadding(0, Math.round(6 * density), 0, 0);
+        return label;
     }
 
     private static CharSequence termsText(Activity activity) {
