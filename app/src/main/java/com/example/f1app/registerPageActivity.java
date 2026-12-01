@@ -220,7 +220,6 @@ public class registerPageActivity extends AppCompatActivity {
 
                     GlideApp.with(avatarImage)
                             .load(uri)
-                            .circleCrop()
                             .into(avatarImage);
 
                     avatarImage.setVisibility(View.VISIBLE);
@@ -1495,7 +1494,6 @@ public class registerPageActivity extends AppCompatActivity {
 
                                     GlideApp.with(this)
                                             .load(uri)
-                                            .circleCrop()
                                             .into(avatarImage);
                                 })
                                 .addOnFailureListener(this::registrationFailed)
