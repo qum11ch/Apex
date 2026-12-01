@@ -1536,4 +1536,14 @@
     <string name="wsd_loading">Loading standings…</string>
     <string name="wsd_after_round">After R%1$d</string>
     <string name="wsd_next_race">Next: %1$s</string>
+
+    <string name="report_title">Report profile</string>
+    <string name="report_reason_name">Inappropriate nickname</string>
+    <string name="report_reason_avatar">Inappropriate avatar</string>
+    <string name="report_reason_impersonation">Impersonating someone</string>
+    <string name="report_reason_other">Other</string>
+    <string name="report_send">Send</string>
+    <string name="report_sent">Report sent. Thank you!</string>
+    <string name="report_failed">Could not send the report. Please try again later.</string>
+    <string name="report_sign_in_required">Sign in to report a profile.</string>
 </resources>

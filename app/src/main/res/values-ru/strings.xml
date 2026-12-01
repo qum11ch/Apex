@@ -1519,4 +1519,14 @@
     <string name="wsd_loading">Загружаем таблицу…</string>
     <string name="wsd_after_round">После R%1$d</string>
     <string name="wsd_next_race">Следующий: %1$s</string>
+
+    <string name="report_title">Пожаловаться на профиль</string>
+    <string name="report_reason_name">Неприемлемый ник</string>
+    <string name="report_reason_avatar">Неприемлемый аватар</string>
+    <string name="report_reason_impersonation">Выдаёт себя за другого</string>
+    <string name="report_reason_other">Другое</string>
+    <string name="report_send">Отправить</string>
+    <string name="report_sent">Жалоба отправлена. Спасибо!</string>
+    <string name="report_failed">Не удалось отправить жалобу. Попробуйте позже.</string>
+    <string name="report_sign_in_required">Войдите в аккаунт, чтобы отправить жалобу.</string>
 </resources>
