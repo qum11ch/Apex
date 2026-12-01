@@ -1731,6 +1731,7 @@ public class accountSettingsActivity extends AppCompatActivity {
                     cancelButton.setEnabled(true);
 
                     username.setText(newUsername);
+                    usernameMain.setText(newUsername);
                     avatarInitial.setText(
                             newUsername
                                     .substring(0, 1)
