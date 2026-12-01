@@ -431,6 +431,16 @@ final class mainWeekendBlock {
             return;
         }
 
+        // nothing to show: the request failed or there is no weather for this session
+        if (sw == null && current == null) {
+            weatherCaption.setText(R.string.weather_title);
+            weatherBody.setVisibility(View.GONE);
+            weatherMessage.setText(R.string.weather_unavailable);
+            weatherMessage.setVisibility(View.VISIBLE);
+            weatherNote.setVisibility(View.GONE);
+            return;
+        }
+
         sourceLink.apply(weatherNote, note);
         weatherNote.setVisibility(note.isEmpty() ? View.GONE : View.VISIBLE);
         weatherMessage.setVisibility(View.GONE);
