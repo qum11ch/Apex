@@ -75,6 +75,8 @@ public class raceResultsQualiFragment extends Fragment {
             //adapter.notifyDataSetChanged();
             getQualiData(mCircuitId, mSeason);
         }
+
+        sessionWeatherBinder.bind(this, view.findViewById(R.id.sessionWeather), "quali_event");
     }
 
     public void getQualiData(String circuitId, String season){

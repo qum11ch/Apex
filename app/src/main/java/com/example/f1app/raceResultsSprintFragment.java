@@ -75,6 +75,8 @@ public class raceResultsSprintFragment extends Fragment {
             //datum = new ArrayList<>();
             getSprintData(mCircuitId, mSeason);
         }
+
+        sessionWeatherBinder.bind(this, view.findViewById(R.id.sessionWeather), "sprint_event");
     }
 
     public void getSprintData(String circuitId, String season){

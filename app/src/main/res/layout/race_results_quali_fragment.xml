@@ -15,11 +15,22 @@
         android:layout_marginEnd="12dp"
         android:visibility="gone" />
 
+    <include
+        android:id="@+id/sessionWeather"
+        layout="@layout/view_session_weather"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_below="@id/sessionStrip"
+        android:layout_marginStart="12dp"
+        android:layout_marginTop="8dp"
+        android:layout_marginEnd="12dp"
+        android:visibility="gone" />
+
     <LinearLayout
         android:id="@+id/quali_header"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_below="@id/sessionStrip"
+        android:layout_below="@id/sessionWeather"
         android:layout_marginTop="10dp"
         android:baselineAligned="false"
         android:gravity="center_vertical"

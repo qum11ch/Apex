@@ -12,6 +12,8 @@ import com.google.firebase.database.FirebaseDatabase;
 import com.google.firebase.database.ServerValue;
 import com.google.firebase.database.ValueEventListener;
 
+import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
 import java.util.HashMap;
 import java.util.Locale;
 import java.util.Map;
@@ -61,6 +63,36 @@ final class weatherCache {
                 fetch(app, ref, season, raceName, false, callback);
             }
         });
+    }
+
+    static void load(Context context, String season, String raceName,
+                     weekendWeather.Callback callback) {
+        final Context app = context.getApplicationContext();
+
+        FirebaseDatabase.getInstance().getReference()
+                .child("schedule").child("season").child(season).child(raceName).child("raceDate")
+                .addListenerForSingleValueEvent(new ValueEventListener() {
+                    @Override
+                    public void onDataChange(@NonNull DataSnapshot snapshot) {
+                        boolean over = false;
+                        String date = snapshot.getValue(String.class);
+
+                        try {
+                            over = date != null && LocalDate.now().isAfter(
+                                    LocalDate.parse(date, DateTimeFormatter.ofPattern("yyyy-M-d"))
+                                            .plusDays(1));
+                        } catch (RuntimeException ignored) {
+                            // not over: nothing is saved
+                        }
+
+                        load(app, season, raceName, over, callback);
+                    }
+
+                    @Override
+                    public void onCancelled(@NonNull DatabaseError error) {
+                        load(app, season, raceName, false, callback);
+                    }
+                });
     }
 
     private static void fetch(Context app, DatabaseReference ref, String season, String raceName,

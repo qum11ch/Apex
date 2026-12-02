@@ -96,6 +96,8 @@ public class raceResultsRaceFragment extends Fragment {
             //adapter.notifyDataSetChanged();
             getRaceData(mCircuitId, mSeason);
         }
+
+        sessionWeatherBinder.bind(this, view.findViewById(R.id.sessionWeather), "race_event");
     }
 
     public void getRaceData(String circuitId, String season){
