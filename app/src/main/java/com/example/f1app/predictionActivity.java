@@ -202,11 +202,10 @@ public class predictionActivity extends AppCompatActivity {
 
                         for (DataSnapshot child : snapshot.getChildren()) {
 
-                            predictionListItem item = child.getValue(predictionListItem.class);
+                            // a record that cannot be read is skipped, it never takes the list down
+                            predictionListItem item = predictionListItem.fromSnapshot(child);
 
                             if (item == null) {continue;}
-
-                            item.setPredictionId(child.getKey());
 
                             if (item.getStatus() != null && !"open".equals(item.getStatus())) {
                                 continue;
@@ -219,7 +218,8 @@ public class predictionActivity extends AppCompatActivity {
                             }
 
                             if (filterRound > 0) {
-                                if (!item.isWeekend()
+                                if (filterSeason == null
+                                        || !item.isWeekend()
                                         || item.getRaceRound() == null
                                         || item.getRaceRound() != filterRound
                                         || !filterSeason.equals(item.getSeason())) {

@@ -1,5 +1,9 @@
 package com.example.f1app;
 
+import android.util.Log;
+
+import com.google.firebase.database.DataSnapshot;
+
 public class predictionListItem {
 
     private String predictionId;
@@ -25,6 +29,42 @@ public class predictionListItem {
     private String sideBTitle;
 
     public predictionListItem() {
+    }
+
+    /**
+     * Builds an item from a record without ever throwing: a field with an unexpected type
+     * becomes null, and a record that cannot be read at all is skipped (null).
+     */
+    static predictionListItem fromSnapshot(DataSnapshot snapshot) {
+        if (snapshot == null || !snapshot.exists() || snapshot.getKey() == null) {
+            return null;
+        }
+
+        try {
+            predictionListItem item = new predictionListItem();
+
+            item.setPredictionId(snapshot.getKey());
+            item.setCategory(safeValue.stringAt(snapshot.child("category")));
+            item.setPredictionType(safeValue.stringAt(snapshot.child("predictionType")));
+            item.setOptionType(safeValue.stringAt(snapshot.child("optionType")));
+            item.setSeason(safeValue.stringAt(snapshot.child("season")));
+            item.setRaceRound(safeValue.integerAt(snapshot.child("raceRound")));
+            item.setTitle(safeValue.localizedAt(snapshot.child("title")));
+            item.setDescription(safeValue.localizedAt(snapshot.child("description")));
+            item.setPoints(safeValue.doubleAt(snapshot.child("points")));
+            item.setDeadline(safeValue.longAt(snapshot.child("deadline")));
+            item.setStatus(safeValue.stringAt(snapshot.child("status")));
+            item.setConstructorId(safeValue.stringAt(snapshot.child("constructorId")));
+            item.setSideAId(safeValue.stringAt(snapshot.child("sideAId")));
+            item.setSideATitle(safeValue.stringAt(snapshot.child("sideATitle")));
+            item.setSideBId(safeValue.stringAt(snapshot.child("sideBId")));
+            item.setSideBTitle(safeValue.stringAt(snapshot.child("sideBTitle")));
+
+            return item;
+        } catch (RuntimeException error) {
+            Log.w("Predictions", "Skipped a malformed prediction " + snapshot.getKey(), error);
+            return null;
+        }
     }
 
     public String getPredictionId() {
