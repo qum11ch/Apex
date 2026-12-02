@@ -29,15 +29,44 @@ final class profileAwardPresentation {
     static String seasonYear(String id) {
         return seasonAwardId.yearOf(id);
     }
-    private static int seasonDrawable(String id) {
-        seasonAwardId season=seasonAwardId.parse(id);
-        if(season==null)return 0;
-        switch(season.rank) {
+    /** The original art of season 2026: used for 2026 (all its awards) and for every participant badge. */
+    private static int legacyDrawable(int rank) {
+        switch(rank) {
             case 0:return R.drawable.pit_pass_season_participant_2026;
             case 1:return R.drawable.pit_pass_season_place_1;
             case 2:return R.drawable.pit_pass_season_place_2;
             default:return R.drawable.pit_pass_season_place_3;
         }
+    }
+    private static int modernWhole(int rank) {
+        switch(rank) {
+            case 1:return R.drawable.pit_pass_season27_place_1;
+            case 2:return R.drawable.pit_pass_season27_place_2;
+            default:return R.drawable.pit_pass_season27_place_3;
+        }
+    }
+    private static int modernSplit1(int rank) {
+        switch(rank) {
+            case 1:return R.drawable.pit_pass_split1_place_1;
+            case 2:return R.drawable.pit_pass_split1_place_2;
+            default:return R.drawable.pit_pass_split1_place_3;
+        }
+    }
+    private static int modernSplit2(int rank) {
+        switch(rank) {
+            case 1:return R.drawable.pit_pass_split2_place_1;
+            case 2:return R.drawable.pit_pass_split2_place_2;
+            default:return R.drawable.pit_pass_split2_place_3;
+        }
+    }
+    /** 2026 keeps its art; 2027 and later get a shield for the season and a winged medal for each split. */
+    private static int seasonDrawable(String id) {
+        seasonAwardId season=seasonAwardId.parse(id);
+        if(season==null)return 0;
+        if(season.rank==0||!season.modernArt())return legacyDrawable(season.rank);
+        if(season.part==seasonAwardId.SPLIT_1)return modernSplit1(season.rank);
+        if(season.part==seasonAwardId.SPLIT_2)return modernSplit2(season.rank);
+        return modernWhole(season.rank);
     }
     static int drawable(String id) {
         switch(id) {
@@ -49,6 +78,28 @@ final class profileAwardPresentation {
             case "tenure_3":return R.drawable.pit_pass_three_years;
             case "tenure_5":return R.drawable.pit_pass_five_years;
             default:return seasonDrawable(id);
+        }
+    }
+    private static int seasonTitle(seasonAwardId season) {
+        if(season.rank==0)return R.string.awards_preview_member;
+        if(season.part==seasonAwardId.SPLIT_1) {
+            switch(season.rank) {
+                case 1:return R.string.awards_season_s1_place_1;
+                case 2:return R.string.awards_season_s1_place_2;
+                default:return R.string.awards_season_s1_place_3;
+            }
+        }
+        if(season.part==seasonAwardId.SPLIT_2) {
+            switch(season.rank) {
+                case 1:return R.string.awards_season_s2_place_1;
+                case 2:return R.string.awards_season_s2_place_2;
+                default:return R.string.awards_season_s2_place_3;
+            }
+        }
+        switch(season.rank) {
+            case 1:return R.string.awards_season_place_1;
+            case 2:return R.string.awards_season_place_2;
+            default:return R.string.awards_season_place_3;
         }
     }
     static int title(String id) {
@@ -64,13 +115,7 @@ final class profileAwardPresentation {
             case "fan_team":return R.string.awards_fan_team;
             default:
                 seasonAwardId season=seasonAwardId.parse(id);
-                if(season==null)return R.string.profile_awards_title;
-                switch(season.rank) {
-                    case 0:return R.string.awards_preview_member;
-                    case 1:return R.string.awards_season_place_1;
-                    case 2:return R.string.awards_season_place_2;
-                    default:return R.string.awards_season_place_3;
-                }
+                return season==null?R.string.profile_awards_title:seasonTitle(season);
         }
     }
     static boolean supported(String id) {
@@ -80,7 +125,10 @@ final class profileAwardPresentation {
         seasonAwardId season=seasonAwardId.parse(id);
         if(season!=null) {
             int newer=(season.year-seasonAwardId.MIN_YEAR)*10;
-            return season.rank==0?600+(season.year-seasonAwardId.MIN_YEAR):1000+newer-season.rank;
+            if(season.rank==0)return 600+(season.year-seasonAwardId.MIN_YEAR);
+            // Inside a year: the whole season first, then the second split, then the first one.
+            int offset=season.part==seasonAwardId.SPLIT_2?3:season.part==seasonAwardId.SPLIT_1?6:0;
+            return 1000+newer-offset-season.rank;
         }
         switch(id) {
             case "correct_100":return 900;

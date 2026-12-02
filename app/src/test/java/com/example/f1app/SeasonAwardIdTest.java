@@ -24,9 +24,11 @@ public class SeasonAwardIdTest {
         assertNull(seasonAwardId.parse("season_2101_participant"));
         assertNull(seasonAwardId.parse("correct_10"));
     }
-    @Test public void laterSeasonsReuseTheSameArt() {
-        assertEquals(profileAwardPresentation.drawable("season_2026_place_1"),profileAwardPresentation.drawable("season_2027_place_1"));
+    @Test public void season2027UsesNewArtButKeepsTheParticipantBadge() {
+        assertNotEquals(profileAwardPresentation.drawable("season_2026_place_1"),profileAwardPresentation.drawable("season_2027_place_1"));
+        assertEquals(profileAwardPresentation.drawable("season_2026_participant"),profileAwardPresentation.drawable("season_2027_participant"));
         assertEquals(profileAwardPresentation.title("season_2026_participant"),profileAwardPresentation.title("season_2027_participant"));
+        assertEquals(profileAwardPresentation.title("season_2026_place_1"),profileAwardPresentation.title("season_2027_place_1"));
         assertEquals(0,profileAwardPresentation.drawable("season_1999_place_1"));
     }
     @Test public void newerSeasonPlaceComesFirst() {
@@ -38,10 +40,11 @@ public class SeasonAwardIdTest {
     @Test public void unknownSeasonIsDropped() {
         assertTrue(profileAwardPresentation.normalize(Arrays.asList(item("season_1999_participant"))).isEmpty());
     }
-    @Test public void catalogueResolvesLaterSeasonsWithoutGrowing() {
-        assertEquals(13,awardCatalogue.ALL.size());
+    @Test public void catalogueListsSeasons2027And2026AndResolvesOthersOnDemand() {
+        assertEquals(23,awardCatalogue.ALL.size());
         assertNotNull(awardCatalogue.find("season_2027_place_2"));
         assertEquals(2,awardCatalogue.find("season_2027_place_2").target);
+        assertNotNull(awardCatalogue.find("season_2028_place_2"));
         assertNull(awardCatalogue.find("season_1999_participant"));
     }
     @Test public void yearOfSeasonalIdOnly() {

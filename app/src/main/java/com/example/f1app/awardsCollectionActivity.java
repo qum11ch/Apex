@@ -363,18 +363,19 @@ public final class awardsCollectionActivity extends AppCompatActivity {
         return false;
     }
 
-    private static int seasonOrder(String id) {
-        seasonAwardId season = seasonAwardId.parse(id);
-
-        return season == null || season.rank == 0 ? 4 : season.rank;
-    }
-
     /**
-     * The fixed catalogue plus the seasonal awards of later years that the user has earned.
-     * Later-season entries come first inside the season group, newest year first.
+     * The fixed catalogue plus the seasonal awards that are not in it (other years, splits of
+     * 2026) which the user has earned. All seasonal entries are sorted together: the newest
+     * year first, inside a year the whole season, split 1, split 2.
      */
     private List<awardCatalogue.Entry> visibleCatalogue() {
-        List<awardCatalogue.Entry> extras = new ArrayList<>();
+        List<awardCatalogue.Entry> seasons = new ArrayList<>();
+
+        for (awardCatalogue.Entry entry : awardCatalogue.ALL) {
+            if (entry.category == awardCatalogue.SEASON) {
+                seasons.add(entry);
+            }
+        }
 
         for (String id : data.owned.keySet()) {
             if (inCatalogue(id)) {
@@ -384,36 +385,42 @@ public final class awardsCollectionActivity extends AppCompatActivity {
             awardCatalogue.Entry entry = awardCatalogue.find(id);
 
             if (entry != null && entry.category == awardCatalogue.SEASON) {
-                extras.add(entry);
+                seasons.add(entry);
             }
         }
 
-        extras.sort((a, b) -> {
-            int byYear = profileAwardPresentation.seasonYear(b.id)
-                    .compareTo(profileAwardPresentation.seasonYear(a.id));
-
-            return byYear != 0
-                    ? byYear
-                    : Integer.compare(seasonOrder(a.id), seasonOrder(b.id));
-        });
+        seasons.sort(awardCatalogue.SEASON_ORDER);
 
         List<awardCatalogue.Entry> result = new ArrayList<>();
         boolean inserted = false;
 
         for (awardCatalogue.Entry entry : awardCatalogue.ALL) {
-            if (!inserted && entry.category == awardCatalogue.SEASON) {
-                result.addAll(extras);
-                inserted = true;
+            if (entry.category == awardCatalogue.SEASON) {
+                if (!inserted) {
+                    result.addAll(seasons);
+                    inserted = true;
+                }
+
+                continue;
             }
 
             result.add(entry);
         }
 
         if (!inserted) {
-            result.addAll(extras);
+            result.addAll(seasons);
         }
 
         return result;
+    }
+
+    private String groupTitle(int group) {
+        int year = group / 10;
+        int part = group % 10;
+
+        return part == 0
+                ? getString(R.string.awards_group_season, year)
+                : getString(R.string.awards_group_split, year, part);
     }
 
     private void render() {
@@ -521,7 +528,18 @@ public final class awardsCollectionActivity extends AppCompatActivity {
                             )
                     );
 
+                    int lastGroup = -1;
+
                     for (awardCatalogue.Entry entry : entries) {
+                        if (category == awardCatalogue.SEASON) {
+                            int group = awardCatalogue.seasonGroup(entry.id);
+
+                            if (group >= 0 && group != lastGroup) {
+                                lastGroup = group;
+                                adapter.rows.add(new Row(groupTitle(group)));
+                            }
+                        }
+
                         adapter.rows.add(new Row(entry, 0));
                     }
                 }
@@ -627,10 +645,19 @@ public final class awardsCollectionActivity extends AppCompatActivity {
 
         final awardCatalogue.Entry entry;
         final int label;
+        /** Ready sub-heading text; null for a card or a category heading. */
+        final String text;
 
         Row(awardCatalogue.Entry e, int label) {
             entry = e;
             this.label = label;
+            text = null;
+        }
+
+        Row(String text) {
+            entry = null;
+            label = 0;
+            this.text = text;
         }
     }
 
@@ -663,7 +690,9 @@ public final class awardsCollectionActivity extends AppCompatActivity {
 
         @Override
         public int getItemViewType(int position) {
-            return rows.get(position).entry == null ? 0 : 1;
+            Row row = rows.get(position);
+
+            return row.entry != null ? 1 : row.text != null ? 2 : 0;
         }
 
         @Override
@@ -683,6 +712,26 @@ public final class awardsCollectionActivity extends AppCompatActivity {
                 );
 
                 return new Holder(heading);
+            }
+
+            if (type == 2) {
+                TextView sub = label(14, false);
+
+                sub.setTextColor(color(R.color.grey));
+                sub.setTypeface(null, Typeface.BOLD);
+
+                sub.setPadding(
+                        dp(4),
+                        dp(8),
+                        dp(4),
+                        dp(4)
+                );
+
+                sub.setLayoutParams(
+                        new RecyclerView.LayoutParams(-1, -2)
+                );
+
+                return new Holder(sub);
             }
 
             CardView root = new CardView(awardsCollectionActivity.this);
@@ -804,7 +853,14 @@ public final class awardsCollectionActivity extends AppCompatActivity {
             Row row = rows.get(position);
 
             if (row.entry == null) {
-                ((TextView) h.itemView).setText(row.label);
+                TextView heading = (TextView) h.itemView;
+
+                if (row.text != null) {
+                    heading.setText(row.text);
+                } else {
+                    heading.setText(row.label);
+                }
+
                 return;
             }
 

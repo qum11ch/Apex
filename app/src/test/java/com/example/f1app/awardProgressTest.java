@@ -6,8 +6,8 @@ import java.util.HashSet;
 
 public class awardProgressTest {
     private long at(String value){return Instant.parse(value).toEpochMilli();}
-    @Test public void catalogueHasThirteenUniqueEntries(){
-        HashSet<String> ids=new HashSet<>();for(awardCatalogue.Entry e: awardCatalogue.ALL)assertTrue(ids.add(e.id));assertEquals(13,ids.size());
+    @Test public void catalogueHasTwentyThreeUniqueEntries(){
+        HashSet<String> ids=new HashSet<>();for(awardCatalogue.Entry e: awardCatalogue.ALL)assertTrue(ids.add(e.id));assertEquals(23,ids.size());
     }
     @Test public void missingProgressIsUnknown(){assertNull(awardProgress.count(null));assertNull(awardProgress.completedYears(null,at("2026-11-09T00:00:00Z")));}
     @Test public void invalidCountRejected(){assertNull(awardProgress.count(-1));assertNull(awardProgress.count(1.5));assertNull(awardProgress.count(Double.NaN));assertEquals(Long.valueOf(7), awardProgress.count(7L));}
