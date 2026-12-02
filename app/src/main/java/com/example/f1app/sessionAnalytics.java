@@ -15,7 +15,7 @@ import java.util.Map;
  */
 final class sessionAnalytics {
 
-    private static final int MAX_LISTED = 5;
+    private static final int MAX_LISTED = 8;
     private static final int MAX_CLIMBERS = 3;
     private static final int MAX_TEAMS = 3;
 
@@ -124,52 +124,49 @@ final class sessionAnalytics {
                 && second.timeText != null
                 && second.timeText.startsWith("+")) {
 
-            passport.addSummary(context.getString(
-                    R.string.session_race_gap,
-                    winner.code,
-                    second.code,
-                    second.timeText.substring(1)
-            ));
+            passport.addStat(
+                    context.getString(R.string.session_stat_winner_gap, winner.code),
+                    context.getString(R.string.session_unit_seconds,
+                            second.timeText.substring(1))
+            );
         }
 
         if (!climbers.isEmpty()) {
             RaceEntry best = climbers.get(0);
 
-            passport.addSummary(context.getString(
-                    R.string.session_race_best_gain,
-                    best.code,
-                    best.grid - best.finish,
-                    best.grid,
-                    best.finish
-            ));
+            passport.addStat(
+                    context.getString(R.string.session_stat_climb),
+                    best.code + " +" + (best.grid - best.finish)
+            );
         }
 
         if (classified > 0 || retired > 0) {
-            passport.addSummary(context.getString(
-                    R.string.session_race_stats,
-                    classified,
-                    retired
-            ));
+            passport.addStat(
+                    context.getString(R.string.session_stat_finish),
+                    classified + " / " + retired
+            );
         }
 
         if (!climbers.isEmpty()) {
-            passport.addHeading(context.getString(R.string.session_race_climbers));
+            sessionPassport.Section section =
+                    passport.addSection(context.getString(R.string.session_race_climbers));
 
             for (int i = 0; i < climbers.size() && i < MAX_CLIMBERS; i++) {
                 RaceEntry entry = climbers.get(i);
 
-                passport.addDetail(context.getString(
-                        R.string.session_race_climber_line,
+                section.add(new sessionPassport.Row(
                         entry.code,
-                        entry.grid - entry.finish,
-                        entry.grid,
-                        entry.finish
+                        entry.constructorId,
+                        context.getString(R.string.session_climb_tag,
+                                entry.grid, entry.finish),
+                        "+" + (entry.grid - entry.finish)
                 ));
             }
         }
 
         if (!retirements.isEmpty()) {
-            passport.addHeading(context.getString(R.string.session_race_retirements));
+            sessionPassport.Section section =
+                    passport.addSection(context.getString(R.string.session_race_retirements));
 
             for (int i = 0; i < retirements.size() && i < MAX_LISTED; i++) {
                 RaceEntry entry = retirements.get(i);
@@ -177,17 +174,21 @@ final class sessionAnalytics {
                         ? "\u2014"
                         : entry.status;
 
-                passport.addDetail(context.getString(
-                        R.string.session_race_retirement_line,
+                section.add(new sessionPassport.Row(
                         entry.code,
+                        entry.constructorId,
+                        "",
                         status
                 ));
             }
 
             if (retirements.size() > MAX_LISTED) {
-                passport.addDetail(context.getString(
-                        R.string.session_more,
-                        retirements.size() - MAX_LISTED
+                section.add(new sessionPassport.Row(
+                        context.getString(R.string.session_more,
+                                retirements.size() - MAX_LISTED),
+                        null,
+                        "",
+                        ""
                 ));
             }
         }
@@ -199,14 +200,16 @@ final class sessionAnalytics {
             Collections.sort(teams, (a, b) ->
                     Double.compare(b.getValue(), a.getValue()));
 
-            passport.addHeading(context.getString(R.string.session_race_team_points));
+            sessionPassport.Section section =
+                    passport.addSection(context.getString(R.string.session_race_team_points));
 
             for (int i = 0; i < teams.size() && i < MAX_TEAMS; i++) {
                 Map.Entry<String, Double> team = teams.get(i);
 
-                passport.addDetail(context.getString(
-                        R.string.session_team_points_line,
+                section.add(new sessionPassport.Row(
                         teamName(team.getKey()),
+                        team.getKey(),
+                        "",
                         formatPoints(team.getValue())
                 ));
             }
@@ -237,17 +240,20 @@ final class sessionAnalytics {
             }
         }
 
+        if (p1 != null) {
+            passport.addStat(context.getString(R.string.session_stat_pole), p1.code);
+        }
+
         if (p1 != null && p2 != null) {
             String label = commonLabel(p1, p2);
 
             if (label != null) {
                 double gap = Math.abs(time(p2, label) - time(p1, label));
 
-                passport.addSummary(context.getString(
-                        R.string.session_quali_pole_gap,
-                        p1.code,
-                        format(gap)
-                ));
+                passport.addStat(
+                        context.getString(R.string.session_stat_gap_p2),
+                        context.getString(R.string.session_unit_seconds, format(gap))
+                );
             }
         }
 
@@ -257,10 +263,11 @@ final class sessionAnalytics {
             double gap = neuroExplanation.seconds(p10.q3)
                     - neuroExplanation.seconds(p1.q3);
 
-            passport.addSummary(context.getString(
-                    R.string.session_quali_p10_gap,
-                    format(Math.abs(gap))
-            ));
+            passport.addStat(
+                    context.getString(R.string.session_stat_gap_p10),
+                    context.getString(R.string.session_unit_seconds,
+                            format(Math.abs(gap)))
+            );
         }
 
         Map<String, List<QualiEntry>> byTeam = new LinkedHashMap<>();
@@ -276,7 +283,7 @@ final class sessionAnalytics {
             team.add(entry);
         }
 
-        boolean headingAdded = false;
+        sessionPassport.Section duels = null;
 
         for (List<QualiEntry> team : byTeam.values()) {
             if (team.size() < 2) {
@@ -297,17 +304,16 @@ final class sessionAnalytics {
             QualiEntry faster = timeA <= timeB ? a : b;
             QualiEntry slower = faster == a ? b : a;
 
-            if (!headingAdded) {
-                passport.addHeading(context.getString(R.string.session_quali_duels));
-                headingAdded = true;
+            if (duels == null) {
+                duels = passport.addSection(
+                        context.getString(R.string.session_quali_duels));
             }
 
-            passport.addDetail(context.getString(
-                    R.string.session_quali_duel_line,
+            duels.add(new sessionPassport.Row(
                     faster.code,
-                    slower.code,
-                    format(Math.abs(timeA - timeB)),
-                    label
+                    faster.constructorId,
+                    context.getString(R.string.session_duel_tag, slower.code, label),
+                    format(Math.abs(timeA - timeB))
             ));
         }
 

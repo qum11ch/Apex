@@ -11,7 +11,6 @@ import android.widget.Toast;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
-import androidx.recyclerview.widget.ConcatAdapter;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
@@ -29,7 +28,7 @@ import java.util.List;
 
 public class raceResultsQualiFragment extends Fragment {
     private raceResultsQualiAdapter adapter;
-    private sessionPassportAdapter passportAdapter;
+    private View sessionStrip;
     private RecyclerView recyclerView;
     private List<raceResultsQualiData> datum;
     private ShimmerFrameLayout shimmerFrameLayout;
@@ -55,13 +54,13 @@ public class raceResultsQualiFragment extends Fragment {
         EdgeInsets.applyBottom(view.findViewById(R.id.quali_results));
 
         recyclerView = view.findViewById(R.id.quali_results);
+        sessionStrip = view.findViewById(R.id.sessionStrip);
         LinearLayoutManager mLayoutManager = new LinearLayoutManager(requireContext());
         recyclerView.setLayoutManager(mLayoutManager);
 
         datum = new cachedList<>(cachedList.key("quali_results", getArguments(), "circuitId", "season"));
         adapter = new raceResultsQualiAdapter(getActivity(), datum);
-        passportAdapter = new sessionPassportAdapter();
-        recyclerView.setAdapter(new ConcatAdapter(passportAdapter, adapter));
+        recyclerView.setAdapter(adapter);
 
         shimmerFrameLayout = view.findViewById(R.id.shimmer_layout);
         shimmerFrameLayout.startShimmer();
@@ -128,7 +127,7 @@ public class raceResultsQualiFragment extends Fragment {
                             }
 
                             if (isAdded() && getContext() != null) {
-                                passportAdapter.setPassport(
+                                sessionStripBinder.bind(this, sessionStrip,
                                         sessionAnalytics.forQuali(requireContext(), analyticsEntries));
                             }
 

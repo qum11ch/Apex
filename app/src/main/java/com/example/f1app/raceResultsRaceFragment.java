@@ -16,7 +16,6 @@ import androidx.annotation.Nullable;
 import androidx.constraintlayout.widget.ConstraintLayout;
 import androidx.core.content.ContextCompat;
 import androidx.fragment.app.Fragment;
-import androidx.recyclerview.widget.ConcatAdapter;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
@@ -34,7 +33,7 @@ import java.util.List;
 
 public class raceResultsRaceFragment extends Fragment {
     private raceResultsRaceAdapter adapter;
-    private sessionPassportAdapter passportAdapter;
+    private View sessionStrip;
     private RecyclerView recyclerView;
     private List<raceResultsRaceData> datum;
     private TextView fastestLapDriverName, fastestLapTime;
@@ -62,6 +61,7 @@ public class raceResultsRaceFragment extends Fragment {
         EdgeInsets.applyBottom(view.findViewById(R.id.race_results));
 
         recyclerView = view.findViewById(R.id.race_results);
+        sessionStrip = view.findViewById(R.id.sessionStrip);
         LinearLayoutManager mLayoutManager = new LinearLayoutManager(requireContext());
         recyclerView.setLayoutManager(mLayoutManager);
 
@@ -73,8 +73,7 @@ public class raceResultsRaceFragment extends Fragment {
         datum = new cachedList<>(cachedList.key("race_results", getArguments(), "circuitId", "season"));
 
         adapter = new raceResultsRaceAdapter(getActivity(), datum);
-        passportAdapter = new sessionPassportAdapter();
-        recyclerView.setAdapter(new ConcatAdapter(passportAdapter, adapter));
+        recyclerView.setAdapter(adapter);
 
         fastestLapDriverLayout = view.findViewById(R.id.fastestLapDriver_layout);
         shimmerFrameLayout = view.findViewById(R.id.shimmer_layout);
@@ -214,7 +213,7 @@ public class raceResultsRaceFragment extends Fragment {
                             }
 
                             if (isAdded() && getContext() != null) {
-                                passportAdapter.setPassport(
+                                sessionStripBinder.bind(this, sessionStrip,
                                         sessionAnalytics.forRace(requireContext(), analyticsEntries));
                             }
 

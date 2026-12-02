@@ -5,10 +5,22 @@
     android:layout_height="match_parent"
     android:background="@color/colorPrimary">
 
+    <include
+        android:id="@+id/sessionStrip"
+        layout="@layout/view_session_strip"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="12dp"
+        android:layout_marginTop="10dp"
+        android:layout_marginEnd="12dp"
+        android:layout_marginBottom="10dp"
+        android:visibility="gone" />
+
     <LinearLayout
         android:id="@+id/race_header"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
+        android:layout_below="@id/sessionStrip"
         android:orientation="horizontal"
         android:gravity="center_vertical"
         android:baselineAligned="false"

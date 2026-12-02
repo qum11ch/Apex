@@ -1,6 +1,7 @@
 package com.example.f1app;
 
 import android.graphics.Typeface;
+import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
 import android.view.Gravity;
 import android.view.LayoutInflater;
@@ -11,6 +12,7 @@ import android.widget.TextView;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.core.content.ContextCompat;
 import androidx.core.widget.NestedScrollView;
 
 public class wdcRulesSheet extends neuroBaseSheet {
@@ -27,7 +29,7 @@ public class wdcRulesSheet extends neuroBaseSheet {
         LinearLayout content = new LinearLayout(requireContext());
         content.setOrientation(LinearLayout.VERTICAL);
 
-        TextView title = text(getString(R.string.wdc_rules_title), 22, R.color.text_color_main);
+        TextView title = text(getString(R.string.wdc_rules_title), 24, R.color.text_color_main);
         title.setTypeface(title.getTypeface(), Typeface.BOLD);
         content.addView(title);
 
@@ -35,16 +37,20 @@ public class wdcRulesSheet extends neuroBaseSheet {
         addSection(content, R.string.wdc_rules_places, R.string.wdc_rules_places_body);
         addSection(content, R.string.wdc_rules_model, R.string.wdc_rules_model_body);
 
-        TextView done = text(getString(R.string.neuro_design_done), 16, R.color.red);
+        TextView done = text(getString(R.string.neuro_design_done), 16, R.color.white);
         done.setTypeface(done.getTypeface(), Typeface.BOLD);
         done.setGravity(Gravity.CENTER);
-        done.setMinHeight(dp(48));
-        done.setPadding(dp(12), dp(12), dp(12), dp(12));
+        done.setMinHeight(dp(52));
         done.setFocusable(true);
         done.setOnClickListener(v -> dismiss());
 
+        GradientDrawable button = new GradientDrawable();
+        button.setColor(ContextCompat.getColor(requireContext(), R.color.red));
+        button.setCornerRadius(dp(26));
+        done.setBackground(button);
+
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
-        lp.topMargin = dp(20);
+        lp.topMargin = dp(28);
         content.addView(done, lp);
 
         scroll.addView(content);
@@ -53,17 +59,17 @@ public class wdcRulesSheet extends neuroBaseSheet {
     }
 
     private void addSection(LinearLayout content, int heading, int body) {
-        TextView label = text(getString(heading), 12, R.color.text_color_thirdly);
+        TextView label = text(getString(heading), 12, R.color.red);
         label.setAllCaps(true);
         label.setLetterSpacing(0.06f);
         label.setTypeface(label.getTypeface(), Typeface.BOLD);
 
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
-        lp.topMargin = dp(22);
+        lp.topMargin = dp(24);
         content.addView(label, lp);
 
         TextView description = text(getString(body), 16, R.color.text_color_main);
-        description.setLineSpacing(dp(3), 1f);
+        description.setLineSpacing(dp(4), 1f);
 
         LinearLayout.LayoutParams bp = new LinearLayout.LayoutParams(-1, -2);
         bp.topMargin = dp(8);
