@@ -37,6 +37,8 @@ public class ApexApp extends Application {
             public void onActivityResumed(@NonNull Activity activity) {
                 if (activity instanceof MainActivity) {
                     diagnosticsConsent.askIfNeeded(activity);
+                    // the championship button follows the standings
+                    wdcMainButton.refresh(activity);
                 }
             }
 

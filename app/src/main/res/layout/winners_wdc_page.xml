@@ -71,22 +71,22 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:background="@color/colorPrimary"
-                    android:paddingBottom="10dp"
+                    android:paddingBottom="6dp"
                     app:lockBackground="true">
                     <RelativeLayout
-                        android:layout_marginTop="10dp"
+                        android:layout_marginTop="6dp"
                         android:layout_marginStart="12dp"
                         android:layout_marginEnd="12dp"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:padding="8dp"
+                        android:padding="6dp"
                         android:background="@drawable/bg_hero_card">
                         <LinearLayout
                             android:orientation="horizontal"
                             android:gravity="center_vertical"
                             android:id="@+id/roundLayout"
                             android:layout_width="match_parent"
-                            android:layout_marginTop="8dp"
+                            android:layout_marginTop="4dp"
                             android:layout_marginStart="10dp"
                             android:layout_marginEnd="10dp"
                             android:layout_height="wrap_content">
@@ -137,7 +137,7 @@
                             android:textAppearance="@style/TextStyle.Gram.Regular.Countdown"
                             android:textColor="@color/hero_text"
                             android:textSize="20sp"
-                            android:layout_marginTop="4dp"
+                            android:layout_marginTop="2dp"
                             android:layout_marginStart="10dp"
                             android:layout_marginEnd="10dp"/>
                         <LinearLayout
@@ -170,7 +170,7 @@
                                 android:textStyle="bold"/>
                         </LinearLayout>
                         <LinearLayout
-                            android:layout_marginTop="2dp"
+                            android:layout_marginTop="0dp"
                             android:id="@+id/sprint_events_layout"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
@@ -209,7 +209,7 @@
                             android:textAppearance="@style/TextStyle.Gram.Regular.Countdown"
                             android:textColor="@color/hero_text"
                             android:textSize="20sp"
-                            android:layout_marginTop="8dp"
+                            android:layout_marginTop="4dp"
                             android:layout_marginStart="10dp"
                             android:layout_marginEnd="10dp"/>
                         <TextView
@@ -224,7 +224,7 @@
                             android:textAppearance="@style/TextStyle.Gram.Regular.Countdown"
                             android:layout_marginStart="10dp"
                             android:layout_marginEnd="10dp"
-                            android:layout_marginBottom="10dp"/>
+                            android:layout_marginBottom="4dp"/>
                     </RelativeLayout>
                 </com.example.f1app.StripedRelativeLayout>
                 <LinearLayout
@@ -257,7 +257,7 @@
                         android:includeFontPadding="false"
                         android:paddingEnd="5dp"
                         android:layout_width="0dp"
-                        android:layout_weight="1.75"
+                        android:layout_weight="1.55"
                         android:letterSpacing="0.06"
                         android:textAllCaps="true"
                         android:layout_height="wrap_content"
@@ -269,7 +269,7 @@
                     <TextView
                         android:includeFontPadding="false"
                         android:text="@string/actual_points_text"
-                        android:layout_marginEnd="1dp"
+                        android:layout_marginEnd="2dp"
                         android:layout_width="0dp"
                         android:layout_weight="1"
                         android:textAlignment="center"
@@ -284,8 +284,8 @@
                     <TextView
                         android:includeFontPadding="false"
                         android:text="@string/max_points_text"
-                        android:layout_marginStart="1dp"
-                        android:layout_marginEnd="1dp"
+                        android:layout_marginStart="2dp"
+                        android:layout_marginEnd="2dp"
                         android:layout_width="0dp"
                         android:layout_weight="1"
                         android:layout_gravity="center"
@@ -299,10 +299,11 @@
                         android:textSize="12sp"/>
                     <TextView
                         android:includeFontPadding="false"
-                        android:text="@string/wdc_can_reach_text"
+                        android:text="@string/wdc_x_status_header"
                         android:layout_width="0dp"
-                        android:layout_weight="0.75"
-                        android:layout_marginEnd="1dp"
+                        android:layout_weight="0.95"
+                        android:layout_marginStart="2dp"
+                        android:layout_marginEnd="2dp"
                         android:layout_gravity="center"
                         android:layout_height="wrap_content"
                         android:gravity="center"

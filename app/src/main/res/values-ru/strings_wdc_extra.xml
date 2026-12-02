@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="wdc_x_title_contenders">Претенденты на титул</string>
+    <string name="wdc_x_title_fight">Борьба за %1$d место</string>
+    <string name="wdc_x_title_final">Итоги чемпионата</string>
+    <string name="wdc_x_status_header">Статус</string>
+    <string name="wdc_x_status_fixed">Фикс.</string>
+    <string name="wdc_x_status_pts">%1$s очк.</string>
+</resources>

@@ -34,19 +34,14 @@ import com.google.firebase.database.DatabaseReference;
 import com.google.firebase.database.FirebaseDatabase;
 import com.google.firebase.database.ValueEventListener;
 
-import org.json.JSONArray;
 import org.json.JSONException;
-import org.json.JSONObject;
 
-import java.util.ArrayList;
 import java.util.List;
 
 public class winnersWDCActivity extends AppCompatActivity {
-    private static final int POINTS_FOR_SPRINT = 8 + 25;
-    private static final int POINTS_FOR_CONVENTIONAL = 25;
     private List<winnersWdcList> datum;
     private RecyclerView recyclerView;
-    private TextView round, raceName, convEventsCount, sprintEventsCount, maxPointsCount;
+    private TextView round, raceName, convEventsCount, sprintEventsCount, maxPointsCount, mainHeader;
     private ShimmerFrameLayout shimmerFrameLayout;
     private winnersWDCAdapter adapter;
     @Override
@@ -74,6 +69,7 @@ public class winnersWDCActivity extends AppCompatActivity {
         convEventsCount = findViewById(R.id.conv_events_count);
         sprintEventsCount = findViewById(R.id.sprint_events_count);
         maxPointsCount = findViewById(R.id.max_points_count);
+        mainHeader = findViewById(R.id.mainHeader);
 
         shimmerFrameLayout = findViewById(R.id.shimmer_layout);
         shimmerFrameLayout.startShimmer();
@@ -88,6 +84,15 @@ public class winnersWDCActivity extends AppCompatActivity {
                 new wdcRulesSheet().show(getSupportFragmentManager(), "wdc_rules"));
 
         String currentSeason = getIntent().getStringExtra("currentSeason");
+
+        // the last known title, so the toolbar does not jump when the data arrives
+        if (currentSeason != null) {
+            String cachedTitle = wdcMainButton.cachedLabel(this, currentSeason);
+
+            if (cachedTitle != null) {
+                mainHeader.setText(cachedTitle);
+            }
+        }
 
         DatabaseReference rootRef = FirebaseDatabase.getInstance().getReference();
         rootRef.child("status/last_update").addListenerForSingleValueEvent(new ValueEventListener() {
@@ -184,29 +189,11 @@ public class winnersWDCActivity extends AppCompatActivity {
         rootRef.child("schedule/season/" + currentSeason).orderByChild("round").addValueEventListener(new ValueEventListener() {
             @Override
             public void onDataChange(@NonNull DataSnapshot snapshot) {
-                int sprintRacesCount = 0;
-                int convRacesCount = 0;
+                wdcStandings.Remaining remaining = wdcStandings.remaining(snapshot, lastRound);
+                int maxPoints = remaining.points();
 
-                for (DataSnapshot ds : snapshot.getChildren()) {
-                    Integer roundNumber = ds.child("round").getValue(Integer.class);
-
-                    if (roundNumber == null) {
-                        continue;
-                    }
-
-                    if (roundNumber > lastRound){
-                        String sprintDate = ds.child("Sprint/sprintRaceDate").getValue(String.class);
-                        if (sprintDate == null || sprintDate.equals("N/A")){
-                            convRacesCount += 1;
-                        }else{
-                            sprintRacesCount += 1;
-                        }
-                    }
-                }
-                int maxPoints = sprintRacesCount * POINTS_FOR_SPRINT + convRacesCount * POINTS_FOR_CONVENTIONAL;
-
-                convEventsCount.setText(String.valueOf(convRacesCount));
-                sprintEventsCount.setText(String.valueOf(sprintRacesCount));
+                convEventsCount.setText(String.valueOf(remaining.conventional));
+                sprintEventsCount.setText(String.valueOf(remaining.sprint));
                 String mMaxPointsEvents = maxPoints  + " " + getApplicationContext().getString(R.string.pts_header).toLowerCase();
                 maxPointsCount.setText(mMaxPointsEvents);
                 getDriverStandings(currentSeason, maxPoints);
@@ -226,70 +213,22 @@ public class winnersWDCActivity extends AppCompatActivity {
                 null,
                 response -> {
                     try {
-                        JSONObject MRData = response.getJSONObject("MRData");
-                        String total = MRData.getString("total");
-                        if (!total.equals("0")) {
-                            JSONObject StandingsTable = MRData.getJSONObject("StandingsTable");
-                            JSONArray StandingsLists = StandingsTable.getJSONArray("StandingsLists");
+                        List<driversWDCPointsList> standings =
+                                wdcStandings.parse(response, season, maxPoints);
 
-                            List<driversWDCPointsList> standings = new ArrayList<>();
-
-                            if (StandingsLists.length() > 0) {
-                                JSONArray DriverStandings = StandingsLists.getJSONObject(0)
-                                        .getJSONArray("DriverStandings");
-
-                                for (int j = 0; j < DriverStandings.length(); j++) {
-                                    JSONObject driverObject = DriverStandings.getJSONObject(j);
-
-                                    int points = Integer.parseInt(
-                                            driverObject.getString("points")
-                                    );
-
-                                    String placement = driverObject.getString("positionText");
-
-                                    String driverName =
-                                            driverObject.getJSONObject("Driver")
-                                                    .getString("givenName");
-
-                                    String driverFamilyName =
-                                            driverObject.getJSONObject("Driver")
-                                                    .getString("familyName");
-
-                                    JSONArray constructors =
-                                            driverObject.getJSONArray("Constructors");
-
-                                    JSONObject constructor =
-                                            constructors.getJSONObject(
-                                                    constructors.length() - 1
-                                            );
-
-                                    String constructorsName = constructor.getString("name");
-
-                                    String constructorId =
-                                            constructor.getString("constructorId");
-
-                                    standings.add(new driversWDCPointsList(
-                                            driverName,
-                                            driverFamilyName,
-                                            constructorsName,
-                                            constructorId,
-                                            season,
-                                            points,
-                                            points + maxPoints,
-                                            false,
-                                            placement
-                                    ));
-                                }
-                            }
-
-                            List<winnersWdcList> built =
-                                    wdcContention.build(winnersWDCActivity.this, standings, maxPoints);
+                        if (!standings.isEmpty()) {
+                            wdcContention.Result result =
+                                    wdcContention.analyze(winnersWDCActivity.this, standings, maxPoints);
 
                             datum.clear();
 
-                            for (winnersWdcList item : built) {
+                            for (winnersWdcList item : result.rows) {
                                 datum.add(item);
                             }
+
+                            // the toolbar and the button on the home screen say the same
+                            mainHeader.setText(result.label(winnersWDCActivity.this));
+                            wdcMainButton.remember(winnersWDCActivity.this, season, result);
 
                             hideShimmer(recyclerView, shimmerFrameLayout);
                             adapter.notifyDataSetChanged();
@@ -353,7 +292,7 @@ public class winnersWDCActivity extends AppCompatActivity {
                                 }
                             });
                         }
-                    } catch (JSONException e) {
+                    } catch (JSONException | NumberFormatException e) {
                         e.printStackTrace();
                     }
                 }, error -> Toast.makeText(winnersWDCActivity.this, error.getMessage(), Toast.LENGTH_SHORT).show());
