@@ -394,16 +394,14 @@ public class predictionFormActivity extends AppCompatActivity {
                             return;
                         }
 
-                        predictionType = snapshot.child("predictionType")
-                                .getValue(String.class);
-
-                        optionType = snapshot.child("optionType").getValue(String.class);
-                        predictionSeason = snapshot.child("season").getValue(String.class);
-                        predictionRaceRound = snapshot.child("raceRound").getValue(Integer.class);
-                        predictionCategory = snapshot.child("category").getValue(String.class);
+                        predictionType = safeValue.stringAt(snapshot.child("predictionType"));
+                        optionType = safeValue.stringAt(snapshot.child("optionType"));
+                        predictionSeason = safeValue.stringAt(snapshot.child("season"));
+                        predictionRaceRound = safeValue.integerAt(snapshot.child("raceRound"));
+                        predictionCategory = safeValue.stringAt(snapshot.child("category"));
 
                         predictionDescription = getLocalizedText(
-                                snapshot.child("description").getValue(LocalizedText.class));
+                                safeValue.localizedAt(snapshot.child("description")));
 
                         renderPredictionDescription();
 
@@ -421,26 +419,24 @@ public class predictionFormActivity extends AppCompatActivity {
                         }
 
                         LocalizedText title =
-                                snapshot.child("title").getValue(LocalizedText.class);
+                                safeValue.localizedAt(snapshot.child("title"));
 
                         predictionTitle.setText(getLocalizedText(title));
 
-                        Long deadline = snapshot.child("deadline").getValue(Long.class);
+                        Long deadline = safeValue.longAt(snapshot.child("deadline"));
 
-                        SimpleDateFormat formatter =
-                                new SimpleDateFormat(
-                                        "dd.MM.yyyy HH:mm",
-                                        Locale.getDefault()
-                                );
-
-                        String deadlineText = getString(R.string.prediction_deadline_text) +
-                                " " + formatter.format(new java.util.Date(deadline));
-
-                        eventDeadline.setText(deadlineText);
+                        if (deadline == null) {
+                            eventDeadline.setText(R.string.prediction_deadline_unknown);
+                        } else {
+                            SimpleDateFormat formatter =
+                                    new SimpleDateFormat("dd.MM.yyyy HH:mm", Locale.getDefault());
+                            eventDeadline.setText(getString(R.string.prediction_deadline_text)
+                                    + " " + formatter.format(new java.util.Date(deadline)));
+                        }
 
                         eventName.setText(getMetaText(predictionFormActivity.this, snapshot));
 
-                        Double pointsText = snapshot.child("points").getValue(Double.class);
+                        Double pointsText = safeValue.doubleAt(snapshot.child("points"));
 
                         String pointsString = formatPoints(pointsText)
                                 + " " + context.getString(R.string.pts_header);

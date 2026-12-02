@@ -177,7 +177,7 @@ public class userPredictionsActivity extends AppCompatActivity {
                 .addListenerForSingleValueEvent(new ValueEventListener() {
                     @Override
                     public void onDataChange(@NonNull DataSnapshot snapshot) {
-                        String season = snapshot.getValue(String.class);
+                        String season = safeValue.string(snapshot.getValue());
 
                         if (season == null || !season.matches("\\d{4}")) {
 
@@ -450,59 +450,53 @@ public class userPredictionsActivity extends AppCompatActivity {
         void onError(DatabaseError error);
     }
 
-    private void getRanks(String uId, String currentPredictionsSeason, RankCallback callback) {
-        if (currentPredictionsSeason == null || currentPredictionsSeason.trim().isEmpty()) {
-            HashMap<String, Integer> rank = new HashMap<>();
-            rank.put("season", 0);
-            rank.put("global", 0);
+    private void getRanks(String uId, String season, RankCallback callback) {
+        final HashMap<String, Integer> rank = new HashMap<>();
+        rank.put("season", 0);
+        rank.put("global", 0);
 
+        if (season == null || season.trim().isEmpty()) {
             callback.onSuccess(rank);
             return;
         }
 
-        rootRef.child("leaderboard")
-                .addListenerForSingleValueEvent(new ValueEventListener() {
-                    @Override
-                    public void onDataChange(@NonNull DataSnapshot snapshot) {
-                        HashMap<String, Integer> rank = new HashMap<>();
+        final int[] left = {2};
+        final DatabaseError[] failure = {null};
 
-                        DataSnapshot seasonLeaderboard =
-                                snapshot.child(currentPredictionsSeason).child(uId);
+        Runnable done = () -> {
+            if (--left[0] > 0) {
+                return;
+            }
 
-                        DataSnapshot globalLeaderboard = snapshot.child("global").child(uId);
+            if (failure[0] != null) {
+                callback.onError(failure[0]);
+            } else {
+                callback.onSuccess(rank);
+            }
+        };
 
-                        int seasonRank = 0;
+        readRank(rootRef.child("leaderboard").child(season).child(uId).child("rank"),
+                "season", rank, failure, done);
+        readRank(rootRef.child("leaderboard").child("global").child(uId).child("rank"),
+                "global", rank, failure, done);
+    }
 
-                        if (seasonLeaderboard.exists()) {
-                            Integer value = seasonLeaderboard.child("rank").getValue(Integer.class);
+    private void readRank(DatabaseReference ref, String key, HashMap<String, Integer> rank,
+                          DatabaseError[] failure, Runnable done) {
+        ref.addListenerForSingleValueEvent(new ValueEventListener() {
+            @Override
+            public void onDataChange(@NonNull DataSnapshot snapshot) {
+                Integer value = safeValue.integerAt(snapshot);
+                rank.put(key, value == null ? 0 : value);
+                done.run();
+            }
 
-                            if (value != null) {
-                                seasonRank = value;
-                            }
-                        }
-
-                        int globalRank = 0;
-
-                        if (globalLeaderboard.exists()) {
-                            Integer value =
-                                    globalLeaderboard.child("rank").getValue(Integer.class);
-
-                            if (value != null) {
-                                globalRank = value;
-                            }
-                        }
-
-                        rank.put("season", seasonRank);
-                        rank.put("global", globalRank);
-
-                        callback.onSuccess(rank);
-                    }
-
-                    @Override
-                    public void onCancelled(@NonNull DatabaseError error) {
-                        callback.onError(error);
-                    }
-                });
+            @Override
+            public void onCancelled(@NonNull DatabaseError error) {
+                failure[0] = error;
+                done.run();
+            }
+        });
     }
 
     private void showEmptyStats(String currentPredictionsSeason) {
@@ -849,25 +843,39 @@ public class userPredictionsActivity extends AppCompatActivity {
 
         String predictionId = answerSnapshot.getKey();
 
-        userPredictionAnswer answer = answerSnapshot.getValue(userPredictionAnswer.class);
+        userPredictionAnswer answer;
+
+        try {
+            answer = answerSnapshot.getValue(userPredictionAnswer.class);
+        } catch (RuntimeException error) {
+            android.util.Log.w("UserPredictions", "Skipped answer " + predictionId, error);
+            answer = null;
+        }
 
         if (predictionId == null || answer == null) {
             loadPredictionDetails(answerSnapshots, index + 1);
             return;
         }
 
+        final userPredictionAnswer safeAnswer = answer;
+
         rootRef.child("userPredictions").child(predictionId)
                 .addListenerForSingleValueEvent(new ValueEventListener() {
                     @Override
                     public void onDataChange(@NonNull DataSnapshot predictionSnapshot) {
-                        userPrediction item = buildUserPrediction(predictionId, predictionSnapshot, answer);
+                        try {
+                            userPrediction item =
+                                    buildUserPrediction(predictionId, predictionSnapshot, safeAnswer);
 
-                        if (item != null && !containsPrediction(item.getPredictionId())) {
-                            userPredictions.add(item);
+                            if (item != null && !containsPrediction(item.getPredictionId())) {
+                                userPredictions.add(item);
+                            }
+                        } catch (RuntimeException error) {
+                            android.util.Log.w("UserPredictions",
+                                    "Skipped prediction " + predictionId, error);
                         }
 
                         loadPredictionDetails(answerSnapshots, index + 1);
-
                     }
 
                     @Override
@@ -900,8 +908,8 @@ public class userPredictionsActivity extends AppCompatActivity {
 
         item.setPredictionId(predictionId);
 
-        LocalizedText title = predictionSnapshot.child("title").getValue(LocalizedText.class);
-        LocalizedText description = predictionSnapshot.child("description").getValue(LocalizedText.class);
+        LocalizedText title = safeValue.localizedAt(predictionSnapshot.child("title"));
+        LocalizedText description = safeValue.localizedAt(predictionSnapshot.child("description"));
 
         item.setTitle(title);
         item.setDescription(description);
@@ -910,7 +918,7 @@ public class userPredictionsActivity extends AppCompatActivity {
         item.setPredictionType(getStringValue(predictionSnapshot, "predictionType"));
         item.setOptionType(getStringValue(predictionSnapshot, "optionType"));
         item.setSeason(getStringValue(predictionSnapshot, "season"));
-        Integer raceRound = predictionSnapshot.child("raceRound").getValue(Integer.class);
+        Integer raceRound = safeValue.integerAt(predictionSnapshot.child("raceRound"));
 
         if (raceRound != null) {
             item.setRaceRound(raceRound);
@@ -922,21 +930,12 @@ public class userPredictionsActivity extends AppCompatActivity {
         item.setDriverATitle(getStringValue(predictionSnapshot, "driverATitle"));
         item.setDriverBId(getStringValue(predictionSnapshot, "driverBId"));
         item.setDriverBTitle(getStringValue(predictionSnapshot, "driverBTitle"));
-        Long deadline = predictionSnapshot.child("deadline").getValue(Long.class);
+        Long deadline = safeValue.longAt(predictionSnapshot.child("deadline"));
         item.setDeadline(deadline);
 
-        Double possiblePoints = predictionSnapshot.child("points").getValue(Double.class);
+        Double possiblePoints = safeValue.doubleAt(predictionSnapshot.child("points"));
 
-        if (possiblePoints == null) {
-            Long integerPoints = predictionSnapshot.child("points").getValue(Long.class);
-
-            if (integerPoints != null) {
-                possiblePoints = integerPoints.doubleValue();
-            }
-        }
-
-        item.setCorrectOptionId(predictionSnapshot.child("correctOptionId")
-                .getValue(String.class));
+        item.setCorrectOptionId(getStringValue(predictionSnapshot, "correctOptionId"));
 
         item.setMaxPoints(possiblePoints);
         item.setAnswerOptionId(answer.getOptionId());
@@ -950,7 +949,7 @@ public class userPredictionsActivity extends AppCompatActivity {
     }
 
     private String getStringValue(DataSnapshot snapshot, String child) {
-        return snapshot.child(child).getValue(String.class);
+        return safeValue.stringAt(snapshot.child(child));
     }
 
     private void finishLoading() {

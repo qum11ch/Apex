@@ -155,7 +155,7 @@ final class widgetUserPredictions {
                 .addListenerForSingleValueEvent(new ValueEventListener() {
                     @Override
                     public void onDataChange(@NonNull DataSnapshot snapshot) {
-                        String season = snapshot.getValue(String.class);
+                        String season = safeValue.string(snapshot.getValue());
 
                         if (season == null || !season.matches("\\d{4}")) {
                             season = String.valueOf(java.time.LocalDate.now().getYear());
@@ -282,7 +282,13 @@ final class widgetUserPredictions {
                     @Override
                     public void onDataChange(@NonNull DataSnapshot snapshot) {
                         for (DataSnapshot child : snapshot.getChildren()) {
-                            userPredictionAnswer answer = child.getValue(userPredictionAnswer.class);
+                            userPredictionAnswer answer;
+
+                            try {
+                                answer = child.getValue(userPredictionAnswer.class);
+                            } catch (RuntimeException error) {
+                                continue;
+                            }
 
                             if (answer != null && child.getKey() != null) {
                                 answers.put(child.getKey(), answer);
@@ -305,8 +311,8 @@ final class widgetUserPredictions {
                     @Override
                     public void onDataChange(@NonNull DataSnapshot snapshot) {
                         for (DataSnapshot child : snapshot.getChildren()) {
-                            String status = child.child("status").getValue(String.class);
-                            Long deadline = child.child("deadline").getValue(Long.class);
+                            String status = safeValue.stringAt(child.child("status"));
+                            Long deadline = safeValue.longAt(child.child("deadline"));
 
                             if ((status != null && !"open".equals(status))
                                     || deadline == null || deadline <= now) {
@@ -315,20 +321,19 @@ final class widgetUserPredictions {
 
                             try {
                                 JSONObject row = new JSONObject();
-                                LocalizedText title = child.child("title").getValue(LocalizedText.class);
-                                Double points = child.child("points").getValue(Double.class);
+                                LocalizedText title = safeValue.localizedAt(child.child("title"));
+                                Double points = safeValue.doubleAt(child.child("points"));
+                                String optionType = safeValue.stringAt(child.child("optionType"));
 
                                 if (points == null) {
-                                    Long whole = child.child("points").getValue(Long.class);
-                                    points = whole == null ? 0 : whole.doubleValue();
+                                    points = 0d;
                                 }
 
                                 row.put("d", deadline);
                                 row.put("p", points);
                                 row.put("te", title == null || title.getEn() == null ? "" : title.getEn());
                                 row.put("tr", title == null || title.getRu() == null ? "" : title.getRu());
-                                row.put("o", child.child("optionType").getValue(String.class) == null
-                                        ? "" : child.child("optionType").getValue(String.class));
+                                row.put("o", optionType == null ? "" : optionType);
                                 open.put(child.getKey(), row);
                             } catch (JSONException ignored) {
                                 // this prediction is skipped
