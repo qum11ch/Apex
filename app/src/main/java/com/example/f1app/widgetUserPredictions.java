@@ -155,7 +155,7 @@ final class widgetUserPredictions {
                 .addListenerForSingleValueEvent(new ValueEventListener() {
                     @Override
                     public void onDataChange(@NonNull DataSnapshot snapshot) {
-                        String season = snapshot.getValue(String.class);
+                        String season = safeValue.string(snapshot.getValue());
 
                         if (season == null || !season.matches("\\d{4}")) {
                             season = String.valueOf(java.time.LocalDate.now().getYear());
@@ -326,8 +326,7 @@ final class widgetUserPredictions {
                                 String optionType = safeValue.stringAt(child.child("optionType"));
 
                                 if (points == null) {
-                                    Long whole = child.child("points").getValue(Long.class);
-                                    points = whole == null ? 0 : whole.doubleValue();
+                                    points = 0d;
                                 }
 
                                 row.put("d", deadline);

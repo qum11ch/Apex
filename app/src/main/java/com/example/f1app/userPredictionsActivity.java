@@ -450,59 +450,53 @@ public class userPredictionsActivity extends AppCompatActivity {
         void onError(DatabaseError error);
     }
 
-    private void getRanks(String uId, String currentPredictionsSeason, RankCallback callback) {
-        if (currentPredictionsSeason == null || currentPredictionsSeason.trim().isEmpty()) {
-            HashMap<String, Integer> rank = new HashMap<>();
-            rank.put("season", 0);
-            rank.put("global", 0);
+    private void getRanks(String uId, String season, RankCallback callback) {
+        final HashMap<String, Integer> rank = new HashMap<>();
+        rank.put("season", 0);
+        rank.put("global", 0);
 
+        if (season == null || season.trim().isEmpty()) {
             callback.onSuccess(rank);
             return;
         }
 
-        rootRef.child("leaderboard")
-                .addListenerForSingleValueEvent(new ValueEventListener() {
-                    @Override
-                    public void onDataChange(@NonNull DataSnapshot snapshot) {
-                        HashMap<String, Integer> rank = new HashMap<>();
+        final int[] left = {2};
+        final DatabaseError[] failure = {null};
 
-                        DataSnapshot seasonLeaderboard =
-                                snapshot.child(currentPredictionsSeason).child(uId);
+        Runnable done = () -> {
+            if (--left[0] > 0) {
+                return;
+            }
 
-                        DataSnapshot globalLeaderboard = snapshot.child("global").child(uId);
+            if (failure[0] != null) {
+                callback.onError(failure[0]);
+            } else {
+                callback.onSuccess(rank);
+            }
+        };
 
-                        int seasonRank = 0;
+        readRank(rootRef.child("leaderboard").child(season).child(uId).child("rank"),
+                "season", rank, failure, done);
+        readRank(rootRef.child("leaderboard").child("global").child(uId).child("rank"),
+                "global", rank, failure, done);
+    }
 
-                        if (seasonLeaderboard.exists()) {
-                            Integer value = seasonLeaderboard.child("rank").getValue(Integer.class);
+    private void readRank(DatabaseReference ref, String key, HashMap<String, Integer> rank,
+                          DatabaseError[] failure, Runnable done) {
+        ref.addListenerForSingleValueEvent(new ValueEventListener() {
+            @Override
+            public void onDataChange(@NonNull DataSnapshot snapshot) {
+                Integer value = safeValue.integerAt(snapshot);
+                rank.put(key, value == null ? 0 : value);
+                done.run();
+            }
 
-                            if (value != null) {
-                                seasonRank = value;
-                            }
-                        }
-
-                        int globalRank = 0;
-
-                        if (globalLeaderboard.exists()) {
-                            Integer value =
-                                    globalLeaderboard.child("rank").getValue(Integer.class);
-
-                            if (value != null) {
-                                globalRank = value;
-                            }
-                        }
-
-                        rank.put("season", seasonRank);
-                        rank.put("global", globalRank);
-
-                        callback.onSuccess(rank);
-                    }
-
-                    @Override
-                    public void onCancelled(@NonNull DatabaseError error) {
-                        callback.onError(error);
-                    }
-                });
+            @Override
+            public void onCancelled(@NonNull DatabaseError error) {
+                failure[0] = error;
+                done.run();
+            }
+        });
     }
 
     private void showEmptyStats(String currentPredictionsSeason) {
