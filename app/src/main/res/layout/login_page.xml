@@ -287,6 +287,19 @@
                         android:textSize="20sp" />
 
                 </LinearLayout>
+                <TextView
+                    android:id="@+id/legalInfoLink"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_below="@id/signUpLayout"
+                    android:layout_marginTop="12dp"
+                    android:background="?attr/selectableItemBackground"
+                    android:gravity="center"
+                    android:minHeight="48dp"
+                    android:text="@string/legal_info_title"
+                    android:textAppearance="@style/TextStyle.Gram.Regular"
+                    android:textColor="@color/text_color_secondary"
+                    android:textSize="16sp" />
             </RelativeLayout>
         </ScrollView>
     </LinearLayout>

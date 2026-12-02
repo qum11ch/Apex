@@ -78,6 +78,9 @@ public class logInPageActivity extends AppCompatActivity {
                 WindowCompat.getInsetsController(getWindow(), getWindow().getDecorView());
         windowInsetsController.setAppearanceLightStatusBars(false);
 
+        findViewById(R.id.legalInfoLink).setOnClickListener(v ->
+                startActivity(new Intent(this, legalInfoActivity.class)));
+
         editTextLogin = findViewById(R.id.loginUsername);
         editTextPassword = findViewById(R.id.loginPassword);
         loginButton = findViewById(R.id.loginButton);
