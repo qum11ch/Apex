@@ -1,19 +1,16 @@
 package com.example.f1app;
 
-import android.app.Dialog;
 import android.content.Context;
-import android.graphics.Color;
-import android.graphics.drawable.ColorDrawable;
 import android.os.Bundle;
+import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
-import android.view.Window;
+import android.widget.LinearLayout;
 
 import androidx.annotation.NonNull;
-import androidx.appcompat.app.AlertDialog;
-import androidx.fragment.app.DialogFragment;
+import androidx.annotation.Nullable;
 
-public class userPredictionRulesDialog extends DialogFragment {
+public class userPredictionRulesDialog extends rulesBaseSheet {
 
     static final String PREFS = "user_prediction_rules";
     static final String SEEN = "rules_seen";
@@ -21,105 +18,52 @@ public class userPredictionRulesDialog extends DialogFragment {
     public static final String TAG =
             "user_prediction_rules_dialog";
 
-    private View dialogContent;
-
-    @NonNull
+    @Nullable
     @Override
-    public Dialog onCreateDialog(Bundle savedInstanceState) {
-        dialogContent = getLayoutInflater().inflate(
-                R.layout.dialog_user_prediction_rules,
-                null,
-                false
+    public View onCreateView(
+            @NonNull LayoutInflater inflater,
+            @Nullable ViewGroup container,
+            @Nullable Bundle state) {
+
+        LinearLayout root = start(
+                getString(R.string.pred_rules_plain_title),
+                getString(R.string.pred_rules_plain_intro)
         );
 
-        dialogContent
-                .findViewById(R.id.rulesUnderstoodButton)
-                .setOnClickListener(v -> {
-                    requireContext()
-                            .getSharedPreferences(
-                                    PREFS,
-                                    Context.MODE_PRIVATE
-                            )
-                            .edit()
-                            .putBoolean(SEEN, true)
-                            .apply();
-
-                    dismiss();
-                });
-
-        AlertDialog dialog =
-                new AlertDialog.Builder(requireContext())
-                        .setView(dialogContent)
-                        .create();
-
-        dialog.setCanceledOnTouchOutside(true);
-
-        return dialog;
-    }
-
-    @Override
-    public void onStart() {
-        super.onStart();
-
-        Window window = requireDialog().getWindow();
-
-        if (window == null || dialogContent == null) {
-            return;
-        }
-
-        window.setBackgroundDrawable(
-                new ColorDrawable(Color.TRANSPARENT)
+        steps(
+                R.string.pred_rules_steps_title,
+                R.string.pred_rules_step_1,
+                R.string.pred_rules_step_2,
+                R.string.pred_rules_step_3
         );
 
-        int availableWidth =
-                getResources().getDisplayMetrics().widthPixels;
+        section(R.string.pred_rules_plain_deadline_title,
+                R.string.pred_rules_plain_deadline_body);
 
-        int availableHeight =
-                getResources().getDisplayMetrics().heightPixels;
+        LinearLayout points = sectionCard(
+                R.string.pred_rules_plain_points_title,
+                R.string.pred_rules_plain_points_body);
+        fact(points, getString(R.string.pred_rules_row_correct), "100%", 14);
+        fact(points, getString(R.string.pred_rules_row_tie), "50%", 8);
+        fact(points, getString(R.string.pred_rules_row_wrong), "0", 8);
 
-        int dialogWidth = Math.min(
-                availableWidth - dp(40),
-                dp(420)
-        );
+        section(R.string.pred_rules_plain_tie_title,
+                R.string.pred_rules_plain_tie_body);
+        section(R.string.pred_rules_plain_weekend_title,
+                R.string.pred_rules_plain_weekend_body);
+        section(R.string.pred_rules_plain_results_title,
+                R.string.pred_rules_plain_results_body);
+        section(R.string.pred_rules_plain_stats_title,
+                R.string.pred_rules_plain_stats_body);
+        section(R.string.pred_rules_stats_method_title,
+                R.string.pred_rules_stats_method_body);
 
-        int maxDialogHeight =
-                Math.round(availableHeight * 0.80f);
+        done(() -> requireContext()
+                .getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+                .edit()
+                .putBoolean(SEEN, true)
+                .apply());
 
-        // Измеряем естественную высоту XML при заданной ширине.
-        dialogContent.measure(
-                View.MeasureSpec.makeMeasureSpec(
-                        dialogWidth,
-                        View.MeasureSpec.EXACTLY
-                ),
-                View.MeasureSpec.makeMeasureSpec(
-                        0,
-                        View.MeasureSpec.UNSPECIFIED
-                )
-        );
-
-        boolean needsHeightLimit =
-                dialogContent.getMeasuredHeight() > maxDialogHeight;
-
-        window.setLayout(
-                dialogWidth,
-                needsHeightLimit
-                        ? maxDialogHeight
-                        : ViewGroup.LayoutParams.WRAP_CONTENT
-        );
-    }
-
-    private int dp(float value) {
-        return Math.round(
-                value
-                        * getResources()
-                        .getDisplayMetrics()
-                        .density
-        );
-    }
-
-    @Override
-    public void onDestroyView() {
-        dialogContent = null;
-        super.onDestroyView();
+        return root;
     }
 }

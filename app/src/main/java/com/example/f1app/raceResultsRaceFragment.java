@@ -1,6 +1,5 @@
 package com.example.f1app;
 
-import static com.example.f1app.MainActivity.checkLightTheme;
 import static com.example.f1app.MainActivity.hideShimmer;
 
 import android.os.Bundle;
@@ -13,8 +12,6 @@ import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
-import androidx.constraintlayout.widget.ConstraintLayout;
-import androidx.core.content.ContextCompat;
 import androidx.fragment.app.Fragment;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
@@ -28,10 +25,12 @@ import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
 
+import java.util.ArrayList;
 import java.util.List;
 
 public class raceResultsRaceFragment extends Fragment {
     private raceResultsRaceAdapter adapter;
+    private View sessionStrip;
     private RecyclerView recyclerView;
     private List<raceResultsRaceData> datum;
     private TextView fastestLapDriverName, fastestLapTime;
@@ -59,13 +58,9 @@ public class raceResultsRaceFragment extends Fragment {
         EdgeInsets.applyBottom(view.findViewById(R.id.race_results));
 
         recyclerView = view.findViewById(R.id.race_results);
+        sessionStrip = view.findViewById(R.id.sessionStrip);
         LinearLayoutManager mLayoutManager = new LinearLayoutManager(requireContext());
         recyclerView.setLayoutManager(mLayoutManager);
-
-        ConstraintLayout fastestLapLayout = view.findViewById(R.id.fastestLap_layout);
-        if (!checkLightTheme(getContext())){
-            fastestLapLayout.setBackground(ContextCompat.getDrawable(getContext(), R.drawable.background_striped_lines_item_night));
-        }
 
         datum = new cachedList<>(cachedList.key("race_results", getArguments(), "circuitId", "season"));
 
@@ -101,6 +96,8 @@ public class raceResultsRaceFragment extends Fragment {
             //adapter.notifyDataSetChanged();
             getRaceData(mCircuitId, mSeason);
         }
+
+        sessionWeatherBinder.bind(this, view.findViewById(R.id.sessionWeather), "race_event");
     }
 
     public void getRaceData(String circuitId, String season){
@@ -118,6 +115,7 @@ public class raceResultsRaceFragment extends Fragment {
                         for(int i = 0; i < Races.length(); i++) {
                             JSONArray QualifyingResults = Races.getJSONObject(i)
                                     .getJSONArray("Results");
+                            List<sessionAnalytics.RaceEntry> analyticsEntries = new ArrayList<>();
                             for (int j = 0; j < QualifyingResults.length(); j++) {
                                 JSONObject Result = QualifyingResults.getJSONObject(j);
                                 String positionText = Result.getString("positionText");
@@ -129,6 +127,19 @@ public class raceResultsRaceFragment extends Fragment {
                                 String position;
                                 String time;
                                 String points = Result.getString("points");
+
+                                String rawTime = Result.has("Time")
+                                        ? Result.getJSONObject("Time").optString("time", null)
+                                        : null;
+                                analyticsEntries.add(new sessionAnalytics.RaceEntry(
+                                        driverCode,
+                                        constructorId,
+                                        positionText,
+                                        sessionAnalytics.parseInt(Result.optString("grid", "0")),
+                                        Result.optString("status", ""),
+                                        rawTime,
+                                        Result.optDouble("points", 0)
+                                ));
 
                                 if (Result.has("FastestLap")){
                                     String fastestLapRank = Result.getJSONObject("FastestLap")
@@ -193,6 +204,11 @@ public class raceResultsRaceFragment extends Fragment {
                                 raceResultsRaceData results = new raceResultsRaceData(position,
                                         constructorId, driverCode, time, points, season);
                                 datum.add(results);
+                            }
+
+                            if (isAdded() && getContext() != null) {
+                                sessionStripBinder.bind(this, sessionStrip,
+                                        sessionAnalytics.forRace(requireContext(), analyticsEntries));
                             }
 
                             hideShimmer(recyclerView, shimmerFrameLayout);

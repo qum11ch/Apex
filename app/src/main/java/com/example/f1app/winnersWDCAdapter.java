@@ -12,6 +12,7 @@ import android.widget.TextView;
 import androidx.annotation.NonNull;
 import androidx.cardview.widget.CardView;
 import androidx.constraintlayout.widget.ConstraintLayout;
+import androidx.core.content.ContextCompat;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.google.firebase.database.DataSnapshot;
@@ -32,7 +33,9 @@ public class winnersWDCAdapter extends RecyclerView.Adapter<RecyclerView.ViewHol
 
     @Override
     public int getItemViewType(int position) {
-        return dataList.get(position).getType() == winnersWdcList.SEPARATOR
+        int type = dataList.get(position).getType();
+
+        return type == winnersWdcList.SEPARATOR || type == winnersWdcList.HEADER
                 ? TYPE_SEPARATOR
                 : TYPE_DRIVER;
     }
@@ -68,14 +71,22 @@ public class winnersWDCAdapter extends RecyclerView.Adapter<RecyclerView.ViewHol
     }
 
     private static class SeparatorHolder extends RecyclerView.ViewHolder {
+        final TextView title;
+
         public SeparatorHolder(@NonNull View itemView) {
             super(itemView);
+            title = itemView.findViewById(R.id.separatorText);
         }
     }
 
     @Override
     public void onBindViewHolder(@NonNull RecyclerView.ViewHolder holder, int position) {
         winnersWdcList item = dataList.get(position);
+
+        if (item.getType() == winnersWdcList.HEADER) {
+            ((SeparatorHolder) holder).title.setText(item.getTitle());
+            return;
+        }
 
         if (item.getType() == winnersWdcList.SEPARATOR) {
             return;
@@ -110,13 +121,7 @@ public class winnersWDCAdapter extends RecyclerView.Adapter<RecyclerView.ViewHol
         dataHolder.currentPoints.setText(driverCurrentPoints);
         dataHolder.maxPoints.setText(driverMaxPoints);
 
-        boolean canWin = datum.isCanWin();
-
-        if (canWin) {
-            dataHolder.canWin.setText(R.string.yes_text);
-        } else {
-            dataHolder.canWin.setText(R.string.no_text);
-        }
+        bindStatus(dataHolder.status, item);
 
         String driverTeam = datum.getConstructorId();
 
@@ -148,12 +153,40 @@ public class winnersWDCAdapter extends RecyclerView.Adapter<RecyclerView.ViewHol
                             ) {
                                 Log.e(
                                         "WinnersWDCAdapter",
-                                        "Ошибка получения цвета команды",
+                                        "\u041e\u0448\u0438\u0431\u043a\u0430 \u043f\u043e\u043b\u0443\u0447\u0435\u043d\u0438\u044f \u0446\u0432\u0435\u0442\u0430 \u043a\u043e\u043c\u0430\u043d\u0434\u044b",
                                         error.toException()
                                 );
                             }
                         }
                 );
+    }
+
+    /**
+     * The right column: a green badge for decided places, the gap in points for the open
+     * place, a muted dash for everyone else. Rows from an old cache have no kind and get the dash.
+     * The badge colors come from colors_wdc.xml (values and values-night).
+     */
+    private void bindStatus(TextView view, winnersWdcList item) {
+        int kind = item.getStatusKind();
+        String text = item.getStatusText();
+
+        if (text == null || text.isEmpty()) {
+            text = "\u2014";
+            kind = winnersWdcList.KIND_MUTED;
+        }
+
+        view.setText(text);
+
+        if (kind == winnersWdcList.KIND_FIXED) {
+            view.setBackgroundResource(R.drawable.bg_wdc_badge_fixed);
+            view.setTextColor(ContextCompat.getColor(context, R.color.wdc_badge_fixed_text));
+        } else if (kind == winnersWdcList.KIND_TEXT) {
+            view.setBackground(null);
+            view.setTextColor(ContextCompat.getColor(context, R.color.text_color_main));
+        } else {
+            view.setBackground(null);
+            view.setTextColor(ContextCompat.getColor(context, R.color.text_color_secondary));
+        }
     }
 
 
@@ -163,7 +196,7 @@ public class winnersWDCAdapter extends RecyclerView.Adapter<RecyclerView.ViewHol
     }
 
     public static class DataHolder extends RecyclerView.ViewHolder {
-        TextView driverName, driverFamilyName, placement, currentPoints, maxPoints, canWin;
+        TextView driverName, driverFamilyName, placement, currentPoints, maxPoints, status;
         ConstraintLayout constraintLayout;
         View line, bottomLine;
         CardView cardView;
@@ -178,7 +211,7 @@ public class winnersWDCAdapter extends RecyclerView.Adapter<RecyclerView.ViewHol
             placement = itemView.findViewById(R.id.placement);
             currentPoints = itemView.findViewById(R.id.currentPoints);
             maxPoints = itemView.findViewById(R.id.maxPoints);
-            canWin = itemView.findViewById(R.id.canWin);
+            status = itemView.findViewById(R.id.canWin);
             constraintLayout = itemView.findViewById(R.id.main_layout);
             line = itemView.findViewById(R.id.line);
             bottomLine = itemView.findViewById(R.id.bottomLine);

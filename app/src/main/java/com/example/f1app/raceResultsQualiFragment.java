@@ -23,10 +23,12 @@ import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
 
+import java.util.ArrayList;
 import java.util.List;
 
 public class raceResultsQualiFragment extends Fragment {
     private raceResultsQualiAdapter adapter;
+    private View sessionStrip;
     private RecyclerView recyclerView;
     private List<raceResultsQualiData> datum;
     private ShimmerFrameLayout shimmerFrameLayout;
@@ -52,6 +54,7 @@ public class raceResultsQualiFragment extends Fragment {
         EdgeInsets.applyBottom(view.findViewById(R.id.quali_results));
 
         recyclerView = view.findViewById(R.id.quali_results);
+        sessionStrip = view.findViewById(R.id.sessionStrip);
         LinearLayoutManager mLayoutManager = new LinearLayoutManager(requireContext());
         recyclerView.setLayoutManager(mLayoutManager);
 
@@ -72,6 +75,8 @@ public class raceResultsQualiFragment extends Fragment {
             //adapter.notifyDataSetChanged();
             getQualiData(mCircuitId, mSeason);
         }
+
+        sessionWeatherBinder.bind(this, view.findViewById(R.id.sessionWeather), "quali_event");
     }
 
     public void getQualiData(String circuitId, String season){
@@ -89,6 +94,7 @@ public class raceResultsQualiFragment extends Fragment {
                         for(int i = 0; i < Races.length(); i++) {
                             JSONArray QualifyingResults = Races.getJSONObject(i)
                                     .getJSONArray("QualifyingResults");
+                            List<sessionAnalytics.QualiEntry> analyticsEntries = new ArrayList<>();
                             for (int j = 0; j < QualifyingResults.length(); j++) {
                                 JSONObject Result = QualifyingResults.getJSONObject(j);
                                 String position = Result.getString("position");
@@ -111,7 +117,22 @@ public class raceResultsQualiFragment extends Fragment {
                                 raceResultsQualiData results = new raceResultsQualiData(position,
                                         constructorId, driverCode, Q1, Q2, Q3, season);
                                 datum.add(results);
+
+                                analyticsEntries.add(new sessionAnalytics.QualiEntry(
+                                        driverCode,
+                                        constructorId,
+                                        Q1,
+                                        Q2,
+                                        Q3,
+                                        sessionAnalytics.parseInt(position)
+                                ));
                             }
+
+                            if (isAdded() && getContext() != null) {
+                                sessionStripBinder.bind(this, sessionStrip,
+                                        sessionAnalytics.forQuali(requireContext(), analyticsEntries));
+                            }
+
                             hideShimmer(recyclerView, shimmerFrameLayout);
                             adapter.notifyItemChanged(datum.size() - 1);
                         }

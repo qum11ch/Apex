@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <declare-styleable name="StripedRelativeLayout">
+        <!-- When true, later setBackground calls are ignored. -->
+        <attr name="lockBackground" format="boolean" />
+    </declare-styleable>
+</resources>

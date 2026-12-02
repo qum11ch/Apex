@@ -26,6 +26,7 @@ final class raceSummary {
     String fastestTime = "";
     String climber = "";
     String climberRoute = "";
+    String poleTime = "";
     int laps;
     int retired;
     int total;
@@ -49,14 +50,24 @@ final class raceSummary {
                 response -> {
                     raceSummary summary = parse(response);
 
-                    if (summary != null) {
-                        CACHE.put(key, summary);
-                        STAMP.put(key, System.currentTimeMillis());
+                    if (summary == null) {
+                        callback.onLoaded(null);
+                        return;
                     }
 
-                    callback.onLoaded(summary);
+                    poleLookup.load(season, round, (name, time) -> {
+                        if (!name.isEmpty()) summary.pole = name;
+                        summary.poleTime = time;
+                        done(key, summary, callback);
+                    });
                 },
                 error -> callback.onLoaded(null)));
+    }
+
+    private static void done(String key, raceSummary s, Callback callback) {
+        CACHE.put(key, s);
+        STAMP.put(key, System.currentTimeMillis());
+        callback.onLoaded(s);
     }
 
     static raceSummary parse(JSONObject response) {

@@ -1,0 +1,107 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string-array name="session_status_keys" translatable="false">
+        <item>Accident</item>
+        <item>Collision</item>
+        <item>Collision damage</item>
+        <item>Engine</item>
+        <item>Gearbox</item>
+        <item>Transmission</item>
+        <item>Hydraulics</item>
+        <item>Brakes</item>
+        <item>Suspension</item>
+        <item>Power Unit</item>
+        <item>Mechanical</item>
+        <item>Electrical</item>
+        <item>Overheating</item>
+        <item>Puncture</item>
+        <item>Spun off</item>
+        <item>Disqualified</item>
+        <item>Retired</item>
+        <item>Withdrew</item>
+        <item>Fuel pressure</item>
+        <item>Oil leak</item>
+        <item>Water leak</item>
+        <item>Wheel</item>
+        <item>Wheel nut</item>
+        <item>Steering</item>
+        <item>Throttle</item>
+        <item>Clutch</item>
+        <item>Exhaust</item>
+        <item>Turbo</item>
+        <item>Driveshaft</item>
+        <item>Damage</item>
+        <item>Out of fuel</item>
+        <item>Power loss</item>
+        <item>Technical</item>
+        <item>Illness</item>
+        <item>Front wing</item>
+        <item>Rear wing</item>
+        <item>Vibrations</item>
+        <item>Fuel system</item>
+        <item>Radiator</item>
+        <item>Water pressure</item>
+        <item>Oil pressure</item>
+        <item>Differential</item>
+        <item>Debris</item>
+        <item>Tyre</item>
+        <item>Engine fire</item>
+        <item>Fire</item>
+        <item>Undertray</item>
+        <item>Cooling system</item>
+        <item>Battery</item>
+        <item>Driver unwell</item>
+    </string-array>
+    <string-array name="session_status_values">
+        <item>Accident</item>
+        <item>Collision</item>
+        <item>Collision damage</item>
+        <item>Engine</item>
+        <item>Gearbox</item>
+        <item>Transmission</item>
+        <item>Hydraulics</item>
+        <item>Brakes</item>
+        <item>Suspension</item>
+        <item>Power Unit</item>
+        <item>Mechanical</item>
+        <item>Electrical</item>
+        <item>Overheating</item>
+        <item>Puncture</item>
+        <item>Spun off</item>
+        <item>Disqualified</item>
+        <item>Retired</item>
+        <item>Withdrew</item>
+        <item>Fuel pressure</item>
+        <item>Oil leak</item>
+        <item>Water leak</item>
+        <item>Wheel</item>
+        <item>Wheel nut</item>
+        <item>Steering</item>
+        <item>Throttle</item>
+        <item>Clutch</item>
+        <item>Exhaust</item>
+        <item>Turbo</item>
+        <item>Driveshaft</item>
+        <item>Damage</item>
+        <item>Out of fuel</item>
+        <item>Power loss</item>
+        <item>Technical</item>
+        <item>Illness</item>
+        <item>Front wing</item>
+        <item>Rear wing</item>
+        <item>Vibrations</item>
+        <item>Fuel system</item>
+        <item>Radiator</item>
+        <item>Water pressure</item>
+        <item>Oil pressure</item>
+        <item>Differential</item>
+        <item>Debris</item>
+        <item>Tyre</item>
+        <item>Engine fire</item>
+        <item>Fire</item>
+        <item>Undertray</item>
+        <item>Cooling system</item>
+        <item>Battery</item>
+        <item>Driver unwell</item>
+    </string-array>
+</resources>

@@ -95,6 +95,15 @@
                 android:textAppearance="@style/TextStyle.Audiowide.ForPTS"
                 android:textColor="@color/hero_accent"
                 android:textSize="12sp" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="6dp"
+                android:importantForAccessibility="no"
+                android:text="›"
+                android:textColor="@color/hero_accent"
+                android:textSize="22sp" />
         </LinearLayout>
 
         <TextView
@@ -287,9 +296,13 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="8dp"
+                    android:background="@drawable/bg_weather_plate"
                     android:gravity="center_vertical"
                     android:orientation="horizontal"
-                    android:background="?attr/selectableItemBackground">
+                    android:paddingStart="12dp"
+                    android:paddingTop="8dp"
+                    android:paddingEnd="12dp"
+                    android:paddingBottom="8dp">
 
                     <ImageView
                         android:id="@+id/weatherIcon"

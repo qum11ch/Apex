@@ -54,14 +54,14 @@ final class mainPodiumBlock {
         apiQueue.get().add(new cachedJsonRequest(Request.Method.GET, url, null,
                 response -> {
                     if (mine == token) {
-                        parse(response);
+                        parse(response, season, datum.getRoundNumber(), mine);
                     }
                 },
                 error -> {
                 }));
     }
 
-    private void parse(JSONObject response) {
+    private void parse(JSONObject response, String season, String round, int mine) {
         JSONObject data = response.optJSONObject("MRData");
         JSONObject table = data == null ? null : data.optJSONObject("RaceTable");
         JSONArray races = table == null ? null : table.optJSONArray("Races");
@@ -109,28 +109,44 @@ final class mainPodiumBlock {
         }
 
         cards.show(podium);
-        showStats(pole, fastest, fastestTime);
+
+        final String resultsPole = pole;
+        final String fastestName = fastest;
+        final String fastestLap = fastestTime;
+
+        showStats(resultsPole, "", fastestName, fastestLap);
+
+        poleLookup.load(season, round, (name, time) -> {
+            if (mine != token) {
+                return;
+            }
+
+            showStats(name.isEmpty() ? resultsPole : name, time, fastestName, fastestLap);
+        });
     }
 
-    private void showStats(String pole, String fastest, String fastestTime) {
+    private void showStats(String pole, String poleTime, String fastest, String fastestTime) {
         if ((pole == null || pole.isEmpty()) && (fastest == null || fastest.isEmpty())) {
             return;
         }
 
-        poleValue.setText(pole == null || pole.isEmpty() ? "-" : pole);
+        poleValue.setText(withDetail(pole, poleTime == null || poleTime.isEmpty() ? "\u2014" : poleTime));
+        fastestValue.setText(withDetail(fastest, fastestTime));
+        stats.setVisibility(View.VISIBLE);
+    }
 
+    private SpannableStringBuilder withDetail(String main, String detail) {
         SpannableStringBuilder text = new SpannableStringBuilder(
-                fastest == null || fastest.isEmpty() ? "-" : fastest);
+                main == null || main.isEmpty() ? "-" : main);
 
-        if (fastestTime != null && !fastestTime.isEmpty()) {
+        if (detail != null && !detail.isEmpty()) {
             int start = text.length();
-            text.append("\n").append(fastestTime);
+            text.append("\n").append(detail);
             text.setSpan(new RelativeSizeSpan(0.8f), start, text.length(), 0);
             text.setSpan(new ForegroundColorSpan(
                     ContextCompat.getColor(context, R.color.hero_text_secondary)), start, text.length(), 0);
         }
 
-        fastestValue.setText(text);
-        stats.setVisibility(View.VISIBLE);
+        return text;
     }
 }

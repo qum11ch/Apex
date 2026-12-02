@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="wdc_rules_title">Rules</string>
+    <string name="wdc_rules_overview">How it works</string>
+    <string name="wdc_rules_places">Fight for places</string>
+    <string name="wdc_rules_places_body">When the title is already decided, the screen moves on to the closest place that is still open. Drivers who can still take that place are shown together, places that are already decided are listed above.</string>
+    <string name="wdc_rules_model">Calculation model</string>
+    <string name="wdc_rules_model_body">Best place: the driver scores every remaining point and nobody else scores. Worst place: every rival who could overtake him does. Points are not shared between rivals within one race and tie-breaks (wins, second places) are ignored, so the result is a simplified estimate.</string>
+    <string name="wdc_section_settled">Places decided</string>
+    <string name="wdc_section_fight_format">Fight for place %1$d</string>
+    <string name="wdc_section_rest">Out of this fight</string>
+    <string name="wdc_can_reach_text">Chance</string>
+</resources>

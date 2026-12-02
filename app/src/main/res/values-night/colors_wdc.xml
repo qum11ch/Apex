@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="wdc_pill_current_bg">#262626</color>
+    <color name="wdc_pill_current_text">#FFFFFF</color>
+    <color name="wdc_pill_max_bg">#1E1E1E</color>
+    <color name="wdc_pill_max_stroke">#383838</color>
+    <color name="wdc_pill_max_text">#B0B0B0</color>
+    <color name="wdc_badge_fixed_bg">#1B2E22</color>
+    <color name="wdc_badge_fixed_stroke">#2F5B41</color>
+    <color name="wdc_badge_fixed_text">#6FCF97</color>
+</resources>

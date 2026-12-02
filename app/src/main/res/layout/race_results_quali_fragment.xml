@@ -5,16 +5,38 @@
     android:layout_height="match_parent"
     android:background="@color/colorPrimary">
 
+    <include
+        android:id="@+id/sessionStrip"
+        layout="@layout/view_session_strip"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="12dp"
+        android:layout_marginTop="10dp"
+        android:layout_marginEnd="12dp"
+        android:visibility="gone" />
+
+    <include
+        android:id="@+id/sessionWeather"
+        layout="@layout/view_session_weather"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_below="@id/sessionStrip"
+        android:layout_marginStart="12dp"
+        android:layout_marginTop="8dp"
+        android:layout_marginEnd="12dp"
+        android:visibility="gone" />
+
     <LinearLayout
         android:id="@+id/quali_header"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:orientation="horizontal"
-        android:gravity="center_vertical"
+        android:layout_below="@id/sessionWeather"
+        android:layout_marginTop="10dp"
         android:baselineAligned="false"
-        android:paddingTop="5dp"
-        android:paddingBottom="5dp"
-        android:background="@color/statusBar_color"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingTop="8dp"
+        android:paddingBottom="8dp"
         android:weightSum="5">
 
         <TextView
@@ -23,25 +45,27 @@
             android:layout_height="wrap_content"
             android:layout_weight="0.5"
             android:gravity="center"
+            android:letterSpacing="0.06"
             android:text="@string/pos_header"
             android:textAllCaps="true"
             android:textAppearance="@style/TextStyle.Gram.Regular.Countdown"
-            android:textColor="@color/white"
-            android:textSize="18sp" />
+            android:textColor="@color/hero_text_secondary"
+            android:textSize="13sp" />
 
         <TextView
             android:id="@+id/driverName"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1.8"
+            android:gravity="center_vertical"
+            android:letterSpacing="0.06"
             android:paddingStart="15dp"
             android:paddingEnd="8dp"
-            android:gravity="center_vertical"
             android:text="@string/driver_header"
             android:textAllCaps="true"
             android:textAppearance="@style/TextStyle.Gram.Regular.Countdown"
-            android:textColor="@color/white"
-            android:textSize="18sp" />
+            android:textColor="@color/hero_text_secondary"
+            android:textSize="13sp" />
 
         <TextView
             android:id="@+id/Q1_time"
@@ -50,14 +74,15 @@
             android:layout_weight="0.9"
             android:layout_marginStart="2dp"
             android:layout_marginEnd="2dp"
+            android:gravity="center"
+            android:letterSpacing="0.06"
             android:paddingStart="3dp"
             android:paddingEnd="3dp"
-            android:gravity="center"
             android:text="@string/q1_header"
             android:textAllCaps="true"
             android:textAppearance="@style/TextStyle.Gram.Regular.Countdown"
-            android:textColor="@color/white"
-            android:textSize="18sp" />
+            android:textColor="@color/hero_text_secondary"
+            android:textSize="13sp" />
 
         <TextView
             android:id="@+id/Q2_time"
@@ -66,14 +91,15 @@
             android:layout_weight="0.9"
             android:layout_marginStart="2dp"
             android:layout_marginEnd="2dp"
+            android:gravity="center"
+            android:letterSpacing="0.06"
             android:paddingStart="3dp"
             android:paddingEnd="3dp"
-            android:gravity="center"
             android:text="@string/q2_header"
             android:textAllCaps="true"
             android:textAppearance="@style/TextStyle.Gram.Regular.Countdown"
-            android:textColor="@color/white"
-            android:textSize="18sp" />
+            android:textColor="@color/hero_text_secondary"
+            android:textSize="13sp" />
 
         <TextView
             android:id="@+id/Q3_time"
@@ -82,14 +108,15 @@
             android:layout_weight="0.9"
             android:layout_marginStart="2dp"
             android:layout_marginEnd="2dp"
+            android:gravity="center"
+            android:letterSpacing="0.06"
             android:paddingStart="3dp"
             android:paddingEnd="3dp"
-            android:gravity="center"
             android:text="@string/q3_header"
             android:textAllCaps="true"
             android:textAppearance="@style/TextStyle.Gram.Regular.Countdown"
-            android:textColor="@color/white"
-            android:textSize="18sp" />
+            android:textColor="@color/hero_text_secondary"
+            android:textSize="13sp" />
 
     </LinearLayout>
 
@@ -103,19 +130,19 @@
     <FrameLayout
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:layout_below="@id/header_line"
-        android:layout_alignParentBottom="true">
+        android:layout_alignParentBottom="true"
+        android:layout_below="@id/header_line">
 
         <androidx.recyclerview.widget.RecyclerView
             android:id="@+id/quali_results"
             android:layout_width="match_parent"
             android:layout_height="match_parent"
-            android:visibility="gone"
-            android:nestedScrollingEnabled="true"
             android:clipToPadding="false"
-            android:paddingBottom="16dp"
+            android:nestedScrollingEnabled="true"
             android:overScrollMode="never"
-            android:scrollbars="none" />
+            android:paddingBottom="16dp"
+            android:scrollbars="none"
+            android:visibility="gone" />
 
         <com.facebook.shimmer.ShimmerFrameLayout
             android:id="@+id/shimmer_layout"

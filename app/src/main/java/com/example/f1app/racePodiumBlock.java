@@ -1,5 +1,7 @@
 package com.example.f1app;
 
+import static com.example.f1app.MainActivity.getStringByName;
+
 import android.content.Context;
 import android.graphics.Color;
 import android.text.SpannableStringBuilder;
@@ -21,6 +23,9 @@ final class racePodiumBlock {
 
     private String boundKey = "";
     private int token = 0;
+
+    private String circuit = "";
+    private int laps;
 
     racePodiumBlock(View root) {
         context = root.getContext();
@@ -47,11 +52,35 @@ final class racePodiumBlock {
             return;
         }
 
-        factWeather.setText(weather.text);
+        StringBuilder text = new StringBuilder(weather.temp);
+
+        if (!Double.isNaN(weather.humidity)) {
+            text.append(", ").append(Math.round(weather.humidity)).append("%");
+        }
+
+        text.append(", ").append(weather.rain).append(", ").append(weather.wind);
+
+        factWeather.setText(text);
         factWeatherIcon.setImageResource(weather.icon);
         factWeatherIcon.setColorFilter(Color.WHITE);
+        tileWeather.setOnClickListener(v -> weatherSheet.show(
+                context, context.getString(getStringByName("race_event_text")), weather));
         tileWeather.setVisibility(View.VISIBLE);
         facts.setVisibility(View.VISIBLE);
+    }
+
+    void setCircuit(String name) {
+        circuit = name == null ? "" : name;
+        refreshSubtitle();
+    }
+
+    private void refreshSubtitle() {
+        String lapsText = laps > 0 ? context.getString(R.string.race_laps_total, laps) : "";
+        String line = circuit.isEmpty() ? lapsText
+                : lapsText.isEmpty() ? circuit : circuit + " \u00B7 " + lapsText;
+
+        subtitle.setText(line);
+        subtitle.setVisibility(line.isEmpty() ? View.GONE : View.VISIBLE);
     }
 
     void showBasics(String season, String... codes) {
@@ -70,7 +99,8 @@ final class racePodiumBlock {
 
         cards.showBasics(season, first, second, third);
         facts.setVisibility(View.GONE);
-        subtitle.setVisibility(View.GONE);
+        laps = 0;
+        refreshSubtitle();
 
         raceSummary.load(season, round, summary -> {
             if (mine == token && summary != null) {
@@ -82,20 +112,19 @@ final class racePodiumBlock {
     private void apply(raceSummary s) {
         cards.show(s.podium);
 
-        if (s.laps > 0) {
-            subtitle.setText(context.getString(R.string.race_laps_total, s.laps));
-            subtitle.setVisibility(View.VISIBLE);
-        }
+        laps = s.laps;
+        refreshSubtitle();
 
         boolean any = false;
 
-        any |= fill(tilePole, factPole, s.pole, "");
+        any |= fill(tilePole, factPole, s.pole, s.poleTime.isEmpty() ? "\u2014" : s.poleTime);
         any |= fill(tileFastest, factFastest, s.fastest, s.fastestTime);
         any |= fill(tileClimber, factClimber, s.climber, s.climberRoute);
 
         if (s.total > 0) {
-            factRetired.setText(context.getString(R.string.fact_retired_value, s.retired, s.total));
-            tileRetired.setVisibility(View.VISIBLE);
+            fill(tileRetired, factRetired,
+                    context.getString(R.string.fact_retired_value, s.retired, s.total),
+                    context.getString(R.string.fact_retired_sub));
             any = true;
         } else {
             tileRetired.setVisibility(View.GONE);

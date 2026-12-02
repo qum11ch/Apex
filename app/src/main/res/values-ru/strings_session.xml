@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="session_passport_title">Итоги сессии</string>
+    <string name="session_show_details">Показать детали</string>
+    <string name="session_hide_details">Скрыть детали</string>
+    <string name="session_race_gap">%1$s опередил %2$s на %3$s с</string>
+    <string name="session_race_best_gain">Лучший прорыв: %1$s, +%2$d мест (с %3$d на %4$d)</string>
+    <string name="session_race_stats">Финишировали: %1$d · Сошли: %2$d</string>
+    <string name="session_race_climbers">Лучшие прорывы</string>
+    <string name="session_race_climber_line">%1$s  +%2$d (%3$d → %4$d)</string>
+    <string name="session_race_retirements">Сходы</string>
+    <string name="session_race_retirement_line">%1$s — %2$s</string>
+    <string name="session_more">ещё %1$d</string>
+    <string name="session_race_team_points">Очки команд</string>
+    <string name="session_team_points_line">%1$s — %2$s</string>
+    <string name="session_quali_pole_gap">Поул: %1$s, отрыв от второго места %2$s с</string>
+    <string name="session_quali_p10_gap">От поула до 10-го места: %1$s с</string>
+    <string name="session_quali_duels">Дуэли напарников</string>
+    <string name="session_quali_duel_line">%1$s быстрее %2$s на %3$s с (%4$s)</string>
+    <string name="session_stat_winner_gap">Отрыв %1$s</string>
+    <string name="session_stat_climb">Лучший прорыв</string>
+    <string name="session_stat_finish">Финиш / сход</string>
+    <string name="session_stat_pole">Поул</string>
+    <string name="session_stat_gap_p2">Отрыв от P2</string>
+    <string name="session_stat_gap_p10">Отрыв до P10</string>
+    <string name="session_unit_seconds">%1$s с</string>
+    <string name="session_climb_tag">с %1$d на %2$d</string>
+    <string name="session_duel_tag">против %1$s · %2$s</string>
+    <string name="session_strip_description">Подробности сессии</string>
+</resources>

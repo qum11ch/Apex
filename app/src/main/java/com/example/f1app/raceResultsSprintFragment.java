@@ -23,10 +23,12 @@ import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
 
+import java.util.ArrayList;
 import java.util.List;
 
 public class raceResultsSprintFragment extends Fragment {
     private raceResultsRaceAdapter adapter;
+    private View sessionStrip;
     private RecyclerView recyclerView;
     private List<raceResultsRaceData> datum;
     private ShimmerFrameLayout shimmerFrameLayout;
@@ -52,6 +54,7 @@ public class raceResultsSprintFragment extends Fragment {
         EdgeInsets.applyBottom(view.findViewById(R.id.race_results));
 
         recyclerView = view.findViewById(R.id.race_results);
+        sessionStrip = view.findViewById(R.id.sessionStrip);
         LinearLayoutManager mLayoutManager = new LinearLayoutManager(requireContext());
         recyclerView.setLayoutManager(mLayoutManager);
 
@@ -72,6 +75,8 @@ public class raceResultsSprintFragment extends Fragment {
             //datum = new ArrayList<>();
             getSprintData(mCircuitId, mSeason);
         }
+
+        sessionWeatherBinder.bind(this, view.findViewById(R.id.sessionWeather), "sprint_event");
     }
 
     public void getSprintData(String circuitId, String season){
@@ -89,6 +94,7 @@ public class raceResultsSprintFragment extends Fragment {
                         for(int i = 0; i < Races.length(); i++) {
                             JSONArray QualifyingResults = Races.getJSONObject(i)
                                     .getJSONArray("SprintResults");
+                            List<sessionAnalytics.RaceEntry> analyticsEntries = new ArrayList<>();
                             for (int j = 0; j < QualifyingResults.length(); j++) {
                                 JSONObject Result = QualifyingResults.getJSONObject(j);
                                 String positionText = Result.getString("positionText");
@@ -99,6 +105,20 @@ public class raceResultsSprintFragment extends Fragment {
                                 String time;
                                 String points = Result.getString("points");
                                 String position = positionText;;
+
+                                String rawTime = Result.has("Time")
+                                        ? Result.getJSONObject("Time").optString("time", null)
+                                        : null;
+                                analyticsEntries.add(new sessionAnalytics.RaceEntry(
+                                        driverCode,
+                                        constructorId,
+                                        positionText,
+                                        sessionAnalytics.parseInt(Result.optString("grid", "0")),
+                                        Result.optString("status", ""),
+                                        rawTime,
+                                        Result.optDouble("points", 0)
+                                ));
+
                                 if (positionText.equals("R")){
                                     time = getResources().getString(R.string.dnf_text);
                                     position = getResources().getString(R.string.nc_text);
@@ -123,6 +143,12 @@ public class raceResultsSprintFragment extends Fragment {
                                         constructorId, driverCode, time, points, season);
                                 datum.add(results);
                             }
+
+                            if (isAdded() && getContext() != null) {
+                                sessionStripBinder.bind(this, sessionStrip,
+                                        sessionAnalytics.forRace(requireContext(), analyticsEntries));
+                            }
+
                             hideShimmer(recyclerView, shimmerFrameLayout);
                             adapter.notifyItemChanged(datum.size() - 1);
                         }
