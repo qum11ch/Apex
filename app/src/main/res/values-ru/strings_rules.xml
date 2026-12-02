@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="wdc_rules_lead">Кто ещё может стать чемпионом и как рассчитываются шансы.</string>
+    <string name="neuro_rules_lead">Модель сопоставляет пилота, команду, трассу, погоду и результаты сезона и оценивает вероятный порядок в квалификации.</string>
+    <string name="pred_rules_steps_title">Как участвовать</string>
+    <string name="pred_rules_step_1">Выберите вариант ответа</string>
+    <string name="pred_rules_step_2">Нажмите «Сохранить»</string>
+    <string name="pred_rules_step_3">Дождитесь официального результата</string>
+    <string name="pred_rules_row_correct">Верный ответ</string>
+    <string name="pred_rules_row_tie">Ничья, если формат допускает</string>
+    <string name="pred_rules_row_wrong">Неверный ответ</string>
+</resources>
