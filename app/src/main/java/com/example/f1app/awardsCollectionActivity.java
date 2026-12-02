@@ -366,7 +366,19 @@ public final class awardsCollectionActivity extends AppCompatActivity {
     private static int seasonOrder(String id) {
         seasonAwardId season = seasonAwardId.parse(id);
 
-        return season == null || season.rank == 0 ? 4 : season.rank;
+        if (season == null) {
+            return 10;
+        }
+
+        if (season.rank == 0) {
+            return 0;
+        }
+
+        int offset = season.part == seasonAwardId.SPLIT_1 ? 3
+                : season.part == seasonAwardId.SPLIT_2 ? 6
+                : 0;
+
+        return offset + season.rank;
     }
 
     /**
