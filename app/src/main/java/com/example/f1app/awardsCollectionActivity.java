@@ -353,10 +353,75 @@ public final class awardsCollectionActivity extends AppCompatActivity {
                 });
     }
 
+    private static boolean inCatalogue(String id) {
+        for (awardCatalogue.Entry entry : awardCatalogue.ALL) {
+            if (entry.id.equals(id)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private static int seasonOrder(String id) {
+        seasonAwardId season = seasonAwardId.parse(id);
+
+        return season == null || season.rank == 0 ? 4 : season.rank;
+    }
+
+    /**
+     * The fixed catalogue plus the seasonal awards of later years that the user has earned.
+     * Later-season entries come first inside the season group, newest year first.
+     */
+    private List<awardCatalogue.Entry> visibleCatalogue() {
+        List<awardCatalogue.Entry> extras = new ArrayList<>();
+
+        for (String id : data.owned.keySet()) {
+            if (inCatalogue(id)) {
+                continue;
+            }
+
+            awardCatalogue.Entry entry = awardCatalogue.find(id);
+
+            if (entry != null && entry.category == awardCatalogue.SEASON) {
+                extras.add(entry);
+            }
+        }
+
+        extras.sort((a, b) -> {
+            int byYear = profileAwardPresentation.seasonYear(b.id)
+                    .compareTo(profileAwardPresentation.seasonYear(a.id));
+
+            return byYear != 0
+                    ? byYear
+                    : Integer.compare(seasonOrder(a.id), seasonOrder(b.id));
+        });
+
+        List<awardCatalogue.Entry> result = new ArrayList<>();
+        boolean inserted = false;
+
+        for (awardCatalogue.Entry entry : awardCatalogue.ALL) {
+            if (!inserted && entry.category == awardCatalogue.SEASON) {
+                result.addAll(extras);
+                inserted = true;
+            }
+
+            result.add(entry);
+        }
+
+        if (!inserted) {
+            result.addAll(extras);
+        }
+
+        return result;
+    }
+
     private void render() {
         if (filters == null) {
             return;
         }
+
+        List<awardCatalogue.Entry> catalogue = visibleCatalogue();
 
         for (int i = 0; i < filters.length; i++) {
             boolean selected = i == filter;
@@ -402,7 +467,7 @@ public final class awardsCollectionActivity extends AppCompatActivity {
                         ? getString(
                         R.string.awards_catalogue_count,
                         data.owned.size(),
-                        awardCatalogue.ALL.size()
+                        catalogue.size()
                 )
                         : "—"
         );
@@ -436,7 +501,7 @@ public final class awardsCollectionActivity extends AppCompatActivity {
             for (int category = 0; category < 4; category++) {
                 List<awardCatalogue.Entry> entries = new ArrayList<>();
 
-                for (awardCatalogue.Entry entry : awardCatalogue.ALL) {
+                for (awardCatalogue.Entry entry : catalogue) {
                     if (entry.category == category) {
                         boolean earned = data.owned.containsKey(entry.id);
 
@@ -525,10 +590,12 @@ public final class awardsCollectionActivity extends AppCompatActivity {
 
     String caption(awardCatalogue.Entry entry) {
         String title = getString(profileAwardPresentation.title(entry.id));
+        String year = profileAwardPresentation.seasonYear(entry.id);
 
         return entry.category == awardCatalogue.SEASON
-                && !title.contains("2026")
-                ? title + " · 2026"
+                && year != null
+                && !title.contains(year)
+                ? title + " · " + year
                 : title;
     }
 
