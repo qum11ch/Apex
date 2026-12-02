@@ -145,6 +145,9 @@ public abstract class rulesBaseSheet extends neuroBaseSheet {
             dismiss();
         });
 
-        content.addView(done, params(24));
+        LinearLayout.LayoutParams lp = params(24);
+        // The other sheets end with a text button that has 12dp of padding below it.
+        lp.bottomMargin = dp(12);
+        content.addView(done, lp);
     }
 }

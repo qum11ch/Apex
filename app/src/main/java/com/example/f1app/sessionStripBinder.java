@@ -20,7 +20,8 @@ final class sessionStripBinder {
             return;
         }
 
-        if (passport == null || passport.stats.isEmpty() || !fragment.isAdded()) {
+        // A single value looks like a mistake; the strip needs at least two.
+        if (passport == null || passport.stats.size() < 2 || !fragment.isAdded()) {
             strip.setVisibility(View.GONE);
             return;
         }
