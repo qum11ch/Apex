@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string-array name="session_status_values">
+        <item>Авария</item>
+        <item>Столкновение</item>
+        <item>Повреждения после столкновения</item>
+        <item>Двигатель</item>
+        <item>Коробка передач</item>
+        <item>Трансмиссия</item>
+        <item>Гидравлика</item>
+        <item>Тормоза</item>
+        <item>Подвеска</item>
+        <item>Силовая установка</item>
+        <item>Механическая проблема</item>
+        <item>Электрика</item>
+        <item>Перегрев</item>
+        <item>Прокол</item>
+        <item>Вылет с трассы</item>
+        <item>Дисквалификация</item>
+        <item>Сход</item>
+        <item>Снялся с гонки</item>
+        <item>Давление топлива</item>
+        <item>Утечка масла</item>
+        <item>Утечка воды</item>
+        <item>Колесо</item>
+        <item>Гайка колеса</item>
+        <item>Рулевое управление</item>
+        <item>Дроссель</item>
+        <item>Сцепление</item>
+        <item>Выхлоп</item>
+        <item>Турбина</item>
+        <item>Приводной вал</item>
+        <item>Повреждения</item>
+        <item>Закончилось топливо</item>
+        <item>Потеря мощности</item>
+        <item>Технические проблемы</item>
+        <item>Болезнь</item>
+        <item>Переднее крыло</item>
+        <item>Заднее крыло</item>
+        <item>Вибрации</item>
+        <item>Топливная система</item>
+        <item>Радиатор</item>
+        <item>Давление воды</item>
+        <item>Давление масла</item>
+        <item>Дифференциал</item>
+        <item>Обломки</item>
+        <item>Шина</item>
+        <item>Пожар двигателя</item>
+        <item>Возгорание</item>
+        <item>Днище</item>
+        <item>Система охлаждения</item>
+        <item>Батарея</item>
+        <item>Плохое самочувствие</item>
+    </string-array>
+</resources>

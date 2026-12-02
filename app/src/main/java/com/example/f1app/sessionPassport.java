@@ -55,11 +55,28 @@ final class sessionPassport implements Serializable {
         }
     }
 
+    /** One team card of the qualifying sheet: badge, driver lines and grey pills. */
+    static final class TeamDuel implements Serializable {
+        final String constructorId;
+        final String team;
+        final String badge;
+        final List<String> lines = new ArrayList<>();
+        final List<String> pills = new ArrayList<>();
+
+        TeamDuel(String constructorId, String team, String badge) {
+            this.constructorId = constructorId;
+            this.team = team == null ? "" : team;
+            this.badge = badge == null ? "" : badge;
+        }
+    }
+
     final String title;
     final List<String> summary = new ArrayList<>();
     final List<Line> details = new ArrayList<>();
     final List<Stat> stats = new ArrayList<>();
     final List<Section> sections = new ArrayList<>();
+    final List<TeamDuel> teamDuels = new ArrayList<>();
+    String teamDuelsTitle = "";
 
     sessionPassport(String title) {
         this.title = title;
@@ -87,7 +104,15 @@ final class sessionPassport implements Serializable {
         return section;
     }
 
+    void addTeamDuel(TeamDuel duel) {
+        teamDuels.add(duel);
+    }
+
+    boolean hasDetails() {
+        return !sections.isEmpty() || !teamDuels.isEmpty();
+    }
+
     boolean isEmpty() {
-        return stats.isEmpty() && sections.isEmpty();
+        return stats.isEmpty() && sections.isEmpty() && teamDuels.isEmpty();
     }
 }

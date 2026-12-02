@@ -17,7 +17,10 @@ final class sessionAnalytics {
 
     private static final int MAX_LISTED = 8;
     private static final int MAX_CLIMBERS = 3;
-    private static final int MAX_TEAMS = 3;
+    private static final int MAX_LOSERS = 3;
+    private static final int MAX_TEAMS = 5;
+    private static final String MINUS = "\u2212";
+    private static final String DASH = "\u2014";
 
     private sessionAnalytics() {
     }
@@ -81,8 +84,10 @@ final class sessionAnalytics {
         RaceEntry second = null;
         int classified = 0;
         int retired = 0;
+        int leadLap = 0;
 
         List<RaceEntry> climbers = new ArrayList<>();
+        List<RaceEntry> losers = new ArrayList<>();
         List<RaceEntry> retirements = new ArrayList<>();
         Map<String, Double> teamPoints = new LinkedHashMap<>();
 
@@ -99,13 +104,23 @@ final class sessionAnalytics {
                 classified++;
             }
 
+            // "Finished" is the status of everyone who ended on the leader's lap.
+            if ("Finished".equalsIgnoreCase(entry.status == null ? "" : entry.status.trim())) {
+                leadLap++;
+            }
+
             if ("R".equals(entry.positionText)) {
                 retired++;
                 retirements.add(entry);
             }
 
-            if (entry.finish > 0 && entry.grid > 0 && entry.grid > entry.finish) {
-                climbers.add(entry);
+            // grid 0 means a pit-lane start, it says nothing about places gained or lost.
+            if (entry.finish > 0 && entry.grid > 0) {
+                if (entry.grid > entry.finish) {
+                    climbers.add(entry);
+                } else if (entry.finish > entry.grid) {
+                    losers.add(entry);
+                }
             }
 
             if (entry.points > 0) {
@@ -119,11 +134,14 @@ final class sessionAnalytics {
 
         Collections.sort(climbers, (a, b) ->
                 (b.grid - b.finish) - (a.grid - a.finish));
+        Collections.sort(losers, (a, b) ->
+                (b.finish - b.grid) - (a.finish - a.grid));
 
-        if (winner != null && second != null
+        boolean hasGap = winner != null && second != null
                 && second.timeText != null
-                && second.timeText.startsWith("+")) {
+                && second.timeText.startsWith("+");
 
+        if (hasGap) {
             passport.addStat(
                     context.getString(R.string.session_stat_winner_gap, winner.code),
                     context.getString(R.string.session_unit_seconds,
@@ -147,6 +165,30 @@ final class sessionAnalytics {
             );
         }
 
+        if (hasGap || leadLap > 0) {
+            sessionPassport.Section section =
+                    passport.addSection(context.getString(R.string.session_x_gaps));
+
+            if (hasGap) {
+                section.add(new sessionPassport.Row(
+                        context.getString(R.string.session_x_gap_p2),
+                        null,
+                        second.code,
+                        context.getString(R.string.session_unit_seconds,
+                                second.timeText.substring(1))
+                ));
+            }
+
+            if (leadLap > 0) {
+                section.add(new sessionPassport.Row(
+                        context.getString(R.string.session_x_lead_lap),
+                        null,
+                        context.getString(R.string.session_x_of_total, entries.size()),
+                        String.valueOf(leadLap)
+                ));
+            }
+        }
+
         if (!climbers.isEmpty()) {
             sessionPassport.Section section =
                     passport.addSection(context.getString(R.string.session_race_climbers));
@@ -164,21 +206,35 @@ final class sessionAnalytics {
             }
         }
 
+        if (!losers.isEmpty()) {
+            sessionPassport.Section section =
+                    passport.addSection(context.getString(R.string.session_x_losers));
+
+            for (int i = 0; i < losers.size() && i < MAX_LOSERS; i++) {
+                RaceEntry entry = losers.get(i);
+
+                section.add(new sessionPassport.Row(
+                        entry.code,
+                        entry.constructorId,
+                        context.getString(R.string.session_climb_tag,
+                                entry.grid, entry.finish),
+                        MINUS + (entry.finish - entry.grid)
+                ));
+            }
+        }
+
         if (!retirements.isEmpty()) {
             sessionPassport.Section section =
                     passport.addSection(context.getString(R.string.session_race_retirements));
 
             for (int i = 0; i < retirements.size() && i < MAX_LISTED; i++) {
                 RaceEntry entry = retirements.get(i);
-                String status = entry.status == null || entry.status.isEmpty()
-                        ? "\u2014"
-                        : entry.status;
 
                 section.add(new sessionPassport.Row(
                         entry.code,
                         entry.constructorId,
                         "",
-                        status
+                        statusLabel(context, entry.status)
                 ));
             }
 
@@ -245,10 +301,10 @@ final class sessionAnalytics {
         }
 
         if (p1 != null && p2 != null) {
-            String label = commonLabel(p1, p2);
+            int segment = Math.min(reached(p1), reached(p2));
 
-            if (label != null) {
-                double gap = Math.abs(time(p2, label) - time(p1, label));
+            if (segment > 0) {
+                double gap = Math.abs(seconds(p2, segment) - seconds(p1, segment));
 
                 passport.addStat(
                         context.getString(R.string.session_stat_gap_p2),
@@ -270,9 +326,41 @@ final class sessionAnalytics {
             );
         }
 
+        passport.teamDuelsTitle = context.getString(R.string.session_quali_duels);
+
+        for (sessionPassport.TeamDuel duel : buildTeamDuels(context, sorted)) {
+            passport.addTeamDuel(duel);
+        }
+
+        return passport.isEmpty() ? null : passport;
+    }
+
+    private static final class Draft {
+        final sessionPassport.TeamDuel duel;
+        final int segment;
+        final double time;
+
+        Draft(sessionPassport.TeamDuel duel, int segment, double time) {
+            this.duel = duel;
+            this.segment = segment;
+            this.time = time;
+        }
+    }
+
+    /**
+     * One card per constructor. Teams are ordered by their best result: everyone
+     * who reached Q3 first (by Q3 time), then Q2, then Q1.
+     */
+    private static List<sessionPassport.TeamDuel> buildTeamDuels(
+            Context context, List<QualiEntry> sorted) {
+
         Map<String, List<QualiEntry>> byTeam = new LinkedHashMap<>();
 
         for (QualiEntry entry : sorted) {
+            if (entry.constructorId == null || entry.constructorId.isEmpty()) {
+                continue;
+            }
+
             List<QualiEntry> team = byTeam.get(entry.constructorId);
 
             if (team == null) {
@@ -283,73 +371,173 @@ final class sessionAnalytics {
             team.add(entry);
         }
 
-        sessionPassport.Section duels = null;
+        List<Draft> drafts = new ArrayList<>();
 
-        for (List<QualiEntry> team : byTeam.values()) {
-            if (team.size() < 2) {
-                continue;
-            }
+        for (Map.Entry<String, List<QualiEntry>> item : byTeam.entrySet()) {
+            List<QualiEntry> team = item.getValue();
 
+            // The two best classified drivers of the constructor.
             QualiEntry a = team.get(0);
-            QualiEntry b = team.get(1);
-            String label = commonLabel(a, b);
+            QualiEntry b = team.size() > 1 ? team.get(1) : null;
 
-            if (label == null) {
+            int reachedA = reached(a);
+            int reachedB = b == null ? 0 : reached(b);
+            int best = Math.max(reachedA, reachedB);
+
+            if (best == 0) {
                 continue;
             }
 
-            double timeA = time(a, label);
-            double timeB = time(b, label);
+            double bestTime = Double.NaN;
 
-            QualiEntry faster = timeA <= timeB ? a : b;
-            QualiEntry slower = faster == a ? b : a;
-
-            if (duels == null) {
-                duels = passport.addSection(
-                        context.getString(R.string.session_quali_duels));
+            if (reachedA == best) {
+                bestTime = seconds(a, best);
             }
 
-            duels.add(new sessionPassport.Row(
-                    faster.code,
-                    faster.constructorId,
-                    context.getString(R.string.session_duel_tag, slower.code, label),
-                    format(Math.abs(timeA - timeB))
-            ));
+            if (reachedB == best) {
+                double other = seconds(b, best);
+                bestTime = Double.isNaN(bestTime) ? other : Math.min(bestTime, other);
+            }
+
+            sessionPassport.TeamDuel duel = new sessionPassport.TeamDuel(
+                    item.getKey(), teamName(item.getKey()), label(best));
+
+            if (b == null) {
+                duel.lines.add(driverLine(a, reachedA));
+            } else if (reachedA == reachedB) {
+                // Same deepest segment: compare the times in it.
+                double timeA = seconds(a, best);
+                double timeB = seconds(b, best);
+
+                QualiEntry faster = timeA <= timeB ? a : b;
+                QualiEntry slower = faster == a ? b : a;
+                double delta = Math.abs(timeA - timeB);
+
+                duel.lines.add(driverLine(faster, best));
+                duel.lines.add(driverLine(slower, best));
+                duel.pills.add(delta < 0.0005
+                        ? "="
+                        : faster.code + " " + MINUS + secondsText(context, delta));
+            } else {
+                // Different segments: show the segments and the grid gap instead of raw laps.
+                QualiEntry high = reachedA > reachedB ? a : b;
+                QualiEntry low = high == a ? b : a;
+                int highSegment = Math.max(reachedA, reachedB);
+                int lowSegment = Math.min(reachedA, reachedB);
+
+                duel.lines.add(driverLine(high, highSegment));
+                duel.lines.add(driverLine(low, lowSegment));
+                duel.pills.add(context.getString(R.string.session_x_vs,
+                        label(highSegment),
+                        lowSegment > 0 ? label(lowSegment) : DASH));
+
+                if (a.position > 0 && b.position > 0) {
+                    duel.pills.add(context.getString(R.string.session_x_pos_delta,
+                            Math.abs(a.position - b.position)));
+                }
+
+                // The last segment both drivers took part in.
+                if (lowSegment > 0
+                        && !Double.isNaN(seconds(high, lowSegment))
+                        && !Double.isNaN(seconds(low, lowSegment))) {
+
+                    double timeHigh = seconds(high, lowSegment);
+                    double timeLow = seconds(low, lowSegment);
+                    QualiEntry faster = timeHigh <= timeLow ? high : low;
+
+                    duel.lines.add(context.getString(R.string.session_x_common,
+                            label(lowSegment),
+                            faster.code,
+                            MINUS + secondsText(context, Math.abs(timeHigh - timeLow))));
+                }
+            }
+
+            drafts.add(new Draft(duel, best, bestTime));
         }
 
-        return passport.isEmpty() ? null : passport;
+        Collections.sort(drafts, (x, y) -> {
+            if (x.segment != y.segment) {
+                return Integer.compare(y.segment, x.segment);
+            }
+
+            double tx = Double.isNaN(x.time) ? Double.MAX_VALUE : x.time;
+            double ty = Double.isNaN(y.time) ? Double.MAX_VALUE : y.time;
+
+            return Double.compare(tx, ty);
+        });
+
+        List<sessionPassport.TeamDuel> result = new ArrayList<>();
+
+        for (Draft draft : drafts) {
+            result.add(draft.duel);
+        }
+
+        return result;
+    }
+
+    private static String driverLine(QualiEntry entry, int segment) {
+        if (segment <= 0) {
+            return entry.code + " \u00b7 " + DASH;
+        }
+
+        return entry.code + " \u00b7 " + label(segment) + "  " + raw(entry, segment);
     }
 
     private static boolean valid(String time) {
-        return !Double.isNaN(neuroExplanation.seconds(time));
+        return time != null
+                && !time.trim().isEmpty()
+                && !Double.isNaN(neuroExplanation.seconds(time));
     }
 
-    /** The deepest session both drivers reached, or null. */
-    private static String commonLabel(QualiEntry a, QualiEntry b) {
-        if (valid(a.q3) && valid(b.q3)) {
-            return "Q3";
+    /** The deepest segment with a valid time: 3, 2, 1 or 0. */
+    private static int reached(QualiEntry entry) {
+        if (valid(entry.q3)) {
+            return 3;
         }
 
-        if (valid(a.q2) && valid(b.q2)) {
-            return "Q2";
+        if (valid(entry.q2)) {
+            return 2;
         }
 
-        if (valid(a.q1) && valid(b.q1)) {
-            return "Q1";
-        }
-
-        return null;
+        return valid(entry.q1) ? 1 : 0;
     }
 
-    private static double time(QualiEntry entry, String label) {
-        switch (label) {
-            case "Q3":
-                return neuroExplanation.seconds(entry.q3);
-            case "Q2":
-                return neuroExplanation.seconds(entry.q2);
-            default:
-                return neuroExplanation.seconds(entry.q1);
+    private static String label(int segment) {
+        return segment == 3 ? "Q3" : segment == 2 ? "Q2" : "Q1";
+    }
+
+    private static String raw(QualiEntry entry, int segment) {
+        String value = segment == 3 ? entry.q3 : segment == 2 ? entry.q2 : entry.q1;
+
+        return valid(value) ? value : DASH;
+    }
+
+    private static double seconds(QualiEntry entry, int segment) {
+        String value = segment == 3 ? entry.q3 : segment == 2 ? entry.q2 : entry.q1;
+
+        return valid(value) ? neuroExplanation.seconds(value) : Double.NaN;
+    }
+
+    private static String secondsText(Context context, double seconds) {
+        return context.getString(R.string.session_unit_seconds, format(seconds));
+    }
+
+    /** Translates the stewards' status, unknown values stay as they came from the API. */
+    static String statusLabel(Context context, String raw) {
+        if (raw == null || raw.trim().isEmpty()) {
+            return DASH;
         }
+
+        String[] keys = context.getResources().getStringArray(R.array.session_status_keys);
+        String[] values = context.getResources().getStringArray(R.array.session_status_values);
+
+        for (int i = 0; i < keys.length && i < values.length; i++) {
+            if (keys[i].equalsIgnoreCase(raw.trim())) {
+                return values[i];
+            }
+        }
+
+        return raw;
     }
 
     private static String format(double seconds) {

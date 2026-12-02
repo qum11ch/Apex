@@ -62,15 +62,7 @@ public class sessionDetailsSheet extends neuroBaseSheet {
         content.addView(title);
 
         for (sessionPassport.Section section : passport.sections) {
-            TextView heading = text(section.title, 12, R.color.red);
-            heading.setAllCaps(true);
-            heading.setLetterSpacing(0.06f);
-            heading.setTypeface(heading.getTypeface(), Typeface.BOLD);
-
-            LinearLayout.LayoutParams headingParams =
-                    new LinearLayout.LayoutParams(-1, -2);
-            headingParams.topMargin = dp(22);
-            content.addView(heading, headingParams);
+            addHeading(content, section.title);
 
             for (sessionPassport.Row row : section.rows) {
                 LinearLayout.LayoutParams rowParams =
@@ -80,9 +72,32 @@ public class sessionDetailsSheet extends neuroBaseSheet {
             }
         }
 
+        if (!passport.teamDuels.isEmpty()) {
+            addHeading(content, passport.teamDuelsTitle);
+
+            for (sessionPassport.TeamDuel duel : passport.teamDuels) {
+                LinearLayout.LayoutParams cardParams =
+                        new LinearLayout.LayoutParams(-1, -2);
+                cardParams.topMargin = dp(6);
+                content.addView(buildTeamDuel(duel, content), cardParams);
+            }
+        }
+
         scroll.addView(content);
         root.addView(scroll, new LinearLayout.LayoutParams(-1, -2));
         return root;
+    }
+
+    private void addHeading(LinearLayout content, String value) {
+        TextView heading = text(value, 12, R.color.red);
+        heading.setAllCaps(true);
+        heading.setLetterSpacing(0.06f);
+        heading.setTypeface(heading.getTypeface(), Typeface.BOLD);
+
+        LinearLayout.LayoutParams headingParams =
+                new LinearLayout.LayoutParams(-1, -2);
+        headingParams.topMargin = dp(22);
+        content.addView(heading, headingParams);
     }
 
     private View buildRow(sessionPassport.Row row) {
@@ -95,7 +110,13 @@ public class sessionDetailsSheet extends neuroBaseSheet {
         bar.setBackgroundColor(ContextCompat.getColor(
                 requireContext(), R.color.text_color_thirdly));
         line.addView(bar, new LinearLayout.LayoutParams(dp(3), dp(32)));
-        loadTeamColor(row.constructorId, bar);
+
+        if (row.constructorId == null) {
+            // Rows without a team keep the alignment but show no colour bar.
+            bar.setVisibility(View.INVISIBLE);
+        } else {
+            loadTeamColor(row.constructorId, bar);
+        }
 
         LinearLayout names = new LinearLayout(requireContext());
         names.setOrientation(LinearLayout.VERTICAL);
@@ -131,6 +152,44 @@ public class sessionDetailsSheet extends neuroBaseSheet {
         }
 
         return line;
+    }
+
+    /** A team card of the qualifying sheet, see item_session_team_duel.xml. */
+    private View buildTeamDuel(sessionPassport.TeamDuel duel, ViewGroup parent) {
+        View card = LayoutInflater.from(requireContext())
+                .inflate(R.layout.item_session_team_duel, parent, false);
+
+        ((TextView) card.findViewById(R.id.teamName)).setText(duel.team);
+        ((TextView) card.findViewById(R.id.teamBadge)).setText(duel.badge);
+
+        int[] lineIds = {R.id.driverLine1, R.id.driverLine2, R.id.driverLine3};
+
+        for (int i = 0; i < lineIds.length; i++) {
+            TextView line = card.findViewById(lineIds[i]);
+
+            if (i < duel.lines.size()) {
+                line.setText(duel.lines.get(i));
+                line.setVisibility(View.VISIBLE);
+            } else {
+                line.setVisibility(View.GONE);
+            }
+        }
+
+        int[] pillIds = {R.id.pill1, R.id.pill2};
+
+        for (int i = 0; i < pillIds.length; i++) {
+            TextView pill = card.findViewById(pillIds[i]);
+
+            if (i < duel.pills.size()) {
+                pill.setText(duel.pills.get(i));
+                pill.setVisibility(View.VISIBLE);
+            } else {
+                pill.setVisibility(View.GONE);
+            }
+        }
+
+        loadTeamColor(duel.constructorId, card.findViewById(R.id.teamBar));
+        return card;
     }
 
     private void loadTeamColor(@Nullable String constructorId, View bar) {
