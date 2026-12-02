@@ -3,10 +3,10 @@
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:gravity="center_vertical"
-    android:minHeight="64dp"
+    android:minHeight="56dp"
     android:orientation="horizontal"
-    android:paddingTop="4dp"
-    android:paddingBottom="4dp">
+    android:paddingTop="2dp"
+    android:paddingBottom="2dp">
 
     <View
         android:id="@+id/teamBar"
@@ -60,8 +60,8 @@
             android:id="@+id/driverLine1"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="3dp"
-            android:textColor="@color/text_color_main"
+            android:layout_marginTop="2dp"
+            android:textColor="@color/text_color_secondary"
             android:textSize="12sp" />
 
         <TextView
@@ -70,58 +70,23 @@
             android:layout_height="wrap_content"
             android:textColor="@color/text_color_secondary"
             android:textSize="12sp" />
-
-        <TextView
-            android:id="@+id/driverLine3"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="2dp"
-            android:textColor="@color/text_color_secondary"
-            android:textSize="12sp"
-            android:visibility="gone" />
     </LinearLayout>
 
-    <LinearLayout
+    <TextView
+        android:id="@+id/pill"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:gravity="end"
-        android:orientation="vertical">
-
-        <TextView
-            android:id="@+id/pill1"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:background="@drawable/bg_session_pill"
-            android:ellipsize="end"
-            android:gravity="center"
-            android:maxLines="1"
-            android:maxWidth="200dp"
-            android:paddingStart="12dp"
-            android:paddingTop="5dp"
-            android:paddingEnd="12dp"
-            android:paddingBottom="5dp"
-            android:textColor="@color/text_color_main"
-            android:textSize="13sp"
-            android:textStyle="bold"
-            android:visibility="gone" />
-
-        <TextView
-            android:id="@+id/pill2"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="4dp"
-            android:background="@drawable/bg_session_pill"
-            android:ellipsize="end"
-            android:gravity="center"
-            android:maxLines="1"
-            android:maxWidth="200dp"
-            android:paddingStart="12dp"
-            android:paddingTop="5dp"
-            android:paddingEnd="12dp"
-            android:paddingBottom="5dp"
-            android:textColor="@color/text_color_main"
-            android:textSize="13sp"
-            android:textStyle="bold"
-            android:visibility="gone" />
-    </LinearLayout>
+        android:background="@drawable/bg_session_pill"
+        android:ellipsize="end"
+        android:gravity="center"
+        android:maxLines="1"
+        android:maxWidth="160dp"
+        android:paddingStart="12dp"
+        android:paddingTop="5dp"
+        android:paddingEnd="12dp"
+        android:paddingBottom="5dp"
+        android:textColor="@color/text_color_main"
+        android:textSize="13sp"
+        android:textStyle="bold"
+        android:visibility="gone" />
 </LinearLayout>
