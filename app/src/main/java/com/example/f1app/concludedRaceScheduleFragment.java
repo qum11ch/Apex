@@ -44,6 +44,7 @@ public class concludedRaceScheduleFragment extends Fragment {
     private scheduleAdapter adapter;
     private ToggleButton saveRaceButton;
     private LocalDate currentDate;
+    private LocalDate weekendEnd;
     private String fullRaceName_key, mRaceName, mYear;
     private racePodiumBlock podium;
     private String mFirstPlaceCode, mSecondPlaceCode, mThirdPlaceCode;
@@ -186,6 +187,7 @@ public class concludedRaceScheduleFragment extends Fragment {
             DateTimeFormatter dateFormatter = DateTimeFormatter.ofPattern("yyyy-M-d");
             LocalDate dateStart = LocalDate.parse(mRaceStartDate, dateFormatter);
             LocalDate dateEnd = LocalDate.parse(mRaceEndDate, dateFormatter);
+            weekendEnd = dateEnd;
 
             String monthStartFull = dateStart.format(DateTimeFormatter.ofPattern("MMMM"));
             String monthEndFull = dateEnd.format(DateTimeFormatter.ofPattern("MMMM"));
@@ -222,10 +224,18 @@ public class concludedRaceScheduleFragment extends Fragment {
         }
     }
 
+    /**
+     * The weather of a finished weekend comes from Firebase when it is saved there; otherwise it
+     * is loaded from the weather services and, once the weekend is over, saved for the next visit.
+     */
     private void loadWeekendWeather(View root) {
         TextView note = root.findViewById(R.id.weather_note);
 
-        weekendWeather.load(requireContext(), mYear, mRaceName, (byKey, text) -> {
+        // a day after the last session the trackside data of F1 is published as well
+        boolean weekendOver = weekendEnd != null
+                && LocalDate.now().isAfter(weekendEnd.plusDays(1));
+
+        weatherCache.load(requireContext(), mYear, mRaceName, weekendOver, (byKey, text) -> {
             if (!isAdded()) return;
 
             adapter.setWeather(byKey);

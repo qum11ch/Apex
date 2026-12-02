@@ -57,7 +57,8 @@ public abstract class rulesBaseSheet extends neuroBaseSheet {
     }
 
     protected void label(LinearLayout parent, String value) {
-        TextView label = text(value, 12, R.color.red);
+        // rules_heading: the brand red in light theme, a brighter red in dark theme
+        TextView label = text(value, 12, R.color.rules_heading);
         label.setAllCaps(true);
         label.setLetterSpacing(0.06f);
         label.setTypeface(label.getTypeface(), Typeface.BOLD);
