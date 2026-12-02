@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="session_passport_title">Session summary</string>
+    <string name="session_show_details">Show details</string>
+    <string name="session_hide_details">Hide details</string>
+    <string name="session_race_gap">%1$s beat %2$s by %3$s s</string>
+    <string name="session_race_best_gain">Biggest climb: %1$s, +%2$d places (P%3$d → P%4$d)</string>
+    <string name="session_race_stats">Classified: %1$d · Retired: %2$d</string>
+    <string name="session_race_climbers">Biggest climbers</string>
+    <string name="session_race_climber_line">%1$s  +%2$d (P%3$d → P%4$d)</string>
+    <string name="session_race_retirements">Retirements</string>
+    <string name="session_race_retirement_line">%1$s — %2$s</string>
+    <string name="session_more">+%1$d more</string>
+    <string name="session_race_team_points">Points by team</string>
+    <string name="session_team_points_line">%1$s — %2$s</string>
+    <string name="session_quali_pole_gap">Pole: %1$s, %2$s s ahead of P2</string>
+    <string name="session_quali_p10_gap">Pole to P10: %1$s s</string>
+    <string name="session_quali_duels">Teammate duels</string>
+    <string name="session_quali_duel_line">%1$s faster than %2$s by %3$s s (%4$s)</string>
+</resources>
