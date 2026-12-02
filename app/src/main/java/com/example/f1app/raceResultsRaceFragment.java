@@ -1,6 +1,5 @@
 package com.example.f1app;
 
-import static com.example.f1app.MainActivity.checkLightTheme;
 import static com.example.f1app.MainActivity.hideShimmer;
 
 import android.os.Bundle;
@@ -13,8 +12,6 @@ import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
-import androidx.constraintlayout.widget.ConstraintLayout;
-import androidx.core.content.ContextCompat;
 import androidx.fragment.app.Fragment;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
@@ -64,11 +61,6 @@ public class raceResultsRaceFragment extends Fragment {
         sessionStrip = view.findViewById(R.id.sessionStrip);
         LinearLayoutManager mLayoutManager = new LinearLayoutManager(requireContext());
         recyclerView.setLayoutManager(mLayoutManager);
-
-        ConstraintLayout fastestLapLayout = view.findViewById(R.id.fastestLap_layout);
-        if (!checkLightTheme(getContext())){
-            fastestLapLayout.setBackground(ContextCompat.getDrawable(getContext(), R.drawable.background_striped_lines_item_night));
-        }
 
         datum = new cachedList<>(cachedList.key("race_results", getArguments(), "circuitId", "season"));
 
