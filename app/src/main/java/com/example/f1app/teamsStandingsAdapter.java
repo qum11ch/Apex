@@ -134,9 +134,12 @@ public class teamsStandingsAdapter extends RecyclerView.Adapter<teamsStandingsAd
                     .diskCacheStrategy(DiskCacheStrategy.ALL)
                     .error(R.drawable.placeholder_car);
 
-            if ("2027".equals(datum.getSeason()) && mTeamCar != null) {
+            int fallbackSeason = seasonPhotos.fallbackSeason(datum.getSeason());
+
+            if (fallbackSeason > 0 && mTeamCar != null) {
                 String currentPath = mTeamCar.getPath();
-                String previousPath = currentPath.replace("2027", "2026");
+                String previousPath = currentPath.replace(
+                        datum.getSeason().trim(), String.valueOf(fallbackSeason));
 
                 // Используем тот же bucket и структуру пути.
                 // Если года в пути нет, не повторяем тот же запрос.

@@ -37,9 +37,11 @@ final class driverPhotos {
         StorageReference primary = root.child(
                 "drivers/" + driverCode + "_" + year + ".png");
 
-        if ("2027".equals(year)) {
+        int fallback = seasonPhotos.fallbackSeason(year);
+
+        if (fallback > 0) {
             StorageReference previous = root.child(
-                    "drivers/" + driverCode + "_2026.png");
+                    "drivers/" + driverCode + "_" + fallback + ".png");
 
             GlideApp.with(target)
                     .load(primary)
