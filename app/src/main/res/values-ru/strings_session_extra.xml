@@ -7,5 +7,6 @@
     <string name="session_x_losers">Главные потери</string>
     <string name="session_x_pos_delta">Δ %1$d поз.</string>
     <string name="session_x_vs">%1$s vs %2$s</string>
-    <string name="session_x_common">В %1$s: %2$s %3$s</string>
+    <string name="session_x_common">%2$s %3$s (в %1$s)</string>
+    <string name="session_x_status_fallback">Сход</string>
 </resources>
