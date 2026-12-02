@@ -46,7 +46,8 @@ final class wdcContention {
         }
 
         String label(Context context) {
-            return label(context, kind(), openPlace);
+            // qualified: the method of this class would hide the outer static one
+            return wdcContention.label(context, kind(), openPlace);
         }
     }
 
