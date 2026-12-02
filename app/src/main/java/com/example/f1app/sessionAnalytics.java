@@ -207,6 +207,7 @@ final class sessionAnalytics {
             }
 
             if (leadLap > 0) {
+                // The count stays bare: the "of 22" next to it already explains it.
                 section.add(new sessionPassport.Row(
                         context.getString(R.string.session_x_lead_lap),
                         null,
@@ -228,7 +229,8 @@ final class sessionAnalytics {
                         entry.constructorId,
                         context.getString(R.string.session_climb_tag,
                                 entry.grid, entry.finish),
-                        "+" + (entry.grid - entry.finish)
+                        context.getString(R.string.session_x_unit_places,
+                                "+" + (entry.grid - entry.finish))
                 ));
             }
         }
@@ -245,7 +247,8 @@ final class sessionAnalytics {
                         entry.constructorId,
                         context.getString(R.string.session_climb_tag,
                                 entry.grid, entry.finish),
-                        MINUS + (entry.finish - entry.grid)
+                        context.getString(R.string.session_x_unit_places,
+                                MINUS + (entry.finish - entry.grid))
                 ));
             }
         }
@@ -293,7 +296,8 @@ final class sessionAnalytics {
                         teamName(team.getKey()),
                         team.getKey(),
                         "",
-                        formatPoints(team.getValue())
+                        context.getString(R.string.session_x_unit_points,
+                                formatPoints(team.getValue()))
                 ));
             }
         }
@@ -375,9 +379,9 @@ final class sessionAnalytics {
     }
 
     /**
-     * One card per constructor. Every driver keeps his own finishing position, deepest
-     * segment and the best time of it. Teams are ordered by their best result: Q3 first
-     * (by Q3 time), then Q2, then Q1. Each card has exactly one pill.
+     * One card per constructor. The winner of the duel is always the driver with the
+     * better final position. Teams are ordered by their best result: Q3 first (by Q3
+     * time), then Q2, then Q1. Each card has exactly one pill.
      */
     private static List<sessionPassport.TeamDuel> buildTeamDuels(
             Context context, List<QualiEntry> sorted) {
@@ -432,45 +436,35 @@ final class sessionAnalytics {
 
             if (b == null) {
                 duel.lines.add(driverLine(a, reachedA));
-            } else if (reachedA == reachedB) {
-                // Same deepest segment: compare the times in it.
-                double timeA = seconds(a, best);
-                double timeB = seconds(b, best);
-
-                QualiEntry faster = timeA <= timeB ? a : b;
-                QualiEntry slower = faster == a ? b : a;
-                double delta = Math.abs(timeA - timeB);
-
-                duel.lines.add(driverLine(faster, best));
-                duel.lines.add(driverLine(slower, best));
-                duel.pills.add(delta < 0.0005
-                        ? "="
-                        : faster.code + " " + MINUS + secondsText(context, delta));
             } else {
-                // One driver went further. Each line shows his own segment and time.
-                QualiEntry high = reachedA > reachedB ? a : b;
-                QualiEntry low = high == a ? b : a;
-                int highSegment = Math.max(reachedA, reachedB);
-                int lowSegment = Math.min(reachedA, reachedB);
+                QualiEntry winner = beats(a, b) ? a : b;
+                QualiEntry loser = winner == a ? b : a;
+                int winnerSegment = reached(winner);
+                int loserSegment = reached(loser);
 
-                duel.lines.add(driverLine(high, highSegment));
-                duel.lines.add(driverLine(low, lowSegment));
+                duel.lines.add(driverLine(winner, winnerSegment));
+                duel.lines.add(driverLine(loser, loserSegment));
 
-                // The delta in the last segment both drivers drove, else the segment status.
-                double timeHigh = lowSegment > 0 ? seconds(high, lowSegment) : Double.NaN;
-                double timeLow = lowSegment > 0 ? seconds(low, lowSegment) : Double.NaN;
+                if (winnerSegment == loserSegment) {
+                    // Same deepest segment: the delta of the times in it.
+                    double timeWinner = seconds(winner, winnerSegment);
+                    double timeLoser = seconds(loser, loserSegment);
+                    double delta = Math.abs(timeWinner - timeLoser);
 
-                if (!Double.isNaN(timeHigh) && !Double.isNaN(timeLow)
-                        && Math.abs(timeHigh - timeLow) >= 0.0005) {
-
-                    QualiEntry faster = timeHigh <= timeLow ? high : low;
-
-                    duel.pills.add(faster.code + " " + MINUS
-                            + secondsText(context, Math.abs(timeHigh - timeLow)));
+                    if (delta < 0.0005) {
+                        duel.pills.add("=");
+                    } else {
+                        // The sign is honest even if the winner is slower on paper.
+                        duel.pills.add(winner.code + " "
+                                + (timeWinner <= timeLoser ? MINUS : "+")
+                                + secondsText(context, delta));
+                    }
                 } else {
-                    duel.pills.add(context.getString(R.string.session_x_vs,
-                            label(highSegment),
-                            lowSegment > 0 ? label(lowSegment) : DASH));
+                    // Different segments: never use the time of the lower segment.
+                    duel.pills.add(winner.code + DOT
+                            + context.getString(R.string.session_x_vs,
+                            label(winnerSegment),
+                            loserSegment > 0 ? label(loserSegment) : DASH));
                 }
             }
 
@@ -495,6 +489,29 @@ final class sessionAnalytics {
         }
 
         return result;
+    }
+
+    /**
+     * True when a wins the duel against b: the better final position decides.
+     * Only if a position is missing, the deeper segment and then the time decide.
+     */
+    private static boolean beats(QualiEntry a, QualiEntry b) {
+        if (a.position > 0 && b.position > 0 && a.position != b.position) {
+            return a.position < b.position;
+        }
+
+        int reachedA = reached(a);
+        int reachedB = reached(b);
+
+        if (reachedA != reachedB) {
+            return reachedA > reachedB;
+        }
+
+        if (reachedA == 0) {
+            return true;
+        }
+
+        return seconds(a, reachedA) <= seconds(b, reachedB);
     }
 
     /** "P1 \u00b7 NOR \u00b7 Q3 1:27.470". The position is the anchor of the line. */
