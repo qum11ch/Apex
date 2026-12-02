@@ -33,7 +33,7 @@
         android:roundIcon="@mipmap/icon_round"
         android:supportsRtl="true"
         android:theme="@style/AppTheme"
-        android:usesCleartextTraffic="true"
+        android:usesCleartextTraffic="false"
         tools:targetApi="34" >
 
         <!-- analytics and crash reports stay off until the user agrees (see diagnosticsConsent) -->
