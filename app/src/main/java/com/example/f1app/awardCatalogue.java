@@ -39,7 +39,7 @@ final class awardCatalogue {
         switch(category) {
             case PREDICTIONS:return R.string.awards_category_predictions;
             case TENURE:return R.string.awards_category_tenure;
-            case SEASON:return R.string.awards_category_season;
+            case SEASON:return R.string.awards_category_seasons;
             default:return R.string.awards_category_fanclubs;
         }
     }
