@@ -651,8 +651,9 @@ public class savedRacesActivity extends AppCompatActivity {
         deleteRaceDialog.setContentView(R.layout.delete_race_dialog_box);
 
         if (deleteRaceDialog.getWindow() != null) {
+            int width = (int) (getResources().getDisplayMetrics().widthPixels * 0.92f);
             deleteRaceDialog.getWindow().setLayout(
-                    ViewGroup.LayoutParams.WRAP_CONTENT,
+                    width,
                     ViewGroup.LayoutParams.WRAP_CONTENT
             );
 

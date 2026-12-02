@@ -211,7 +211,8 @@ public class userPredictionsActivity extends AppCompatActivity {
         deleteDialog = new Dialog(this);
         deleteDialog.setContentView(R.layout.delete_prediction_dialog_box);
         deleteDialog.setCancelable(false);
-        deleteDialog.getWindow().setLayout(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        int width = (int) (getResources().getDisplayMetrics().widthPixels * 0.92f);
+        deleteDialog.getWindow().setLayout(width, ViewGroup.LayoutParams.WRAP_CONTENT);
         deleteDialog.getWindow().setBackgroundDrawable(getDrawable(R.drawable.custom_dialog_bg));
 
         cancelDelete = deleteDialog.findViewById(R.id.cancel_button);

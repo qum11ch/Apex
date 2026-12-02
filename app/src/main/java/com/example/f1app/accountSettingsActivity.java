@@ -183,8 +183,10 @@ public class accountSettingsActivity extends AppCompatActivity {
         deleteDialog.setContentView(R.layout.delete_dialog_box);
 
         if (deleteDialog.getWindow() != null) {
+            int width = (int) (getResources().getDisplayMetrics().widthPixels * 0.92f);
+
             deleteDialog.getWindow().setLayout(
-                    ViewGroup.LayoutParams.WRAP_CONTENT,
+                    width,
                     ViewGroup.LayoutParams.WRAP_CONTENT
             );
 
@@ -199,8 +201,10 @@ public class accountSettingsActivity extends AppCompatActivity {
         loginDialog.setContentView(R.layout.dialog_login);
 
         if (loginDialog.getWindow() != null) {
+            int width = (int) (getResources().getDisplayMetrics().widthPixels * 0.92f);
+
             loginDialog.getWindow().setLayout(
-                    ViewGroup.LayoutParams.WRAP_CONTENT,
+                    width,
                     ViewGroup.LayoutParams.WRAP_CONTENT
             );
 
