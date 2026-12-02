@@ -177,7 +177,7 @@
                                 android:paddingBottom="4dp"
                                 android:text="0%"
                                 android:textAppearance="@style/TextStyle.Gram.Regular.ForInfo"
-                                android:textColor="@color/hero_text"
+                                android:textColor="@android:color/white"
                                 android:textSize="13sp"
                                 android:textStyle="bold" />
 
@@ -189,7 +189,7 @@
                                 android:gravity="center"
                                 android:textStyle="normal"
                                 android:textAppearance="@style/TextStyle.Gram.Regular.ForInfo"
-                                android:textColor="@color/hero_text"
+                                android:textColor="@android:color/white"
                                 android:text="Подготовка данных события..."
                                 android:textSize="15sp" />
 

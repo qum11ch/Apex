@@ -4,7 +4,11 @@ import android.graphics.Color;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
+import android.text.SpannableString;
+import android.text.Spanned;
 import android.text.TextUtils;
+import android.text.style.ForegroundColorSpan;
+import android.text.style.StyleSpan;
 import android.view.Gravity;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -26,6 +30,7 @@ import com.google.firebase.database.ValueEventListener;
 public class sessionDetailsSheet extends neuroBaseSheet {
 
     private static final String ARG_PASSPORT = "passport";
+    private static final String DOT = " \u00b7 ";
 
     static sessionDetailsSheet newInstance(sessionPassport passport) {
         sessionDetailsSheet sheet = new sessionDetailsSheet();
@@ -78,7 +83,7 @@ public class sessionDetailsSheet extends neuroBaseSheet {
             for (sessionPassport.TeamDuel duel : passport.teamDuels) {
                 LinearLayout.LayoutParams cardParams =
                         new LinearLayout.LayoutParams(-1, -2);
-                cardParams.topMargin = dp(6);
+                cardParams.topMargin = dp(2);
                 content.addView(buildTeamDuel(duel, content), cardParams);
             }
         }
@@ -163,34 +168,46 @@ public class sessionDetailsSheet extends neuroBaseSheet {
         ((TextView) card.findViewById(R.id.teamName)).setText(duel.team);
         ((TextView) card.findViewById(R.id.teamBadge)).setText(duel.badge);
 
-        int[] lineIds = {R.id.driverLine1, R.id.driverLine2, R.id.driverLine3};
+        int[] lineIds = {R.id.driverLine1, R.id.driverLine2};
 
         for (int i = 0; i < lineIds.length; i++) {
             TextView line = card.findViewById(lineIds[i]);
 
             if (i < duel.lines.size()) {
-                line.setText(duel.lines.get(i));
+                line.setText(anchorLine(duel.lines.get(i)));
                 line.setVisibility(View.VISIBLE);
             } else {
                 line.setVisibility(View.GONE);
             }
         }
 
-        int[] pillIds = {R.id.pill1, R.id.pill2};
+        TextView pill = card.findViewById(R.id.pill);
 
-        for (int i = 0; i < pillIds.length; i++) {
-            TextView pill = card.findViewById(pillIds[i]);
-
-            if (i < duel.pills.size()) {
-                pill.setText(duel.pills.get(i));
-                pill.setVisibility(View.VISIBLE);
-            } else {
-                pill.setVisibility(View.GONE);
-            }
+        if (duel.pills.isEmpty()) {
+            pill.setVisibility(View.GONE);
+        } else {
+            pill.setText(duel.pills.get(0));
+            pill.setVisibility(View.VISIBLE);
         }
 
         loadTeamColor(duel.constructorId, card.findViewById(R.id.teamBar));
         return card;
+    }
+
+    /** Makes the leading "P12" bold and bright so it reads as the anchor of the line. */
+    private CharSequence anchorLine(String value) {
+        SpannableString text = new SpannableString(value);
+        int end = value.indexOf(DOT);
+
+        if (end > 1 && value.charAt(0) == 'P' && Character.isDigit(value.charAt(1))) {
+            text.setSpan(new StyleSpan(Typeface.BOLD), 0, end,
+                    Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+            text.setSpan(new ForegroundColorSpan(ContextCompat.getColor(
+                            requireContext(), R.color.text_color_main)), 0, end,
+                    Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        }
+
+        return text;
     }
 
     private void loadTeamColor(@Nullable String constructorId, View bar) {

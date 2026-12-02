@@ -22,6 +22,7 @@ final class sessionAnalytics {
     private static final int MAX_TEAMS = 5;
     private static final String MINUS = "\u2212";
     private static final String DASH = "\u2014";
+    private static final String DOT = " \u00b7 ";
 
     /** Jolpica constructorId -> the name people use. Unknown ids fall back to Title Case. */
     private static final Map<String, String> TEAM_NAMES = new HashMap<>();
@@ -374,9 +375,9 @@ final class sessionAnalytics {
     }
 
     /**
-     * One card per constructor. Every driver keeps his own deepest segment and the
-     * best time of it. Teams are ordered by their best result: Q3 first (by Q3 time),
-     * then Q2, then Q1.
+     * One card per constructor. Every driver keeps his own finishing position, deepest
+     * segment and the best time of it. Teams are ordered by their best result: Q3 first
+     * (by Q3 time), then Q2, then Q1. Each card has exactly one pill.
      */
     private static List<sessionPassport.TeamDuel> buildTeamDuels(
             Context context, List<QualiEntry> sorted) {
@@ -455,12 +456,7 @@ final class sessionAnalytics {
                 duel.lines.add(driverLine(high, highSegment));
                 duel.lines.add(driverLine(low, lowSegment));
 
-                // Pill 1: the delta in the last segment both drivers drove, if there is one.
-                // Otherwise the plain segment status.
-                String statusPill = context.getString(R.string.session_x_vs,
-                        label(highSegment),
-                        lowSegment > 0 ? label(lowSegment) : DASH);
-
+                // The delta in the last segment both drivers drove, else the segment status.
                 double timeHigh = lowSegment > 0 ? seconds(high, lowSegment) : Double.NaN;
                 double timeLow = lowSegment > 0 ? seconds(low, lowSegment) : Double.NaN;
 
@@ -469,18 +465,12 @@ final class sessionAnalytics {
 
                     QualiEntry faster = timeHigh <= timeLow ? high : low;
 
-                    duel.pills.add(context.getString(R.string.session_x_common,
-                            label(lowSegment),
-                            faster.code,
-                            MINUS + secondsText(context, Math.abs(timeHigh - timeLow))));
+                    duel.pills.add(faster.code + " " + MINUS
+                            + secondsText(context, Math.abs(timeHigh - timeLow)));
                 } else {
-                    duel.pills.add(statusPill);
-                }
-
-                // Pill 2: how far apart they start.
-                if (a.position > 0 && b.position > 0) {
-                    duel.pills.add(context.getString(R.string.session_x_pos_delta,
-                            Math.abs(a.position - b.position)));
+                    duel.pills.add(context.getString(R.string.session_x_vs,
+                            label(highSegment),
+                            lowSegment > 0 ? label(lowSegment) : DASH));
                 }
             }
 
@@ -507,12 +497,15 @@ final class sessionAnalytics {
         return result;
     }
 
+    /** "P1 \u00b7 NOR \u00b7 Q3 1:27.470". The position is the anchor of the line. */
     private static String driverLine(QualiEntry entry, int segment) {
+        String position = entry.position > 0 ? "P" + entry.position + DOT : "";
+
         if (segment <= 0) {
-            return entry.code + " \u00b7 " + DASH;
+            return position + entry.code + DOT + DASH;
         }
 
-        return entry.code + " \u00b7 " + label(segment) + " " + raw(entry, segment);
+        return position + entry.code + DOT + label(segment) + " " + raw(entry, segment);
     }
 
     private static boolean valid(String time) {
