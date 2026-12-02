@@ -1397,6 +1397,7 @@
     <string name="sheet_source_model">Model data. Weather: Open-Meteo.com</string>
     <string name="info_forecast">Race forecast</string>
     <string name="info_winner_prev">%1$s winner</string>
+    <string name="info_winner">Winner</string>
     <string name="info_laps">Laps</string>
 
     <string name="finished_caption">Season %1$s is over</string>
@@ -1547,4 +1548,8 @@
     <string name="report_failed">Could not send the report. Please try again later.</string>
     <string name="report_sign_in_required">Sign in to report a profile.</string>
     <string name="report_description">Choose a reason. The report will go to a moderator.</string>
+
+    <string name="fact_retired_sub">started</string>
+    <string name="info_pole_prev">Pole %s</string>
+    <string name="forecast_precip">precip. %s</string>
 </resources>

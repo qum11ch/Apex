@@ -26,6 +26,7 @@ final class raceSummary {
     String fastestTime = "";
     String climber = "";
     String climberRoute = "";
+    String poleTime = "";
     int laps;
     int retired;
     int total;
@@ -49,14 +50,54 @@ final class raceSummary {
                 response -> {
                     raceSummary summary = parse(response);
 
-                    if (summary != null) {
-                        CACHE.put(key, summary);
-                        STAMP.put(key, System.currentTimeMillis());
+                    if (summary == null) {
+                        callback.onLoaded(null);
+                        return;
                     }
 
-                    callback.onLoaded(summary);
+                    String qualiUrl = BASE + season + "/" + round + "/qualifying/?format=json";
+                    apiQueue.get().add(new cachedJsonRequest(Request.Method.GET, qualiUrl, null,
+                            quali -> { applyPole(summary, quali); done(key, summary, callback); },
+                            error -> done(key, summary, callback)));
                 },
                 error -> callback.onLoaded(null)));
+    }
+
+    private static void done(String key, raceSummary s, Callback callback) {
+        CACHE.put(key, s);
+        STAMP.put(key, System.currentTimeMillis());
+        callback.onLoaded(s);
+    }
+
+    private static void applyPole(raceSummary s, JSONObject response) {
+        JSONObject data = response.optJSONObject("MRData");
+        JSONObject table = data == null ? null : data.optJSONObject("RaceTable");
+        JSONArray races = table == null ? null : table.optJSONArray("Races");
+        JSONObject race = races == null || races.length() == 0 ? null : races.optJSONObject(0);
+        JSONArray list = race == null ? null : race.optJSONArray("QualifyingResults");
+
+        if (list == null) {
+            return;
+        }
+
+        for (int i = 0; i < list.length(); i++) {
+            JSONObject o = list.optJSONObject(i);
+
+            if (o == null || !"1".equals(o.optString("position"))) {
+                continue;
+            }
+
+            JSONObject driver = o.optJSONObject("Driver");
+            String name = driver == null ? "" : driver.optString("familyName");
+            String time = o.optString("Q3");
+
+            if (time.isEmpty()) time = o.optString("Q2");
+            if (time.isEmpty()) time = o.optString("Q1");
+
+            if (!name.isEmpty()) s.pole = name;
+            s.poleTime = time;
+            return;
+        }
     }
 
     static raceSummary parse(JSONObject response) {
@@ -106,15 +147,19 @@ final class raceSummary {
 
             int grid = result.optInt("grid");
             int position = result.optInt("position");
+            int start = grid > 0 ? grid : summary.total; // start from the pit lane = last place
+
+            android.util.Log.d("raceSummary", surname + " grid=" + grid + " pos=" + position
+                    + " status=" + status);   // temporary, remove after checking
 
             if (summary.pole.isEmpty() && grid == 1) {
                 summary.pole = surname;
             }
 
-            if (finished && grid > 0 && position > 0 && grid - position > bestGain) {
-                bestGain = grid - position;
+            if (finished && position > 0 && start - position > bestGain) {
+                bestGain = start - position;
                 summary.climber = surname;
-                summary.climberRoute = "P" + grid + " \u2192 P" + position;
+                summary.climberRoute = "P" + start + " \u2192 P" + position;
             }
 
             JSONObject lap = result.optJSONObject("FastestLap");

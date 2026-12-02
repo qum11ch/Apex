@@ -201,109 +201,176 @@
                                     android:textAppearance="@style/TextStyle.Gram.Regular.Countdown"/>
                             </LinearLayout>
                         </LinearLayout>
+                        <TextView
+                            android:id="@+id/infoSubtitle"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_below="@id/timer_numbers"
+                            android:layout_marginStart="14dp"
+                            android:layout_marginTop="10dp"
+                            android:layout_marginEnd="14dp"
+                            android:gravity="center"
+                            android:maxLines="2"
+                            android:textColor="#B3FFFFFF"
+                            android:textSize="12sp"
+                            android:visibility="gone" />
+
                         <LinearLayout
                             android:id="@+id/weekendInfo"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:layout_below="@id/timer_numbers"
+                            android:layout_below="@id/infoSubtitle"
                             android:layout_marginStart="7dp"
-                            android:layout_marginTop="14dp"
+                            android:layout_marginTop="10dp"
                             android:layout_marginEnd="7dp"
                             android:layout_marginBottom="8dp"
-                            android:baselineAligned="false"
-                            android:orientation="horizontal"
-                            android:visibility="gone">
+                            android:orientation="vertical">
+
+                            <LinearLayout
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:baselineAligned="false"
+                                android:orientation="horizontal">
+
+                                <LinearLayout
+                                    android:layout_width="0dp"
+                                    android:layout_height="match_parent"
+                                    android:layout_margin="3dp"
+                                    android:layout_weight="1"
+                                    android:background="@drawable/bg_podium_card_dark"
+                                    android:orientation="vertical"
+                                    android:padding="12dp">
+
+                                    <TextView
+                                        android:id="@+id/infoWinnerCaption"
+                                        android:layout_width="match_parent"
+                                        android:layout_height="wrap_content"
+                                        android:letterSpacing="0.06"
+                                        android:text="@string/info_winner"
+                                        android:textAllCaps="true"
+                                        android:textColor="#B3FFFFFF"
+                                        android:textSize="11sp" />
+
+                                    <TextView
+                                        android:id="@+id/infoWinnerValue"
+                                        android:layout_width="match_parent"
+                                        android:layout_height="wrap_content"
+                                        android:layout_marginTop="4dp"
+                                        android:ellipsize="end"
+                                        android:maxLines="1"
+                                        android:text="—"
+                                        android:textColor="@color/white"
+                                        android:textSize="15sp"
+                                        android:textStyle="bold" />
+
+                                    <TextView
+                                        android:id="@+id/infoWinnerSub"
+                                        android:layout_width="match_parent"
+                                        android:layout_height="wrap_content"
+                                        android:ellipsize="end"
+                                        android:maxLines="1"
+                                        android:textColor="#B3FFFFFF"
+                                        android:textSize="12sp"
+                                        android:visibility="gone" />
+                                </LinearLayout>
+
+                                <LinearLayout
+                                    android:layout_width="0dp"
+                                    android:layout_height="match_parent"
+                                    android:layout_margin="3dp"
+                                    android:layout_weight="1"
+                                    android:background="@drawable/bg_podium_card_dark"
+                                    android:orientation="vertical"
+                                    android:padding="12dp">
+
+                                    <TextView
+                                        android:id="@+id/infoPoleCaption"
+                                        android:layout_width="match_parent"
+                                        android:layout_height="wrap_content"
+                                        android:letterSpacing="0.06"
+                                        android:text="@string/podium_pole"
+                                        android:textAllCaps="true"
+                                        android:textColor="#B3FFFFFF"
+                                        android:textSize="11sp" />
+
+                                    <TextView
+                                        android:id="@+id/infoPoleValue"
+                                        android:layout_width="match_parent"
+                                        android:layout_height="wrap_content"
+                                        android:layout_marginTop="4dp"
+                                        android:ellipsize="end"
+                                        android:maxLines="1"
+                                        android:text="—"
+                                        android:textColor="@color/white"
+                                        android:textSize="15sp"
+                                        android:textStyle="bold" />
+
+                                    <TextView
+                                        android:id="@+id/infoPoleSub"
+                                        android:layout_width="match_parent"
+                                        android:layout_height="wrap_content"
+                                        android:ellipsize="end"
+                                        android:maxLines="1"
+                                        android:textColor="#B3FFFFFF"
+                                        android:textSize="12sp"
+                                        android:visibility="gone" />
+                                </LinearLayout>
+                            </LinearLayout>
 
                             <LinearLayout
                                 android:id="@+id/infoForecast"
-                                android:layout_width="0dp"
-                                android:layout_height="match_parent"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
                                 android:layout_margin="3dp"
-                                android:layout_weight="1.2"
                                 android:background="@drawable/bg_podium_card_dark"
+                                android:clickable="true"
+                                android:focusable="true"
                                 android:orientation="vertical"
-                                android:padding="10dp"
+                                android:padding="12dp"
                                 android:visibility="gone">
 
                                 <TextView
                                     android:layout_width="match_parent"
                                     android:layout_height="wrap_content"
-                                    android:letterSpacing="0.04"
+                                    android:letterSpacing="0.06"
                                     android:text="@string/info_forecast"
                                     android:textAllCaps="true"
                                     android:textColor="#B3FFFFFF"
-                                    android:textSize="10sp" />
+                                    android:textSize="11sp" />
 
-                                <TextView
-                                    android:id="@+id/infoForecastValue"
+                                <LinearLayout
                                     android:layout_width="match_parent"
                                     android:layout_height="wrap_content"
                                     android:layout_marginTop="4dp"
-                                    android:textColor="@color/white"
-                                    android:textSize="14sp"
-                                    android:textStyle="bold" />
-                            </LinearLayout>
+                                    android:gravity="center_vertical"
+                                    android:orientation="horizontal">
 
-                            <LinearLayout
-                                android:id="@+id/infoWinner"
-                                android:layout_width="0dp"
-                                android:layout_height="match_parent"
-                                android:layout_margin="3dp"
-                                android:layout_weight="1.2"
-                                android:background="@drawable/bg_podium_card_dark"
-                                android:orientation="vertical"
-                                android:padding="10dp"
-                                android:visibility="gone">
+                                    <ImageView
+                                        android:id="@+id/infoForecastIcon"
+                                        android:layout_width="22dp"
+                                        android:layout_height="22dp"
+                                        android:importantForAccessibility="no" />
 
-                                <TextView
-                                    android:id="@+id/infoWinnerCaption"
-                                    android:layout_width="match_parent"
-                                    android:layout_height="wrap_content"
-                                    android:letterSpacing="0.04"
-                                    android:textAllCaps="true"
-                                    android:textColor="#B3FFFFFF"
-                                    android:textSize="10sp" />
+                                    <TextView
+                                        android:id="@+id/infoForecastValue"
+                                        android:layout_width="0dp"
+                                        android:layout_height="wrap_content"
+                                        android:layout_marginStart="8dp"
+                                        android:layout_weight="1"
+                                        android:ellipsize="end"
+                                        android:maxLines="2"
+                                        android:textColor="@color/white"
+                                        android:textSize="15sp"
+                                        android:textStyle="bold" />
 
-                                <TextView
-                                    android:id="@+id/infoWinnerValue"
-                                    android:layout_width="match_parent"
-                                    android:layout_height="wrap_content"
-                                    android:layout_marginTop="4dp"
-                                    android:ellipsize="end"
-                                    android:maxLines="1"
-                                    android:textColor="@color/white"
-                                    android:textSize="14sp"
-                                    android:textStyle="bold" />
-                            </LinearLayout>
-
-                            <LinearLayout
-                                android:id="@+id/infoLaps"
-                                android:layout_width="0dp"
-                                android:layout_height="match_parent"
-                                android:layout_margin="3dp"
-                                android:layout_weight="0.8"
-                                android:background="@drawable/bg_podium_card_dark"
-                                android:orientation="vertical"
-                                android:padding="10dp"
-                                android:visibility="gone">
-
-                                <TextView
-                                    android:layout_width="match_parent"
-                                    android:layout_height="wrap_content"
-                                    android:letterSpacing="0.04"
-                                    android:text="@string/info_laps"
-                                    android:textAllCaps="true"
-                                    android:textColor="#B3FFFFFF"
-                                    android:textSize="10sp" />
-
-                                <TextView
-                                    android:id="@+id/infoLapsValue"
-                                    android:layout_width="match_parent"
-                                    android:layout_height="wrap_content"
-                                    android:layout_marginTop="4dp"
-                                    android:textColor="@color/white"
-                                    android:textSize="14sp"
-                                    android:textStyle="bold" />
+                                    <TextView
+                                        android:layout_width="wrap_content"
+                                        android:layout_height="wrap_content"
+                                        android:paddingStart="8dp"
+                                        android:text="›"
+                                        android:textColor="#B3FFFFFF"
+                                        android:textSize="22sp" />
+                                </LinearLayout>
                             </LinearLayout>
                         </LinearLayout>
                     </RelativeLayout>

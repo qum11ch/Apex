@@ -294,6 +294,8 @@
                                 </LinearLayout>
                             </LinearLayout>
                             <LinearLayout
+                                android:clickable="true"
+                                android:focusable="true"
                                 android:id="@+id/tileWeather"
                                 android:layout_width="match_parent"
                                 android:layout_height="wrap_content"
@@ -327,12 +329,23 @@
 
                                     <TextView
                                         android:id="@+id/factWeather"
-                                        android:layout_width="wrap_content"
+                                        android:layout_width="0dp"
                                         android:layout_height="wrap_content"
                                         android:layout_marginStart="8dp"
+                                        android:layout_weight="1"
+                                        android:ellipsize="end"
+                                        android:maxLines="2"
                                         android:textColor="@color/white"
                                         android:textSize="15sp"
                                         android:textStyle="bold" />
+
+                                    <TextView
+                                        android:layout_width="wrap_content"
+                                        android:layout_height="wrap_content"
+                                        android:paddingStart="8dp"
+                                        android:text="›"
+                                        android:textColor="#B3FFFFFF"
+                                        android:textSize="22sp" />
                                 </LinearLayout>
                             </LinearLayout>
                         </LinearLayout>

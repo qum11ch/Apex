@@ -163,6 +163,12 @@ public class concludedRaceScheduleFragment extends Fragment {
 
             fullRaceName_key = mYear + "_" + mRaceName.replace(" ", "");
 
+            int circuitRes = mCircuitId == null ? 0 : getStringByName(mCircuitId + "_text");
+            if (circuitRes != 0) {
+                podium.setCircuit(getString(circuitRes));
+            }
+            infoRaceName.setVisibility(View.GONE);
+
             currentDate = LocalDate.now();
             FirebaseUser user = FirebaseAuth.getInstance().getCurrentUser();
 

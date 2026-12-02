@@ -93,13 +93,15 @@ final class podiumCards {
             paintTile(card, Color.parseColor("#303030"));
 
             ImageView photo = card.findViewById(R.id.podiumPhoto);
-            photo.setImageDrawable(null);
 
             if (!valid) {
+                driverPhotos.clear(photo);                       // resets the tag too
                 photo.setImageResource(R.drawable.placeholder_driver);
                 continue;
             }
 
+            // no manual clearing: the same code and season are skipped by the tag,
+            // another one is replaced by Glide
             driverPhotos.load(photo, code, season);
         }
     }
