@@ -70,37 +70,6 @@ final class raceSummary {
         callback.onLoaded(s);
     }
 
-    private static void applyPole(raceSummary s, JSONObject response) {
-        JSONObject data = response.optJSONObject("MRData");
-        JSONObject table = data == null ? null : data.optJSONObject("RaceTable");
-        JSONArray races = table == null ? null : table.optJSONArray("Races");
-        JSONObject race = races == null || races.length() == 0 ? null : races.optJSONObject(0);
-        JSONArray list = race == null ? null : race.optJSONArray("QualifyingResults");
-
-        if (list == null) {
-            return;
-        }
-
-        for (int i = 0; i < list.length(); i++) {
-            JSONObject o = list.optJSONObject(i);
-
-            if (o == null || !"1".equals(o.optString("position"))) {
-                continue;
-            }
-
-            JSONObject driver = o.optJSONObject("Driver");
-            String name = driver == null ? "" : driver.optString("familyName");
-            String time = o.optString("Q3");
-
-            if (time.isEmpty()) time = o.optString("Q2");
-            if (time.isEmpty()) time = o.optString("Q1");
-
-            if (!name.isEmpty()) s.pole = name;
-            s.poleTime = time;
-            return;
-        }
-    }
-
     static raceSummary parse(JSONObject response) {
         JSONObject data = response.optJSONObject("MRData");
         JSONObject table = data == null ? null : data.optJSONObject("RaceTable");
