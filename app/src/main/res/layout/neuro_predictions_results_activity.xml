@@ -74,22 +74,23 @@
                     android:id="@+id/poleLap_layout"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:background="@drawable/background_striped_lines_darkblue">
+                    android:background="@color/colorPrimary"
+                    app:lockBackground="true">
                     <LinearLayout
                         android:visibility="invisible"
                         android:id="@+id/eventHeader"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:orientation="horizontal"
-                        android:layout_marginTop="10dp"
-                        android:layout_marginStart="10dp"
-                        android:layout_marginEnd="10dp">
+                        android:layout_marginTop="14dp"
+                        android:layout_marginStart="16dp"
+                        android:layout_marginEnd="16dp">
                         <TextView
                             android:id="@+id/race_name"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:textAppearance="@style/TextStyle.Gram.Regular.Countdown"
-                            android:textColor="@color/white"
+                            android:textColor="@color/hero_text"
                             android:textSize="16sp"/>
                         <TextView
                             android:layout_width="wrap_content"
@@ -99,13 +100,13 @@
                             android:textAppearance="@style/TextStyle.Gram.Regular.Countdown"
                             android:layout_marginStart="5dp"
                             android:layout_marginEnd="5dp"
-                            android:textColor="@color/white"/>
+                            android:textColor="@color/hero_text_secondary"/>
                         <TextView
                             android:id="@+id/year"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:textAppearance="@style/TextStyle.Gram.Regular.Countdown"
-                            android:textColor="@color/white"
+                            android:textColor="@color/hero_text"
                             android:textSize="16sp"/>
                     </LinearLayout>
                     <TextView
@@ -114,22 +115,22 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:textAppearance="@style/TextStyle.Gram.Regular.Countdown"
-                        android:textColor="@color/white"
-                        android:textSize="16sp"
-                        android:layout_marginTop="5dp"
-                        android:layout_marginStart="10dp"
-                        android:layout_marginEnd="10dp"/>
+                        android:textColor="@color/hero_text_secondary"
+                        android:textSize="14sp"
+                        android:layout_marginTop="2dp"
+                        android:layout_marginStart="16dp"
+                        android:layout_marginEnd="16dp"/>
 
                     <RelativeLayout
                         android:id="@+id/poleLap"
-                        android:layout_marginTop="10dp"
+                        android:layout_marginTop="12dp"
                         android:layout_below="@id/event_type"
-                        style="@style/PtsStyle"
-                        android:layout_marginStart="10dp"
-                        android:layout_marginEnd="10dp"
+                        android:layout_marginStart="12dp"
+                        android:layout_marginEnd="12dp"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:backgroundTint="@color/statusBar_color">
+                        android:padding="8dp"
+                        android:background="@drawable/bg_hero_card">
                         <TextView
                             android:id="@+id/poleLap_header"
                             android:layout_width="match_parent"
@@ -137,11 +138,12 @@
                             android:layout_height="wrap_content"
                             android:text="@string/pole_position"
                             android:textAllCaps="true"
+                            android:letterSpacing="0.06"
                             android:textAppearance="@style/TextStyle.Gram.Regular.Countdown"
-                            android:textColor="@color/red"
-                            android:textSize="20sp"
+                            android:textColor="@color/hero_accent"
+                            android:textSize="13sp"
                             android:textStyle="bold"
-                            android:layout_marginTop="10dp"
+                            android:layout_marginTop="8dp"
                             android:layout_marginStart="10dp"/>
                         <RelativeLayout
                             android:id="@+id/loading_weather_layout"
@@ -175,7 +177,7 @@
                                 android:paddingBottom="4dp"
                                 android:text="0%"
                                 android:textAppearance="@style/TextStyle.Gram.Regular.ForInfo"
-                                android:textColor="@color/white"
+                                android:textColor="@color/hero_text"
                                 android:textSize="13sp"
                                 android:textStyle="bold" />
 
@@ -187,7 +189,7 @@
                                 android:gravity="center"
                                 android:textStyle="normal"
                                 android:textAppearance="@style/TextStyle.Gram.Regular.ForInfo"
-                                android:textColor="@color/white"
+                                android:textColor="@color/hero_text"
                                 android:text="Подготовка данных события..."
                                 android:textSize="15sp" />
 
@@ -199,9 +201,9 @@
                             android:layout_below="@id/loading_weather_layout"
                             android:visibility="gone"
                             android:paddingStart="10dp"
-                            android:paddingEnd="15dp"
-                            android:paddingTop="10dp"
-                            android:paddingBottom="10dp">
+                            android:paddingEnd="10dp"
+                            android:paddingTop="6dp"
+                            android:paddingBottom="6dp">
 
                             <TextView
                                 android:id="@+id/poleLapDriverName"
@@ -210,7 +212,7 @@
                                 android:layout_height="wrap_content"
                                 android:textAllCaps="true"
                                 android:textAppearance="@style/TextStyle.GoodTiming.Bold.ForHeader"
-                                android:textColor="@color/white"
+                                android:textColor="@color/hero_text"
                                 android:textSize="20sp"
                                 android:textStyle="bold" />
 
@@ -218,10 +220,10 @@
                                 android:id="@+id/poleLapTime"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:layout_marginTop="6dp"
-                                android:textAppearance="@style/TextStyle.Gram.Regular.Countdown"
-                                android:textColor="@color/white"
-                                android:textSize="20sp" />
+                                android:textAppearance="@style/TextStyle.Audiowide.ForPTS"
+                                android:textColor="@color/hero_accent"
+                                android:textSize="20sp"
+                                android:textStyle="bold" />
 
                         </LinearLayout>
                         <com.facebook.shimmer.ShimmerFrameLayout
@@ -239,9 +241,9 @@
                             android:layout_below="@id/poleLapDriver_layout"
                             android:visibility="gone"
                             android:paddingStart="10dp"
-                            android:paddingEnd="15dp"
-                            android:paddingTop="10dp"
-                            android:paddingBottom="10dp">
+                            android:paddingEnd="10dp"
+                            android:paddingTop="4dp"
+                            android:paddingBottom="8dp">
 
                             <TextView
                                 android:id="@+id/last_update_text"
@@ -249,8 +251,8 @@
                                 android:layout_height="wrap_content"
                                 android:text="@string/last_update_text"
                                 android:textAppearance="@style/TextStyle.Gram.Regular.Countdown"
-                                android:textColor="@color/white"
-                                android:textSize="14sp"/>
+                                android:textColor="@color/hero_text_secondary"
+                                android:textSize="13sp"/>
 
                             <TextView
                                 android:layout_marginStart="5dp"
@@ -258,8 +260,8 @@
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:textAppearance="@style/TextStyle.Gram.Regular.Countdown"
-                                android:textColor="@color/white"
-                                android:textSize="14sp"
+                                android:textColor="@color/hero_text_secondary"
+                                android:textSize="13sp"
                                 tools:text="16/09/2026 20:26:23" />
 
                         </LinearLayout>
@@ -278,7 +280,7 @@
                             android:layout_height="wrap_content"
                             android:layout_below="@id/update_date_layout"
                             android:layout_marginStart="10dp"
-                            android:layout_marginBottom="12dp"
+                            android:layout_marginBottom="8dp"
                             android:paddingStart="10dp"
                             android:paddingTop="4dp"
                             android:paddingEnd="10dp"
@@ -294,14 +296,14 @@
                         android:layout_marginTop="10dp"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginStart="10dp"
-                        android:layout_marginEnd="10dp"
+                        android:layout_marginStart="16dp"
+                        android:layout_marginEnd="16dp"
                         android:layout_below="@id/poleLap"
                         android:text="@string/neuro_design_results"
                         android:id="@+id/neuroResultsHint"
                         android:textSize="13sp"
                         android:layout_marginBottom="10dp"
-                        android:textColor="@color/white"/>
+                        android:textColor="@color/hero_text_secondary"/>
                 </com.example.f1app.StripedRelativeLayout>
                 <RelativeLayout
                     android:layout_below="@id/poleLap_layout"
@@ -310,10 +312,9 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content">
                     <LinearLayout
-                        android:paddingTop="5dp"
-                        android:paddingBottom="5dp"
+                        android:paddingTop="8dp"
+                        android:paddingBottom="8dp"
                         android:orientation="horizontal"
-                        android:background="@color/statusBar_color"
                         android:id="@+id/quali_header"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
@@ -328,10 +329,11 @@
                             android:layout_height="wrap_content"
                             android:gravity="center"
                             android:textAllCaps="true"
+                            android:letterSpacing="0.06"
                             android:layout_gravity="center_vertical"
                             android:textAppearance="@style/TextStyle.Gram.Regular.Countdown"
-                            android:textColor="@color/white"
-                            android:textSize="18sp"/>
+                            android:textColor="@color/hero_text_secondary"
+                            android:textSize="13sp"/>
                         <TextView
                             android:text="@string/driver_header"
                             android:paddingStart="15dp"
@@ -339,12 +341,13 @@
                             android:layout_width="0dp"
                             android:layout_weight="1.8"
                             android:textAllCaps="true"
+                            android:letterSpacing="0.06"
                             android:layout_height="wrap_content"
                             android:gravity="center_vertical"
                             android:id="@+id/driverName"
                             android:textAppearance="@style/TextStyle.Gram.Regular.Countdown"
-                            android:textColor="@color/white"
-                            android:textSize="18sp"/>
+                            android:textColor="@color/hero_text_secondary"
+                            android:textSize="13sp"/>
                         <TextView
                             android:text="@string/q1_header"
                             android:layout_marginStart="2dp"
@@ -358,9 +361,10 @@
                             android:layout_height="wrap_content"
                             android:gravity="center"
                             android:textAllCaps="true"
+                            android:letterSpacing="0.06"
                             android:textAppearance="@style/TextStyle.Gram.Regular.Countdown"
-                            android:textColor="@color/white"
-                            android:textSize="18sp"/>
+                            android:textColor="@color/hero_text_secondary"
+                            android:textSize="13sp"/>
                         <TextView
                             android:text="@string/q2_header"
                             android:layout_marginStart="2dp"
@@ -374,9 +378,10 @@
                             android:layout_height="wrap_content"
                             android:gravity="center"
                             android:textAllCaps="true"
+                            android:letterSpacing="0.06"
                             android:textAppearance="@style/TextStyle.Gram.Regular.Countdown"
-                            android:textColor="@color/white"
-                            android:textSize="18sp"/>
+                            android:textColor="@color/hero_text_secondary"
+                            android:textSize="13sp"/>
                         <TextView
                             android:text="@string/q3_header"
                             android:layout_marginStart="2dp"
@@ -390,9 +395,10 @@
                             android:layout_height="wrap_content"
                             android:gravity="center"
                             android:textAllCaps="true"
+                            android:letterSpacing="0.06"
                             android:textAppearance="@style/TextStyle.Gram.Regular.Countdown"
-                            android:textColor="@color/white"
-                            android:textSize="18sp"/>
+                            android:textColor="@color/hero_text_secondary"
+                            android:textSize="13sp"/>
                     </LinearLayout>
                     <View
                         android:layout_width="match_parent"
