@@ -37,6 +37,7 @@ public final class awardIconView extends FrameLayout {
     private final Typeface audiowide;
     private final Typeface goodTimingBold;
     private String mainText = "", yearText = "";
+    private String seasonYear = "2026";
     private float viewportW = 128f, viewportH = 128f;
     private float centerX, centerY, maxTextW, maxTextH;
     private float yearX = 64, yearY = 106.5f, yearW = 43, yearH = 9;
@@ -143,7 +144,13 @@ public final class awardIconView extends FrameLayout {
     }
 
     public void showMedal(@DrawableRes int drawable, CharSequence description) {
+        showMedal(drawable, description, null);
+    }
+
+    /** year is the four-digit season of a seasonal medal; null or malformed falls back to 2026. */
+    public void showMedal(@DrawableRes int drawable, CharSequence description, String year) {
         clear();
+        seasonYear = year != null && year.matches("\\d{4}") ? year : "2026";
         base.setImageResource(drawable);
         setContentDescription(description);
 
@@ -155,7 +162,7 @@ public final class awardIconView extends FrameLayout {
             viewportH = 128f;
 
             // Крупный год по центру светлой металлической плоскости.
-            label("2026", 99f, 52f, 104f, 28f, "#22262B");
+            label(seasonYear, 99f, 52f, 104f, 28f, "#22262B");
 
             requestLayout();
             invalidate();
@@ -163,7 +170,7 @@ public final class awardIconView extends FrameLayout {
         }
 
         // BEGIN SEASON_HIERARCHY_BIND
-        if (seasonalAwards.bind(drawable)) {
+        if (seasonalAwards.bind(drawable, seasonYear)) {
             viewportW = viewportH = 128f;
             mainText = yearText = "";
             requestLayout();
@@ -199,7 +206,7 @@ public final class awardIconView extends FrameLayout {
             String rank = drawable == R.drawable.pit_pass_season_place_1 ? "1"
                     : drawable == R.drawable.pit_pass_season_place_2 ? "2" : "3";
             label(rank, 64, 50.5f, 42, 43, "#242C31");
-            yearText = "2026";
+            yearText = seasonYear;
         }
 
         requestLayout();

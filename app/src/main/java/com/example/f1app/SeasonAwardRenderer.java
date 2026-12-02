@@ -23,6 +23,7 @@ public final class SeasonAwardRenderer {
     private int rank = -1;
     private int hi, mid, lo;
     private String rankText = "";
+    private String year = "2026";
 
     public SeasonAwardRenderer(Context context) {
         mainFont = ResourcesCompat.getFont(context, R.font.good_timing_bd);
@@ -47,15 +48,20 @@ public final class SeasonAwardRenderer {
     public boolean isActive() { return rank >= 0; }
 
     public boolean bind(int drawable) {
+        return bind(drawable, "2026");
+    }
+
+    public boolean bind(int drawable, String seasonYear) {
         if (drawable == R.drawable.pit_pass_season_participant_2026) rank = 0;
         else if (drawable == R.drawable.pit_pass_season_place_1) rank = 1;
         else if (drawable == R.drawable.pit_pass_season_place_2) rank = 2;
         else if (drawable == R.drawable.pit_pass_season_place_3) rank = 3;
         else return false;
+        year = seasonYear != null && seasonYear.matches("\\d{4}") ? seasonYear : "2026";
         mainPath.reset();
         mainPaint.setShader(null);
         if (rank == 0) {
-            makePath("2026", mainFont, 64, 66, 54, 21, mainPath);
+            makePath(year, mainFont, 64, 66, 54, 21, mainPath);
             mainPaint.setColor(Color.rgb(39, 57, 69));
         } else {
             rankText = String.valueOf(rank);
@@ -83,7 +89,7 @@ public final class SeasonAwardRenderer {
             return;
         }
         rankMetalText.draw(canvas, rankText, 64f, 54f, 37f, 43f, hi, mid, lo);
-        yearMetalText.draw(canvas, "2026", 64f, 95.5f, 36f, 8f, hi, mid, lo);
+        yearMetalText.draw(canvas, year, 64f, 95.5f, 36f, 8f, hi, mid, lo);
     }
 
     private void makePath(String text, Typeface typeface, float cx, float cy,

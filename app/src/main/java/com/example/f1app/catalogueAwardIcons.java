@@ -23,6 +23,6 @@ final class catalogueAwardIcons {
                     LOGOS.put(path,uri);if(active.getAsBoolean())icon.showTeam(uri,fallback,description);
                 }).addOnFailureListener(error->android.util.Log.w("AwardCatalogue","Logo unavailable",error));
             }
-        } else icon.showMedal(profileAwardPresentation.drawable(entry.id),description);
+        } else icon.showMedal(profileAwardPresentation.drawable(entry.id),description,profileAwardPresentation.seasonYear(entry.id));
     }
 }

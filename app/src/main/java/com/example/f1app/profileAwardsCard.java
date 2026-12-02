@@ -259,8 +259,10 @@ public final class profileAwardsCard extends FrameLayout {
                 description += ": " + name;
             }
 
-            if (id.startsWith("season_")) {
-                description += " · 2026";
+            String seasonYear = profileAwardPresentation.seasonYear(id);
+
+            if (seasonYear != null) {
+                description += " · " + seasonYear;
             }
 
             View item = inflater.inflate(
@@ -307,7 +309,7 @@ public final class profileAwardsCard extends FrameLayout {
                         icon.showTeam(uri,fallback,description);
                 }).addOnFailureListener(error->android.util.Log.w("ProfileAwards","Team logo unavailable",error));
             }
-        } else icon.showMedal(profileAwardPresentation.drawable(id),description);
+        } else icon.showMedal(profileAwardPresentation.drawable(id),description,profileAwardPresentation.seasonYear(id));
     }
 
     private void clearIcons(View view) {
