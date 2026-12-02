@@ -95,6 +95,15 @@
                 android:textAppearance="@style/TextStyle.Audiowide.ForPTS"
                 android:textColor="@color/hero_accent"
                 android:textSize="12sp" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="6dp"
+                android:importantForAccessibility="no"
+                android:text="›"
+                android:textColor="@color/hero_accent"
+                android:textSize="22sp" />
         </LinearLayout>
 
         <TextView

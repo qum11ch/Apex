@@ -89,10 +89,10 @@ final class futureHeaderInfo {
                         return;
                     }
 
-                    JSONObject time = winner.optJSONObject("Time");
+                    JSONObject constructor = winner.optJSONObject("Constructor");
                     setCard(root, R.id.infoWinnerValue, R.id.infoWinnerSub,
                             driver.optString("familyName", DASH),
-                            time == null ? "" : time.optString("time"));
+                            constructor == null ? "" : constructor.optString("name"));
                     setSubtitle(context, root, circuit, winner.optInt("laps"));
                 },
                 error -> {

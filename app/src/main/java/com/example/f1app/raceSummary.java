@@ -55,10 +55,11 @@ final class raceSummary {
                         return;
                     }
 
-                    String qualiUrl = BASE + season + "/" + round + "/qualifying/?format=json";
-                    apiQueue.get().add(new cachedJsonRequest(Request.Method.GET, qualiUrl, null,
-                            quali -> { applyPole(summary, quali); done(key, summary, callback); },
-                            error -> done(key, summary, callback)));
+                    poleLookup.load(season, round, (name, time) -> {
+                        if (!name.isEmpty()) summary.pole = name;
+                        summary.poleTime = time;
+                        done(key, summary, callback);
+                    });
                 },
                 error -> callback.onLoaded(null)));
     }
