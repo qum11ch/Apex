@@ -44,9 +44,15 @@
                 android:gravity="center"
                 android:textAppearance="@style/TextStyle.GoodTiming.Bold.ForHeader"/>
 
-            <Space
+            <ImageButton
+                android:id="@+id/aboutWdc"
                 android:layout_width="48dp"
-                android:layout_height="48dp" />
+                android:layout_height="48dp"
+                android:padding="12dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:src="@drawable/neuro_info"
+                android:contentDescription="@string/wdc_rules_title"
+                app:tint="@color/white" />
         </LinearLayout>
         <androidx.core.widget.NestedScrollView
             android:id="@+id/winnersScroll"
@@ -66,21 +72,9 @@
                     android:layout_height="wrap_content"
                     android:background="@drawable/striped_background_darkblue"
                     android:paddingBottom="10dp">
-                    <TextView
-                        android:id="@+id/winnersWDC_info"
-                        android:text="@string/winner_wdc_info_text"
-                        android:layout_marginTop="10dp"
-                        android:layout_marginBottom="10dp"
-                        android:layout_marginStart="20dp"
-                        android:layout_marginEnd="20dp"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:textStyle="normal"
-                        android:textAppearance="@style/TextStyle.Gram.Regular.ForInfo"
-                        android:textColor="@color/white"/>
                     <RelativeLayout
-                        android:layout_below="@id/winnersWDC_info"
                         style="@style/PtsStyle"
+                        android:layout_marginTop="10dp"
                         android:layout_marginStart="10dp"
                         android:layout_marginEnd="10dp"
                         android:layout_width="match_parent"
@@ -299,7 +293,7 @@
                         android:textSize="12sp"/>
                     <TextView
                         android:includeFontPadding="false"
-                        android:text="@string/can_win_wdc_text"
+                        android:text="@string/wdc_can_reach_text"
                         android:layout_width="0dp"
                         android:layout_weight="0.75"
                         android:layout_marginEnd="1dp"
