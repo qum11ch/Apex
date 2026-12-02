@@ -28,6 +28,17 @@ final class awardCatalogue {
         new Entry("tenure_1",TENURE,R.string.award_condition_tenure,1),
         new Entry("tenure_3",TENURE,R.string.award_condition_tenure,3),
         new Entry("tenure_5",TENURE,R.string.award_condition_tenure,5),
+        // Newest season first: the whole season 2027 and its two splits.
+        new Entry("season_2027_participant",SEASON,R.string.award_condition_participant_any,0),
+        new Entry("season_2027_place_1",SEASON,R.string.award_condition_place_any,1),
+        new Entry("season_2027_place_2",SEASON,R.string.award_condition_place_any,2),
+        new Entry("season_2027_place_3",SEASON,R.string.award_condition_place_any,3),
+        new Entry("season_2027_s1_place_1",SEASON,R.string.award_condition_place_s1,1),
+        new Entry("season_2027_s1_place_2",SEASON,R.string.award_condition_place_s1,2),
+        new Entry("season_2027_s1_place_3",SEASON,R.string.award_condition_place_s1,3),
+        new Entry("season_2027_s2_place_1",SEASON,R.string.award_condition_place_s2,1),
+        new Entry("season_2027_s2_place_2",SEASON,R.string.award_condition_place_s2,2),
+        new Entry("season_2027_s2_place_3",SEASON,R.string.award_condition_place_s2,3),
         new Entry("season_2026_participant",SEASON,R.string.award_condition_participant,0),
         new Entry("season_2026_place_1",SEASON,R.string.award_condition_place,1),
         new Entry("season_2026_place_2",SEASON,R.string.award_condition_place,2),
@@ -44,9 +55,9 @@ final class awardCatalogue {
         }
     }
     /**
-     * Catalogue entries cover the whole season 2026. Other seasonal awards, including the split
-     * places of any year, get an entry on demand; their texts do not name a year because the
-     * caption already shows it.
+     * The catalogue lists the seasons 2027 and 2026 (2027 with its splits). Awards of other
+     * seasons, including the splits of 2026, get an entry on demand when the user has earned
+     * them; their texts do not name a year because the caption already shows it.
      */
     static Entry find(String id) {
         for(Entry e:ALL)if(e.id.equals(id))return e;

@@ -48,8 +48,13 @@ public class SeasonSplitAwardIdTest {
         assertEquals("season_2026_place_1",result.get(1).get("id"));
         assertEquals("correct_100",result.get(2).get("id"));
     }
-    @Test public void catalogueResolvesSplitsWithoutGrowing() {
-        assertEquals(13,awardCatalogue.ALL.size());
+    @Test public void catalogueHoldsTheWholeSeason2027AndItsSplits() {
+        assertEquals(23,awardCatalogue.ALL.size());
+        int season2027=0;
+        for(awardCatalogue.Entry entry:awardCatalogue.ALL) {
+            if("2027".equals(profileAwardPresentation.seasonYear(entry.id)))season2027++;
+        }
+        assertEquals(10,season2027);
         awardCatalogue.Entry s1=awardCatalogue.find("season_2027_s1_place_2");
         assertNotNull(s1);
         assertEquals(awardCatalogue.SEASON,s1.category);
@@ -59,6 +64,12 @@ public class SeasonSplitAwardIdTest {
         assertEquals(R.string.award_condition_place_any,awardCatalogue.find("season_2027_place_1").condition);
         assertEquals(R.string.award_condition_participant_any,awardCatalogue.find("season_2027_participant").condition);
         assertNull(awardCatalogue.find("season_2027_s1_participant"));
+    }
+    @Test public void splitsOfAnUnlistedSeasonResolveOnDemand() {
+        awardCatalogue.Entry entry=awardCatalogue.find("season_2026_s2_place_1");
+        assertNotNull(entry);
+        assertEquals(R.string.award_condition_place_s2,entry.condition);
+        assertNotNull(awardCatalogue.find("season_2028_s1_place_3"));
     }
     @Test public void yearOfSplitIdIsTheSeasonYear() {
         assertEquals("2027",profileAwardPresentation.seasonYear("season_2027_s2_place_1"));

@@ -38,10 +38,11 @@ public class SeasonAwardIdTest {
     @Test public void unknownSeasonIsDropped() {
         assertTrue(profileAwardPresentation.normalize(Arrays.asList(item("season_1999_participant"))).isEmpty());
     }
-    @Test public void catalogueResolvesLaterSeasonsWithoutGrowing() {
-        assertEquals(13,awardCatalogue.ALL.size());
+    @Test public void catalogueListsSeasons2027And2026AndResolvesOthersOnDemand() {
+        assertEquals(23,awardCatalogue.ALL.size());
         assertNotNull(awardCatalogue.find("season_2027_place_2"));
         assertEquals(2,awardCatalogue.find("season_2027_place_2").target);
+        assertNotNull(awardCatalogue.find("season_2028_place_2"));
         assertNull(awardCatalogue.find("season_1999_participant"));
     }
     @Test public void yearOfSeasonalIdOnly() {
