@@ -556,13 +556,9 @@ public class teamResultsFragment extends Fragment {
                                 return;
                             }
 
-                            GlideApp.with(requireContext())
-                                    .load(storageRef.child(
-                                            "drivers/" + code.toLowerCase() + "_" + season + ".png"))
-                                    .transition(DrawableTransitionOptions.withCrossFade())
-                                    .diskCacheStrategy(DiskCacheStrategy.ALL)
-                                    .error(R.drawable.placeholder_driver)
-                                    .into(photo);
+                            seasonPhotos.load(photo,
+                            "drivers/" + code.toLowerCase() + "_" + season + ".png",
+                                    R.drawable.placeholder_driver);
                         }
 
                         @Override

@@ -147,7 +147,7 @@ final class driverSeasonsSection {
 
         for (int year : years) {
             if (year >= FIRST_PHOTO_YEAR) {
-                probePhoto(year, 0, new ArrayList<>());
+                probePhoto(year, year, 0, new ArrayList<>());
             } else {
                 photoChecked.add(year);
             }
@@ -193,7 +193,7 @@ final class driverSeasonsSection {
         updateArrows();
 
         for (int year : years) {
-            probePhoto(year, 0, new ArrayList<>());
+            probePhoto(year, year, 0, new ArrayList<>());
         }
     }
 
@@ -264,19 +264,24 @@ final class driverSeasonsSection {
         return ids;
     }
 
-    private void probePhoto(int year, int index, List<String> tried) {
+    private void probePhoto(int year, int photoYear, int index, List<String> tried) {
         List<String> ids = photoIds();
 
         if (index >= ids.size()) {
+            int fallback = seasonPhotos.fallbackSeason(String.valueOf(year));
+
+            if (photoYear == year && year == latest && fallback > 0) {
+                probePhoto(year, fallback, 0, tried);
+                return;
+            }
+
             photoChecked.add(year);
             Log.w(TAG, "NO PHOTO " + driverFullName + " " + year + ", tried " + tried);
             refresh(year);
             return;
         }
 
-        String path = "drivers/" + ids.get(index) + "_" + year + ".png";
-        tried.add(path);
-
+        String path = "drivers/" + ids.get(index) + "_" + photoYear + ".png";
         FirebaseStorage.getInstance().getReference().child(path).getDownloadUrl()
                 .addOnSuccessListener(uri -> {
                     if (!host.isAdded()) {
@@ -294,7 +299,7 @@ final class driverSeasonsSection {
                         return;
                     }
 
-                    probePhoto(year, index + 1, tried);
+                    probePhoto(year, year,index + 1, tried);
                 });
     }
 
@@ -364,7 +369,7 @@ final class driverSeasonsSection {
             updateArrows();
         }
 
-        probePhoto(year, 0, new ArrayList<>());
+        probePhoto(year, year,0, new ArrayList<>());
     }
 
     private void refresh(int year) {

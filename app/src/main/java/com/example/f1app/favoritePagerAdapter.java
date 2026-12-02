@@ -84,20 +84,9 @@ public class favoritePagerAdapter extends RecyclerView.Adapter<favoritePagerAdap
             holder.image.setVisibility(View.VISIBLE);
             holder.plus.setVisibility(View.GONE);
 
-            StorageReference imageRef =
-                    FirebaseStorage.getInstance()
-                            .getReference()
-                            .child(item.imagePath);
+            int placeholder = item.team ? R.drawable.placeholder_car : R.drawable.placeholder_driver;
 
-            int placeholder = item.team
-                    ? R.drawable.placeholder_car
-                    : R.drawable.placeholder_driver;
-
-            GlideApp.with(holder.itemView.getContext())
-                    .load(imageRef)
-                    .placeholder(placeholder)
-                    .error(placeholder)
-                    .into(holder.image);
+            seasonPhotos.load(holder.image, item.imagePath, placeholder);
         }
 
         if (item.team) {

@@ -671,13 +671,9 @@ public class registerPageActivity extends AppCompatActivity {
     }
 
     private void loadTeamCar(StorageReference storageRef, String teamId) {
-        storageRef.child("teams/" + teamId + "_" + mCurrentSeason + ".png")
-                .getDownloadUrl()
-                .addOnSuccessListener(uri -> loadImageWithGlide(uri, teamCar, "carImage"))
-                .addOnFailureListener(exception -> {
-                    Log.e("TeamCar", "Failed to load car for " + teamId, exception);
-                    showError(getString(R.string.car_load_error));
-                });
+        seasonPhotos.load(teamCar, "teams/" + teamId + "_" + mCurrentSeason + ".png",
+                R.drawable.placeholder_car);
+        teamCar.setVisibility(View.VISIBLE);
     }
 
     private void showNoDriver() {
@@ -965,16 +961,7 @@ public class registerPageActivity extends AppCompatActivity {
             return;
         }
 
-        StorageReference ref =
-                FirebaseStorage.getInstance()
-                        .getReference()
-                        .child(imagePath);
-
-        GlideApp.with(target)
-                .load(ref)
-                .placeholder(placeholderRes)
-                .error(placeholderRes)
-                .into(target);
+        seasonPhotos.load(target, imagePath, placeholderRes);
     }
 
     private void pickTeam() {

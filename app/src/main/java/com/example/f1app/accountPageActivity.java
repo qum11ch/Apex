@@ -1339,32 +1339,9 @@ public class accountPageActivity extends AppCompatActivity {
             StorageReference storageRef,
             String teamId) {
 
-        storageRef.child(
-                        "teams/"
-                                + teamId
-                                + "_"
-                                + mCurrentSeason
-                                + ".png"
-                )
-                .getDownloadUrl()
-                .addOnSuccessListener(uri ->
-                        loadImageWithGlide(
-                                uri,
-                                teamCar,
-                                "carImage"
-                        )
-                )
-                .addOnFailureListener(exception -> {
-                    Log.e(
-                            "TeamCar",
-                            "Failed to load car for " + teamId,
-                            exception
-                    );
-
-                    showError(
-                            getString(R.string.car_load_error)
-                    );
-                });
+        seasonPhotos.load(teamCar, "teams/" + teamId + "_" + mCurrentSeason + ".png",
+                R.drawable.placeholder_car);
+        teamCar.setVisibility(View.VISIBLE);
     }
 
     private void setupTeamClickListener(

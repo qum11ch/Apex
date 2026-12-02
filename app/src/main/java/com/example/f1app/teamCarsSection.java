@@ -310,7 +310,7 @@ final class teamCarsSection {
 
     private void ensure(int year) {
         if (photoRequested.add(year)) {
-            probePhoto(year, 0, new ArrayList<>());
+            probePhoto(year, year,0, new ArrayList<>());
         }
 
         if (year >= FIRST_CHAMPIONSHIP && standingsRequested.add(year)) {
@@ -333,19 +333,25 @@ final class teamCarsSection {
         return ids;
     }
 
-    private void probePhoto(int year, int index, List<String> tried) {
+    private void probePhoto(int year, int photoYear, int index, List<String> tried) {
         List<String> ids = photoIds(year);
 
         if (index >= ids.size()) {
+            int fallback = seasonPhotos.fallbackSeason(String.valueOf(year));
+
+            if (photoYear == year && year == latest && fallback > 0) {
+                probePhoto(year, fallback, 0, tried);
+                return;
+            }
+
             photoChecked.add(year);
             Log.w(TAG, "NO PHOTO " + teamId + " " + year + ", tried " + tried);
             refresh(year);
             return;
         }
 
-        String path = "teams/" + ids.get(index) + "_" + year + ".png";
+        String path = "teams/" + ids.get(index) + "_" + photoYear + ".png";
         tried.add(path);
-
         FirebaseStorage.getInstance().getReference().child(path).getDownloadUrl()
                 .addOnSuccessListener(uri -> {
                     if (!host.isAdded()) {
@@ -361,7 +367,7 @@ final class teamCarsSection {
                         return;
                     }
 
-                    probePhoto(year, index + 1, tried);
+                    probePhoto(year, year,index + 1, tried);
                 });
     }
 
