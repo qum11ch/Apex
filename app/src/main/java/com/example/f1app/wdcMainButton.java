@@ -7,6 +7,7 @@ import android.view.View;
 import android.widget.TextView;
 
 import androidx.annotation.NonNull;
+import androidx.recyclerview.widget.RecyclerView;
 
 import com.android.volley.Request;
 import com.google.firebase.database.DataSnapshot;
@@ -17,62 +18,99 @@ import com.google.firebase.database.ValueEventListener;
 
 import org.json.JSONException;
 
-import java.util.Calendar;
+import java.lang.ref.WeakReference;
 import java.util.List;
 
 /**
- * The red championship button on the home screen. Its text follows the same
- * calculation as the championship screen: contenders, a fight for a place, or the results.
+ * The red championship button on the home screen (R.id.winnersWDS). Its text follows the
+ * same calculation as the championship screen (wdcContention.Result.label): contenders,
+ * a fight for a place, or the results.
  */
 final class wdcMainButton {
 
     private static final String PREFS = "wdc_main_button";
-    private static final String BUTTON_ID = "winnersWDC";
-    private static final long MIN_INTERVAL_MS = 10 * 60 * 1000L;
+    private static final long RESUME_INTERVAL_MS = 10 * 60 * 1000L;
+    private static final long RELOAD_GAP_MS = 3 * 1000L;
 
     private static long lastRefresh = 0;
+    private static WeakReference<Activity> observed = new WeakReference<>(null);
 
     private wdcMainButton() {
     }
 
     /** Called when the home screen is shown. */
     static void refresh(Activity activity) {
-        int id = activity.getResources()
-                .getIdentifier(BUTTON_ID, "id", activity.getPackageName());
-
-        if (id == 0) {
-            return;
-        }
-
-        View view = activity.findViewById(id);
+        View view = activity.findViewById(R.id.winnersWDS);
 
         if (!(view instanceof TextView)) {
             return;
         }
 
         TextView button = (TextView) view;
-        Context app = activity.getApplicationContext();
-        String cached = cachedLabel(activity, currentYear());
+        String cached = cachedLabel(activity, null);
 
         if (cached != null) {
             button.setText(cached);
         }
 
+        observeStandings(activity, button);
+
         long now = System.currentTimeMillis();
 
-        if (now - lastRefresh < MIN_INTERVAL_MS) {
+        if (now - lastRefresh < RESUME_INTERVAL_MS) {
             return;
         }
 
         lastRefresh = now;
-        loadStatus(activity, button, app);
+        loadStatus(activity, button);
     }
 
-    /** The label the championship screen or this button computed last, or null. */
+    /** The home screen reloads the standings (start, pull to refresh): the button follows. */
+    private static void observeStandings(Activity activity, TextView button) {
+        RecyclerView drivers = activity.findViewById(R.id.recyclerView_drivers);
+
+        if (drivers == null || drivers.getAdapter() == null || observed.get() == activity) {
+            return;
+        }
+
+        observed = new WeakReference<>(activity);
+
+        drivers.getAdapter().registerAdapterDataObserver(new RecyclerView.AdapterDataObserver() {
+            private void reload() {
+                long now = System.currentTimeMillis();
+
+                if (now - lastRefresh < RELOAD_GAP_MS
+                        || activity.isFinishing() || activity.isDestroyed()) {
+                    return;
+                }
+
+                lastRefresh = now;
+                loadStatus(activity, button);
+            }
+
+            @Override
+            public void onChanged() {
+                reload();
+            }
+
+            @Override
+            public void onItemRangeInserted(int positionStart, int itemCount) {
+                reload();
+            }
+
+            @Override
+            public void onItemRangeChanged(int positionStart, int itemCount) {
+                reload();
+            }
+        });
+    }
+
+    /** The label computed last, or null. A null season accepts any remembered one. */
     static String cachedLabel(Context context, String season) {
         SharedPreferences prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+        String saved = prefs.getString("season", null);
 
-        if (!season.equals(prefs.getString("season", null))) {
+        if (saved == null || (season != null && !season.equals(saved))) {
             return null;
         }
 
@@ -90,33 +128,35 @@ final class wdcMainButton {
                 .apply();
     }
 
-    private static String currentYear() {
-        return String.valueOf(Calendar.getInstance().get(Calendar.YEAR));
-    }
-
-    private static void loadStatus(Activity activity, TextView button, Context app) {
+    private static void loadStatus(Activity activity, TextView button) {
         DatabaseReference root = FirebaseDatabase.getInstance().getReference();
 
         root.child("status").addListenerForSingleValueEvent(new ValueEventListener() {
             @Override
             public void onDataChange(@NonNull DataSnapshot snapshot) {
-                Object raw = snapshot.child("season").getValue();
-                String season = raw == null ? currentYear() : String.valueOf(raw).trim();
+                String fromStatus = snapshot.child("season").getValue(String.class);
 
-                if (!season.matches("\\d{4}")) {
-                    season = currentYear();
+                if (fromStatus == null || fromStatus.trim().isEmpty()) {
+                    return;
                 }
 
-                Integer round = snapshot.child("last_update/last_round")
+                final Integer round = snapshot.child("last_update/last_round")
                         .getValue(Integer.class);
-                String lastRace = snapshot.child("last_update/last_race")
+                final String lastRace = snapshot.child("last_update/last_race")
                         .getValue(String.class);
 
-                boolean sameSeason = round != null
-                        && lastRace != null
-                        && lastRace.startsWith(season);
+                // the same season as on the home screen
+                seasonResolver.resolve(fromStatus, resolved -> {
+                    if (activity.isFinishing() || activity.isDestroyed()) {
+                        return;
+                    }
 
-                loadSchedule(activity, button, app, root, season, sameSeason ? round : 0);
+                    boolean sameSeason = round != null
+                            && lastRace != null
+                            && lastRace.startsWith(resolved);
+
+                    loadSchedule(activity, button, root, resolved, sameSeason ? round : 0);
+                });
             }
 
             @Override
@@ -126,7 +166,7 @@ final class wdcMainButton {
         });
     }
 
-    private static void loadSchedule(Activity activity, TextView button, Context app,
+    private static void loadSchedule(Activity activity, TextView button,
                                      DatabaseReference root, String season, int lastRound) {
 
         root.child("schedule/season/" + season)
@@ -135,7 +175,7 @@ final class wdcMainButton {
                     public void onDataChange(@NonNull DataSnapshot snapshot) {
                         int maxPoints = wdcStandings.remaining(snapshot, lastRound).points();
 
-                        loadStandings(activity, button, app, season, maxPoints);
+                        loadStandings(activity, button, season, maxPoints);
                     }
 
                     @Override
@@ -145,7 +185,7 @@ final class wdcMainButton {
                 });
     }
 
-    private static void loadStandings(Activity activity, TextView button, Context app,
+    private static void loadStandings(Activity activity, TextView button,
                                       String season, int maxPoints) {
 
         String url = "https://api.jolpi.ca/ergast/f1/" + season + "/driverstandings/?format=json";
@@ -163,6 +203,7 @@ final class wdcMainButton {
                             return;
                         }
 
+                        Context app = activity.getApplicationContext();
                         wdcContention.Result result =
                                 wdcContention.analyze(app, standings, maxPoints);
 
