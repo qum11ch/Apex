@@ -89,7 +89,8 @@ public class sessionDetailsSheet extends neuroBaseSheet {
     }
 
     private void addHeading(LinearLayout content, String value) {
-        TextView heading = text(value, 12, R.color.red);
+        // session_heading is the brand red in light and a brighter red in dark theme.
+        TextView heading = text(value, 12, R.color.session_heading);
         heading.setAllCaps(true);
         heading.setLetterSpacing(0.06f);
         heading.setTypeface(heading.getTypeface(), Typeface.BOLD);

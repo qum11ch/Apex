@@ -7,5 +7,6 @@
     <string name="session_x_losers">Biggest losses</string>
     <string name="session_x_pos_delta">Δ %1$d places</string>
     <string name="session_x_vs">%1$s vs %2$s</string>
-    <string name="session_x_common">In %1$s: %2$s %3$s</string>
+    <string name="session_x_common">%2$s %3$s (in %1$s)</string>
+    <string name="session_x_status_fallback">Retired</string>
 </resources>

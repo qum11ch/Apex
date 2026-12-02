@@ -4,6 +4,7 @@ import android.content.Context;
 
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
@@ -21,6 +22,31 @@ final class sessionAnalytics {
     private static final int MAX_TEAMS = 5;
     private static final String MINUS = "\u2212";
     private static final String DASH = "\u2014";
+
+    /** Jolpica constructorId -> the name people use. Unknown ids fall back to Title Case. */
+    private static final Map<String, String> TEAM_NAMES = new HashMap<>();
+
+    static {
+        TEAM_NAMES.put("mclaren", "McLaren");
+        TEAM_NAMES.put("rb", "Racing Bulls");
+        TEAM_NAMES.put("red_bull", "Red Bull");
+        TEAM_NAMES.put("aston_martin", "Aston Martin");
+        TEAM_NAMES.put("alphatauri", "AlphaTauri");
+        TEAM_NAMES.put("alfa", "Alfa Romeo");
+        TEAM_NAMES.put("toro_rosso", "Toro Rosso");
+        TEAM_NAMES.put("racing_point", "Racing Point");
+        TEAM_NAMES.put("force_india", "Force India");
+        TEAM_NAMES.put("haas", "Haas");
+        TEAM_NAMES.put("sauber", "Sauber");
+        TEAM_NAMES.put("kick_sauber", "Kick Sauber");
+        TEAM_NAMES.put("audi", "Audi");
+        TEAM_NAMES.put("cadillac", "Cadillac");
+        TEAM_NAMES.put("ferrari", "Ferrari");
+        TEAM_NAMES.put("mercedes", "Mercedes");
+        TEAM_NAMES.put("williams", "Williams");
+        TEAM_NAMES.put("alpine", "Alpine");
+        TEAM_NAMES.put("renault", "Renault");
+    }
 
     private sessionAnalytics() {
     }
@@ -348,8 +374,9 @@ final class sessionAnalytics {
     }
 
     /**
-     * One card per constructor. Teams are ordered by their best result: everyone
-     * who reached Q3 first (by Q3 time), then Q2, then Q1.
+     * One card per constructor. Every driver keeps his own deepest segment and the
+     * best time of it. Teams are ordered by their best result: Q3 first (by Q3 time),
+     * then Q2, then Q1.
      */
     private static List<sessionPassport.TeamDuel> buildTeamDuels(
             Context context, List<QualiEntry> sorted) {
@@ -419,7 +446,7 @@ final class sessionAnalytics {
                         ? "="
                         : faster.code + " " + MINUS + secondsText(context, delta));
             } else {
-                // Different segments: show the segments and the grid gap instead of raw laps.
+                // One driver went further. Each line shows his own segment and time.
                 QualiEntry high = reachedA > reachedB ? a : b;
                 QualiEntry low = high == a ? b : a;
                 int highSegment = Math.max(reachedA, reachedB);
@@ -427,28 +454,33 @@ final class sessionAnalytics {
 
                 duel.lines.add(driverLine(high, highSegment));
                 duel.lines.add(driverLine(low, lowSegment));
-                duel.pills.add(context.getString(R.string.session_x_vs,
+
+                // Pill 1: the delta in the last segment both drivers drove, if there is one.
+                // Otherwise the plain segment status.
+                String statusPill = context.getString(R.string.session_x_vs,
                         label(highSegment),
-                        lowSegment > 0 ? label(lowSegment) : DASH));
+                        lowSegment > 0 ? label(lowSegment) : DASH);
 
-                if (a.position > 0 && b.position > 0) {
-                    duel.pills.add(context.getString(R.string.session_x_pos_delta,
-                            Math.abs(a.position - b.position)));
-                }
+                double timeHigh = lowSegment > 0 ? seconds(high, lowSegment) : Double.NaN;
+                double timeLow = lowSegment > 0 ? seconds(low, lowSegment) : Double.NaN;
 
-                // The last segment both drivers took part in.
-                if (lowSegment > 0
-                        && !Double.isNaN(seconds(high, lowSegment))
-                        && !Double.isNaN(seconds(low, lowSegment))) {
+                if (!Double.isNaN(timeHigh) && !Double.isNaN(timeLow)
+                        && Math.abs(timeHigh - timeLow) >= 0.0005) {
 
-                    double timeHigh = seconds(high, lowSegment);
-                    double timeLow = seconds(low, lowSegment);
                     QualiEntry faster = timeHigh <= timeLow ? high : low;
 
-                    duel.lines.add(context.getString(R.string.session_x_common,
+                    duel.pills.add(context.getString(R.string.session_x_common,
                             label(lowSegment),
                             faster.code,
                             MINUS + secondsText(context, Math.abs(timeHigh - timeLow))));
+                } else {
+                    duel.pills.add(statusPill);
+                }
+
+                // Pill 2: how far apart they start.
+                if (a.position > 0 && b.position > 0) {
+                    duel.pills.add(context.getString(R.string.session_x_pos_delta,
+                            Math.abs(a.position - b.position)));
                 }
             }
 
@@ -480,7 +512,7 @@ final class sessionAnalytics {
             return entry.code + " \u00b7 " + DASH;
         }
 
-        return entry.code + " \u00b7 " + label(segment) + "  " + raw(entry, segment);
+        return entry.code + " \u00b7 " + label(segment) + " " + raw(entry, segment);
     }
 
     private static boolean valid(String time) {
@@ -489,7 +521,7 @@ final class sessionAnalytics {
                 && !Double.isNaN(neuroExplanation.seconds(time));
     }
 
-    /** The deepest segment with a valid time: 3, 2, 1 or 0. */
+    /** The deepest segment this driver has a valid time in: 3, 2, 1 or 0. */
     private static int reached(QualiEntry entry) {
         if (valid(entry.q3)) {
             return 3;
@@ -509,7 +541,7 @@ final class sessionAnalytics {
     private static String raw(QualiEntry entry, int segment) {
         String value = segment == 3 ? entry.q3 : segment == 2 ? entry.q2 : entry.q1;
 
-        return valid(value) ? value : DASH;
+        return valid(value) ? value.trim() : DASH;
     }
 
     private static double seconds(QualiEntry entry, int segment) {
@@ -522,10 +554,15 @@ final class sessionAnalytics {
         return context.getString(R.string.session_unit_seconds, format(seconds));
     }
 
-    /** Translates the stewards' status, unknown values stay as they came from the API. */
+    /**
+     * Maps the Jolpica status to a readable reason. Known reasons keep their meaning,
+     * the generic "Retired" and anything unknown fall back to the plain word.
+     */
     static String statusLabel(Context context, String raw) {
+        String fallback = context.getString(R.string.session_x_status_fallback);
+
         if (raw == null || raw.trim().isEmpty()) {
-            return DASH;
+            return fallback;
         }
 
         String[] keys = context.getResources().getStringArray(R.array.session_status_keys);
@@ -537,7 +574,7 @@ final class sessionAnalytics {
             }
         }
 
-        return raw;
+        return fallback;
     }
 
     private static String format(double seconds) {
@@ -552,9 +589,16 @@ final class sessionAnalytics {
         return String.valueOf(value);
     }
 
-    private static String teamName(String constructorId) {
+    /** McLaren, Racing Bulls, Red Bull: the known ids are mapped, others are Title Cased. */
+    static String teamName(String constructorId) {
         if (constructorId == null || constructorId.isEmpty()) {
             return "";
+        }
+
+        String known = TEAM_NAMES.get(constructorId.toLowerCase(Locale.ROOT));
+
+        if (known != null) {
+            return known;
         }
 
         StringBuilder builder = new StringBuilder();

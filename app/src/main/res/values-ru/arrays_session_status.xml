@@ -2,7 +2,7 @@
 <resources>
     <string-array name="session_status_values">
         <item>Авария</item>
-        <item>Столкновение</item>
+        <item>Авария</item>
         <item>Повреждения после столкновения</item>
         <item>Двигатель</item>
         <item>Коробка передач</item>
@@ -15,7 +15,7 @@
         <item>Электрика</item>
         <item>Перегрев</item>
         <item>Прокол</item>
-        <item>Вылет с трассы</item>
+        <item>Вылет</item>
         <item>Дисквалификация</item>
         <item>Сход</item>
         <item>Снялся с гонки</item>
