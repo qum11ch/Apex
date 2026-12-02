@@ -1459,8 +1459,9 @@ public class accountPageActivity extends AppCompatActivity {
         noDriver.setVisibility(View.VISIBLE);
         noDriver.setText("+");
 
-        driverName.setText("Выбрать пилота");
+        driverName.setText(R.string.choose_driver);
         driverFamilyName.setText("");
+        driverFamilyName.setVisibility(View.GONE);
 
         driver_layout.setBackground(
                 cardBg(
@@ -1918,6 +1919,7 @@ public class accountPageActivity extends AppCompatActivity {
         noDriver.setVisibility(View.INVISIBLE);
         driverName.setText("");
         driverFamilyName.setText("");
+        driverFamilyName.setVisibility(View.VISIBLE);
 
         driver_layout.setBackground(
                 cardBg(

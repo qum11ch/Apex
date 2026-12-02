@@ -89,10 +89,14 @@ public class favoritePagerAdapter extends RecyclerView.Adapter<favoritePagerAdap
                             .getReference()
                             .child(item.imagePath);
 
+            int placeholder = item.team
+                    ? R.drawable.placeholder_car
+                    : R.drawable.placeholder_driver;
+
             GlideApp.with(holder.itemView.getContext())
                     .load(imageRef)
-                    .placeholder(R.drawable.placeholder_driver)
-                    .error(R.drawable.placeholder_driver)
+                    .placeholder(placeholder)
+                    .error(placeholder)
                     .into(holder.image);
         }
 
