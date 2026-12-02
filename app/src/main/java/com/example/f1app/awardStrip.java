@@ -14,8 +14,6 @@ import androidx.core.content.ContextCompat;
 import com.google.firebase.storage.FirebaseStorage;
 
 import java.text.DateFormat;
-import java.util.ArrayList;
-import java.util.Comparator;
 import java.util.Date;
 import java.util.List;
 import java.util.Map;
@@ -86,46 +84,6 @@ final class awardStrip extends LinearLayout {
         return value instanceof String ? (String) value : "";
     }
 
-    private static int priority(String id) {
-        if (id.matches("season_2026_place_[123]")) {
-            return 1000 - (id.charAt(id.length() - 1) - '0');
-        }
-
-        if ("correct_100".equals(id)) {
-            return 900;
-        }
-
-        if ("correct_50".equals(id)) {
-            return 890;
-        }
-
-        if ("correct_10".equals(id)) {
-            return 880;
-        }
-
-        if ("tenure_5".equals(id)) {
-            return 800;
-        }
-
-        if ("tenure_3".equals(id)) {
-            return 790;
-        }
-
-        if ("tenure_1".equals(id)) {
-            return 780;
-        }
-
-        if ("first_correct".equals(id)) {
-            return 700;
-        }
-
-        if ("season_2026_participant".equals(id)) {
-            return 600;
-        }
-
-        return 500;
-    }
-
     private int championshipCount(Object value) {
         if (value instanceof Number) {
             double number = ((Number) value).doubleValue();
@@ -153,92 +111,6 @@ final class awardStrip extends LinearLayout {
         return 0;
     }
 
-    private int drawable(String id) {
-        switch (id) {
-            case "first_correct":
-                return R.drawable.pit_pass_first_correct;
-
-            case "correct_10":
-                return R.drawable.pit_pass_correct_10_v2;
-
-            case "correct_50":
-                return R.drawable.pit_pass_correct_50;
-
-            case "correct_100":
-                return R.drawable.pit_pass_correct_100;
-
-            case "tenure_1":
-                return R.drawable.pit_pass_one_year;
-
-            case "tenure_3":
-                return R.drawable.pit_pass_three_years;
-
-            case "tenure_5":
-                return R.drawable.pit_pass_five_years;
-
-            case "season_2026_participant":
-                return R.drawable.pit_pass_season_participant_2026;
-
-            case "season_2026_place_1":
-                return R.drawable.pit_pass_season_place_1;
-
-            case "season_2026_place_2":
-                return R.drawable.pit_pass_season_place_2;
-
-            case "season_2026_place_3":
-                return R.drawable.pit_pass_season_place_3;
-
-            default:
-                return 0;
-        }
-    }
-
-    private int title(String id) {
-        switch (id) {
-            case "first_correct":
-                return R.string.awards_first_correct;
-
-            case "correct_10":
-                return R.string.awards_correct_10;
-
-            case "correct_50":
-                return R.string.awards_correct_50;
-
-            case "correct_100":
-                return R.string.awards_correct_100;
-
-            case "tenure_1":
-                return R.string.awards_member_1_year;
-
-            case "tenure_3":
-                return R.string.awards_member_3_year;
-
-            case "tenure_5":
-                return R.string.awards_member_5_year;
-
-            case "season_2026_participant":
-                return R.string.awards_preview_member;
-
-            case "season_2026_place_1":
-                return R.string.awards_season_place_1;
-
-            case "season_2026_place_2":
-                return R.string.awards_season_place_2;
-
-            case "season_2026_place_3":
-                return R.string.awards_season_place_3;
-
-            case "fan_driver":
-                return R.string.awards_fan_driver;
-
-            case "fan_team":
-                return R.string.awards_fan_team;
-
-            default:
-                return R.string.badges_section_title;
-        }
-    }
-
     void render(
             String uid,
             int request,
@@ -248,24 +120,9 @@ final class awardStrip extends LinearLayout {
             return;
         }
 
-        List<Map<String, Object>> badges = new ArrayList<>();
-
-        for (Map<String, Object> badge : values) {
-            String id = text(badge, "id");
-
-            if (drawable(id) != 0
-                    || "fan_driver".equals(id)
-                    || "fan_team".equals(id)) {
-                badges.add(badge);
-            }
-        }
-
-        badges.sort(
-                Comparator.comparingInt(
-                        (Map<String, Object> badge) ->
-                                priority(text(badge, "id"))
-                ).reversed()
-        );
+        // Known awards only, without duplicates, strongest first.
+        List<Map<String, Object>> badges =
+                profileAwardPresentation.normalize(values);
 
         int limit = compact
                 ? Math.min(3, badges.size())
@@ -275,12 +132,15 @@ final class awardStrip extends LinearLayout {
             Map<String, Object> badge = badges.get(index);
 
             String id = text(badge, "id");
-            String caption = getContext().getString(title(id));
+            String caption = getContext().getString(
+                    profileAwardPresentation.title(id)
+            );
             String name = text(badge, "name");
+            String seasonYear = profileAwardPresentation.seasonYear(id);
 
             final String description = caption
                     + (name.isEmpty() ? "" : ": " + name)
-                    + (id.startsWith("season_") ? " · 2026" : "");
+                    + (seasonYear == null ? "" : " · " + seasonYear);
 
             LinearLayout cell = new LinearLayout(getContext());
             cell.setOrientation(VERTICAL);
@@ -343,7 +203,11 @@ final class awardStrip extends LinearLayout {
                             });
                 }
             } else {
-                icon.showMedal(drawable(id), description);
+                icon.showMedal(
+                        profileAwardPresentation.drawable(id),
+                        description,
+                        seasonYear
+                );
             }
 
             if (!compact) {
