@@ -282,6 +282,7 @@ final class driverSeasonsSection {
         }
 
         String path = "drivers/" + ids.get(index) + "_" + photoYear + ".png";
+        tried.add(path);
         FirebaseStorage.getInstance().getReference().child(path).getDownloadUrl()
                 .addOnSuccessListener(uri -> {
                     if (!host.isAdded()) {
@@ -299,7 +300,7 @@ final class driverSeasonsSection {
                         return;
                     }
 
-                    probePhoto(year, year,index + 1, tried);
+                    probePhoto(year, photoYear, index + 1, tried);
                 });
     }
 

@@ -367,7 +367,7 @@ final class teamCarsSection {
                         return;
                     }
 
-                    probePhoto(year, year,index + 1, tried);
+                    probePhoto(year, photoYear, index + 1, tried);
                 });
     }
 
