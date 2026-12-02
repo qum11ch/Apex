@@ -43,5 +43,13 @@ final class awardCatalogue {
             default:return R.string.awards_category_fanclubs;
         }
     }
-    static Entry find(String id) {for(Entry e:ALL)if(e.id.equals(id))return e;return null;}
+    /** Catalogue entries cover 2026; seasonal awards of later years get an entry on demand. */
+    static Entry find(String id) {
+        for(Entry e:ALL)if(e.id.equals(id))return e;
+        seasonAwardId season=seasonAwardId.parse(id);
+        if(season==null)return null;
+        return season.rank==0
+                ?new Entry(id,SEASON,R.string.award_condition_participant,0)
+                :new Entry(id,SEASON,R.string.award_condition_place,season.rank);
+    }
 }

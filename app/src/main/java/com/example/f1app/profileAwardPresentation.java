@@ -25,6 +25,20 @@ final class profileAwardPresentation {
         }
         return 0;
     }
+    /** Four-digit season year of a seasonal award id, or null for any other id. */
+    static String seasonYear(String id) {
+        return seasonAwardId.yearOf(id);
+    }
+    private static int seasonDrawable(String id) {
+        seasonAwardId season=seasonAwardId.parse(id);
+        if(season==null)return 0;
+        switch(season.rank) {
+            case 0:return R.drawable.pit_pass_season_participant_2026;
+            case 1:return R.drawable.pit_pass_season_place_1;
+            case 2:return R.drawable.pit_pass_season_place_2;
+            default:return R.drawable.pit_pass_season_place_3;
+        }
+    }
     static int drawable(String id) {
         switch(id) {
             case "first_correct":return R.drawable.pit_pass_first_correct;
@@ -34,11 +48,7 @@ final class profileAwardPresentation {
             case "tenure_1":return R.drawable.pit_pass_one_year;
             case "tenure_3":return R.drawable.pit_pass_three_years;
             case "tenure_5":return R.drawable.pit_pass_five_years;
-            case "season_2026_participant":return R.drawable.pit_pass_season_participant_2026;
-            case "season_2026_place_1":return R.drawable.pit_pass_season_place_1;
-            case "season_2026_place_2":return R.drawable.pit_pass_season_place_2;
-            case "season_2026_place_3":return R.drawable.pit_pass_season_place_3;
-            default:return 0;
+            default:return seasonDrawable(id);
         }
     }
     static int title(String id) {
@@ -50,20 +60,28 @@ final class profileAwardPresentation {
             case "tenure_1":return R.string.awards_member_1_year;
             case "tenure_3":return R.string.awards_member_3_year;
             case "tenure_5":return R.string.awards_member_5_year;
-            case "season_2026_participant":return R.string.awards_preview_member;
-            case "season_2026_place_1":return R.string.awards_season_place_1;
-            case "season_2026_place_2":return R.string.awards_season_place_2;
-            case "season_2026_place_3":return R.string.awards_season_place_3;
             case "fan_driver":return R.string.awards_fan_driver;
             case "fan_team":return R.string.awards_fan_team;
-            default:return R.string.profile_awards_title;
+            default:
+                seasonAwardId season=seasonAwardId.parse(id);
+                if(season==null)return R.string.profile_awards_title;
+                switch(season.rank) {
+                    case 0:return R.string.awards_preview_member;
+                    case 1:return R.string.awards_season_place_1;
+                    case 2:return R.string.awards_season_place_2;
+                    default:return R.string.awards_season_place_3;
+                }
         }
     }
     static boolean supported(String id) {
         return drawable(id)!=0||"fan_driver".equals(id)||"fan_team".equals(id);
     }
     private static int priority(String id) {
-        if(id.matches("season_2026_place_[123]"))return 1000-(id.charAt(id.length()-1)-'0');
+        seasonAwardId season=seasonAwardId.parse(id);
+        if(season!=null) {
+            int newer=(season.year-seasonAwardId.MIN_YEAR)*10;
+            return season.rank==0?600+(season.year-seasonAwardId.MIN_YEAR):1000+newer-season.rank;
+        }
         switch(id) {
             case "correct_100":return 900;
             case "correct_50":return 890;
@@ -72,7 +90,6 @@ final class profileAwardPresentation {
             case "tenure_3":return 790;
             case "tenure_1":return 780;
             case "first_correct":return 700;
-            case "season_2026_participant":return 600;
             case "fan_driver":return 510;
             default:return 500;
         }
