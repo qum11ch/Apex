@@ -119,14 +119,10 @@ public class winnersWDCActivity extends AppCompatActivity {
                     String lastRaceName = getString(getStringByName(localeRaceName + "_text")) + " " + year;
 
                     raceName.setText(lastRaceName);
-                }else{
+                } else {
                     round.setText(String.valueOf(0));
                     calculateMaxPoints(0, currentSeason);
-                    String mRaceName = "Australian Grand Prix";
-
-                    String localeRaceName = mRaceName.toLowerCase().replaceAll("\\s+", "_");
-                    String lastRaceName = getString(getStringByName(localeRaceName + "_text")) + " " + currentSeason;
-                    raceName.setText(lastRaceName);
+                    showFirstRaceOfSeason(currentSeason);
                 }
             }
 
@@ -142,6 +138,33 @@ public class winnersWDCActivity extends AppCompatActivity {
         WindowInsetsControllerCompat windowInsetsController =
                 WindowCompat.getInsetsController(getWindow(), getWindow().getDecorView());
         windowInsetsController.setAppearanceLightStatusBars(false);
+    }
+
+    private void showFirstRaceOfSeason(String season) {
+        if (season == null) return;
+
+        FirebaseDatabase.getInstance().getReference()
+                .child("schedule/season/" + season)
+                .orderByChild("round").limitToFirst(1)
+                .addListenerForSingleValueEvent(new ValueEventListener() {
+                    @Override
+                    public void onDataChange(@NonNull DataSnapshot snapshot) {
+                        if (isFinishing() || isDestroyed()) return;
+
+                        for (DataSnapshot race : snapshot.getChildren()) {
+                            String key = race.getKey();
+                            if (key == null) continue;
+
+                            int id = getStringByName(key.toLowerCase(java.util.Locale.ROOT)
+                                    .replaceAll("\\s+", "_") + "_text");
+                            raceName.setText((id == 0 ? key : getString(id)) + " " + season);
+                        }
+                    }
+
+                    @Override
+                    public void onCancelled(@NonNull DatabaseError error) {
+                    }
+                });
     }
 
     private void setupWinnersInsets() {

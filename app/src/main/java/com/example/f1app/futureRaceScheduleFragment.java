@@ -117,6 +117,7 @@ public class futureRaceScheduleFragment extends Fragment {
                 raceStatus.setVisibility(View.GONE);
             }
 
+
             FirebaseDatabase database = FirebaseDatabase.getInstance();
             DatabaseReference rootRef = database.getReference();
             rootRef.child("status").addListenerForSingleValueEvent(new ValueEventListener() {
@@ -125,8 +126,8 @@ public class futureRaceScheduleFragment extends Fragment {
                     if (!isAdded()) return;
 
                     Boolean enablePredicts = snapshot.child("enablePredicts").getValue(Boolean.class);
-                    boolean allowed = Boolean.TRUE.equals(enablePredicts)
-                            && !"Australian Grand Prix".equals(mRaceName);
+                    boolean firstRound = mRound != null && "1".equals(mRound.trim());
+                    boolean allowed = Boolean.TRUE.equals(enablePredicts) && !firstRound;
 
                     predictButton.setVisibility(allowed ? View.VISIBLE : View.GONE);
                 }
@@ -212,8 +213,8 @@ public class futureRaceScheduleFragment extends Fragment {
             adapter.setOnWeatherClick((key, weather) -> weatherSheet.show(
                     requireContext(), getString(getStringByName(key + "_text")), weather));
 
-            getRaceSchedule(mRaceName, currentYear);
-            loadWeekendWeather(view, currentYear);
+            getRaceSchedule(mRaceName, mYear);
+            loadWeekendWeather(view, mYear);
             futureHeaderInfo.loadHistory(view, currentYear, getArguments().getString("circuitId"));
 
             //CollapsingToolbarLayout collapsingToolbarLayout = view.findViewById(R.id.collapsing_toolbar);

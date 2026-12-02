@@ -195,7 +195,9 @@ public class neuroPredictionActivity extends AppCompatActivity {
 
                             if (raceName == null) continue;
 
-                            if ("Australian Grand Prix".equals(raceName)) {
+                            Integer round = readRound(raceSnapshot.child("round"));
+
+                            if (round != null && round == 1) {
                                 continue;
                             }
 
@@ -255,6 +257,24 @@ public class neuroPredictionActivity extends AppCompatActivity {
         }
 
         super.onSaveInstanceState(outState);
+    }
+
+    private static Integer readRound(DataSnapshot node) {
+        Object value = node.getValue();
+
+        if (value instanceof Number) {
+            return ((Number) value).intValue();
+        }
+
+        if (value instanceof String) {
+            try {
+                return Integer.parseInt(((String) value).trim());
+            } catch (NumberFormatException e) {
+                return null;
+            }
+        }
+
+        return null;
     }
 
     private void setupNeuroPredictInsets() {

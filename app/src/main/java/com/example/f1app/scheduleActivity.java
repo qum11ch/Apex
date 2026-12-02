@@ -276,7 +276,7 @@ public class scheduleActivity extends AppCompatActivity {
         String season = currentSeason;
 
         if (season == null || season.trim().isEmpty()) {
-            season = "2026";
+            season = String.valueOf(java.time.LocalDate.now().getYear());
         }
 
         Intent intent = new Intent(this, target);

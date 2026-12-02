@@ -175,7 +175,7 @@ public class leaderboardActivity extends AppCompatActivity {
         errorText.setVisibility(View.GONE);
         adapter.submit(new ArrayList<>());
 
-        String season = currentSeason != null ? currentSeason : "2026";
+        String season = currentSeason != null ? currentSeason : String.valueOf(java.time.LocalDate.now().getYear());
         String scope = SCOPE_SEASON.equals(currentScope) ? season : SCOPE_GLOBAL;
 
         String uid = FirebaseAuth.getInstance().getUid();
