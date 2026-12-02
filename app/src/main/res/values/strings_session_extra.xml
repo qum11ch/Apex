@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="session_x_gaps">Gaps</string>
+    <string name="session_x_gap_p2">P2 behind the winner</string>
+    <string name="session_x_lead_lap">On the leader’s lap</string>
+    <string name="session_x_of_total">of %1$d</string>
+    <string name="session_x_losers">Biggest losses</string>
+    <string name="session_x_pos_delta">Δ %1$d places</string>
+    <string name="session_x_vs">%1$s vs %2$s</string>
+    <string name="session_x_common">In %1$s: %2$s %3$s</string>
+</resources>

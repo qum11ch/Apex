@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="session_x_gaps">Отрывы</string>
+    <string name="session_x_gap_p2">Отрыв P2 от победителя</string>
+    <string name="session_x_lead_lap">На круге лидера</string>
+    <string name="session_x_of_total">из %1$d</string>
+    <string name="session_x_losers">Главные потери</string>
+    <string name="session_x_pos_delta">Δ %1$d поз.</string>
+    <string name="session_x_vs">%1$s vs %2$s</string>
+    <string name="session_x_common">В %1$s: %2$s %3$s</string>
+</resources>

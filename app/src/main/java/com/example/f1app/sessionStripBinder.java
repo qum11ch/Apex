@@ -40,7 +40,7 @@ final class sessionStripBinder {
             }
         }
 
-        boolean hasDetails = !passport.sections.isEmpty();
+        boolean hasDetails = passport.hasDetails();
 
         strip.findViewById(R.id.stripChevron)
                 .setVisibility(hasDetails ? View.VISIBLE : View.GONE);
