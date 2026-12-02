@@ -27,12 +27,16 @@ public class SeasonSplitAwardIdTest {
         assertNull(seasonAwardId.parse("season_2027_s1_place_1x"));
         assertNull(seasonAwardId.parse("season_2027_s12_place_1"));
     }
-    @Test public void splitPlacesReuseTheSameArtButHaveTheirOwnTitles() {
-        assertEquals(profileAwardPresentation.drawable("season_2027_place_1"),profileAwardPresentation.drawable("season_2027_s1_place_1"));
-        assertEquals(profileAwardPresentation.drawable("season_2027_place_3"),profileAwardPresentation.drawable("season_2027_s2_place_3"));
+    @Test public void splitPlacesHaveTheirOwnTitlesAndArt() {
         assertNotEquals(profileAwardPresentation.title("season_2027_place_1"),profileAwardPresentation.title("season_2027_s1_place_1"));
         assertNotEquals(profileAwardPresentation.title("season_2027_s1_place_1"),profileAwardPresentation.title("season_2027_s2_place_1"));
+        assertNotEquals(profileAwardPresentation.drawable("season_2027_place_1"),profileAwardPresentation.drawable("season_2027_s1_place_1"));
+        assertNotEquals(profileAwardPresentation.drawable("season_2027_s1_place_1"),profileAwardPresentation.drawable("season_2027_s2_place_1"));
         assertEquals(0,profileAwardPresentation.drawable("season_2027_s1_participant"));
+    }
+    @Test public void splitsOf2026KeepTheOriginalArt() {
+        assertEquals(profileAwardPresentation.drawable("season_2026_place_1"),profileAwardPresentation.drawable("season_2026_s1_place_1"));
+        assertEquals(profileAwardPresentation.drawable("season_2026_place_3"),profileAwardPresentation.drawable("season_2026_s2_place_3"));
     }
     @Test public void withinAYearWholeSeasonThenSecondSplitThenFirstSplit() {
         List<Map<String,Object>> result=profileAwardPresentation.normalize(Arrays.asList(

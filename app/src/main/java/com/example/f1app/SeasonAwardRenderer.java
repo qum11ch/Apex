@@ -10,8 +10,15 @@ import android.graphics.RectF;
 import android.graphics.Typeface;
 import androidx.core.content.res.ResourcesCompat;
 
-/** Seasonal placements share the mastery font/effect; participant rendering stays unchanged. */
+/**
+ * Seasonal placements share the mastery font/effect; participant rendering stays unchanged.
+ * Three looks: the original 2026 shield (LEGACY), the 2027+ shield with laurels (SHIELD) and the
+ * 2027+ split medal with wings (MEDAL). Numerals, the year and the split label are drawn in code
+ * over the vector art, so each style has its own text layout.
+ */
 public final class SeasonAwardRenderer {
+    private static final int LEGACY = 0, SHIELD = 1, MEDAL = 2;
+
     private final Typeface mainFont;
     private final Paint mainPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Path source = new Path();
@@ -20,9 +27,12 @@ public final class SeasonAwardRenderer {
     private final Matrix matrix = new Matrix();
     private final MedalMetalText rankMetalText;
     private final MedalMetalText yearMetalText;
+    private final MedalMetalText labelMetalText;
     private int rank = -1;
+    private int style = LEGACY;
     private int hi, mid, lo;
     private String rankText = "";
+    private String splitLabel = "";
     private String year = "2026";
 
     public SeasonAwardRenderer(Context context) {
@@ -37,11 +47,14 @@ public final class SeasonAwardRenderer {
         mainPaint.setFontFeatureSettings("tnum");
         rankMetalText = new MedalMetalText(context);
         yearMetalText = new MedalMetalText(context);
+        labelMetalText = new MedalMetalText(context);
     }
 
     public void clear() {
         rank = -1;
+        style = LEGACY;
         rankText = "";
+        splitLabel = "";
         mainPath.reset();
     }
 
@@ -52,11 +65,25 @@ public final class SeasonAwardRenderer {
     }
 
     public boolean bind(int drawable, String seasonYear) {
+        style = LEGACY;
+        splitLabel = "";
         if (drawable == R.drawable.pit_pass_season_participant_2026) rank = 0;
         else if (drawable == R.drawable.pit_pass_season_place_1) rank = 1;
         else if (drawable == R.drawable.pit_pass_season_place_2) rank = 2;
         else if (drawable == R.drawable.pit_pass_season_place_3) rank = 3;
-        else return false;
+        else if (drawable == R.drawable.pit_pass_season27_place_1) { rank = 1; style = SHIELD; }
+        else if (drawable == R.drawable.pit_pass_season27_place_2) { rank = 2; style = SHIELD; }
+        else if (drawable == R.drawable.pit_pass_season27_place_3) { rank = 3; style = SHIELD; }
+        else if (drawable == R.drawable.pit_pass_split1_place_1) { rank = 1; style = MEDAL; splitLabel = "S1"; }
+        else if (drawable == R.drawable.pit_pass_split1_place_2) { rank = 2; style = MEDAL; splitLabel = "S1"; }
+        else if (drawable == R.drawable.pit_pass_split1_place_3) { rank = 3; style = MEDAL; splitLabel = "S1"; }
+        else if (drawable == R.drawable.pit_pass_split2_place_1) { rank = 1; style = MEDAL; splitLabel = "S2"; }
+        else if (drawable == R.drawable.pit_pass_split2_place_2) { rank = 2; style = MEDAL; splitLabel = "S2"; }
+        else if (drawable == R.drawable.pit_pass_split2_place_3) { rank = 3; style = MEDAL; splitLabel = "S2"; }
+        else {
+            rank = -1;
+            return false;
+        }
         year = seasonYear != null && seasonYear.matches("\\d{4}") ? seasonYear : "2026";
         mainPath.reset();
         mainPaint.setShader(null);
@@ -86,6 +113,18 @@ public final class SeasonAwardRenderer {
         if (!isActive()) return;
         if (rank == 0) {
             canvas.drawPath(mainPath, mainPaint);
+            return;
+        }
+        if (style == SHIELD) {
+            rankMetalText.draw(canvas, rankText, 64f, 58f, 37f, 43f, hi, mid, lo);
+            yearMetalText.draw(canvas, year, 64f, 99f, 34f, 7.5f, hi, mid, lo);
+            return;
+        }
+        if (style == MEDAL) {
+            rankMetalText.draw(canvas, rankText, 64f, 62f, 24f, 28f, hi, mid, lo);
+            yearMetalText.draw(canvas, year, 64f, 86f, 28f, 6.5f, hi, mid, lo);
+            labelMetalText.draw(canvas, splitLabel, 64f, 28f, 19f, 8f,
+                    Color.rgb(250, 251, 251), Color.rgb(222, 229, 232), Color.rgb(170, 184, 191));
             return;
         }
         rankMetalText.draw(canvas, rankText, 64f, 54f, 37f, 43f, hi, mid, lo);

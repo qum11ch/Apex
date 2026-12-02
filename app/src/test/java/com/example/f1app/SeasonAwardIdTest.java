@@ -24,9 +24,11 @@ public class SeasonAwardIdTest {
         assertNull(seasonAwardId.parse("season_2101_participant"));
         assertNull(seasonAwardId.parse("correct_10"));
     }
-    @Test public void laterSeasonsReuseTheSameArt() {
-        assertEquals(profileAwardPresentation.drawable("season_2026_place_1"),profileAwardPresentation.drawable("season_2027_place_1"));
+    @Test public void season2027UsesNewArtButKeepsTheParticipantBadge() {
+        assertNotEquals(profileAwardPresentation.drawable("season_2026_place_1"),profileAwardPresentation.drawable("season_2027_place_1"));
+        assertEquals(profileAwardPresentation.drawable("season_2026_participant"),profileAwardPresentation.drawable("season_2027_participant"));
         assertEquals(profileAwardPresentation.title("season_2026_participant"),profileAwardPresentation.title("season_2027_participant"));
+        assertEquals(profileAwardPresentation.title("season_2026_place_1"),profileAwardPresentation.title("season_2027_place_1"));
         assertEquals(0,profileAwardPresentation.drawable("season_1999_place_1"));
     }
     @Test public void newerSeasonPlaceComesFirst() {

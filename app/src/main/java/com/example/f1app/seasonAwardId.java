@@ -10,6 +10,8 @@ import java.util.regex.Pattern;
 final class seasonAwardId {
     static final int MIN_YEAR = 2026;
     static final int MAX_YEAR = 2100;
+    /** The first season that uses the new medal art. Earlier seasons keep the original art. */
+    static final int MODERN_ART_YEAR = 2027;
     static final int WHOLE = 0;
     static final int SPLIT_1 = 1;
     static final int SPLIT_2 = 2;
@@ -26,6 +28,10 @@ final class seasonAwardId {
         this.year = year;
         this.rank = rank;
         this.part = part;
+    }
+
+    boolean modernArt() {
+        return year >= MODERN_ART_YEAR;
     }
 
     static seasonAwardId parse(String id) {
