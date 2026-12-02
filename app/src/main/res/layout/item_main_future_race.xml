@@ -296,9 +296,13 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="8dp"
+                    android:background="@drawable/bg_weather_plate"
                     android:gravity="center_vertical"
                     android:orientation="horizontal"
-                    android:background="?attr/selectableItemBackground">
+                    android:paddingStart="12dp"
+                    android:paddingTop="8dp"
+                    android:paddingEnd="12dp"
+                    android:paddingBottom="8dp">
 
                     <ImageView
                         android:id="@+id/weatherIcon"

@@ -130,7 +130,7 @@ final class mainPodiumBlock {
             return;
         }
 
-        poleValue.setText(withDetail(pole, poleTime));
+        poleValue.setText(withDetail(pole, poleTime == null || poleTime.isEmpty() ? "\u2014" : poleTime));
         fastestValue.setText(withDetail(fastest, fastestTime));
         stats.setVisibility(View.VISIBLE);
     }

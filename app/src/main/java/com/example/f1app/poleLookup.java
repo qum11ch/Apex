@@ -1,6 +1,6 @@
 package com.example.f1app;
 
-import com.android.volley.Request;
+import android.util.Log;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
@@ -15,7 +15,6 @@ final class poleLookup {
         void onLoaded(String surname, String time); // both empty when unknown
     }
 
-    private static final String BASE = "https://api.jolpi.ca/ergast/f1/";
     private static final Map<String, String[]> CACHE = new HashMap<>();
 
     private poleLookup() {
@@ -30,30 +29,42 @@ final class poleLookup {
             return;
         }
 
-        String url = BASE + season + "/" + round + "/qualifying/?format=json";
+        // the same request and cache as the qualifying sheet: no second round trip
+        jolpicaSessions.load(ApexApp.context(), season, round,
+                jolpicaSessions.Session.QUALIFYING, new jolpicaSessions.Callback() {
+                    @Override
+                    public void onResults(jolpicaSessions.Session session, JSONArray results) {
+                        String[] pole = pick(results);
 
-        apiQueue.get().add(new cachedJsonRequest(Request.Method.GET, url, null,
-                response -> {
-                    String[] pole = parse(response);
+                        Log.d("poleLookup", key + " pole=" + (pole == null
+                                ? "none" : pole[0] + " time='" + pole[1] + "'"));
 
-                    if (pole != null) {
-                        CACHE.put(key, pole);
+                        // a pole without a time is not remembered: the next visit asks again
+                        if (pole != null && !pole[1].isEmpty()) {
+                            CACHE.put(key, pole);
+                        }
+
+                        callback.onLoaded(pole == null ? "" : pole[0],
+                                pole == null ? "" : pole[1]);
                     }
 
-                    callback.onLoaded(pole == null ? "" : pole[0], pole == null ? "" : pole[1]);
-                },
-                error -> callback.onLoaded("", "")));
+                    @Override
+                    public void onNoResults(jolpicaSessions.Session session) {
+                        Log.d("poleLookup", key + " no qualifying results");
+                        callback.onLoaded("", "");
+                    }
+
+                    @Override
+                    public void onError(jolpicaSessions.Session session, Exception error) {
+                        Log.w("poleLookup", key + " failed", error);
+                        callback.onLoaded("", "");
+                    }
+                });
     }
 
-    private static String[] parse(JSONObject response) {
-        JSONObject data = response.optJSONObject("MRData");
-        JSONObject table = data == null ? null : data.optJSONObject("RaceTable");
-        JSONArray races = table == null ? null : table.optJSONArray("Races");
-        JSONObject race = races == null || races.length() == 0 ? null : races.optJSONObject(0);
-        JSONArray list = race == null ? null : race.optJSONArray("QualifyingResults");
-
-        for (int i = 0; list != null && i < list.length(); i++) {
-            JSONObject o = list.optJSONObject(i);
+    private static String[] pick(JSONArray results) {
+        for (int i = 0; results != null && i < results.length(); i++) {
+            JSONObject o = results.optJSONObject(i);
 
             if (o == null || !"1".equals(o.optString("position"))) {
                 continue;

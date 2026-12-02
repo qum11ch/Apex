@@ -148,19 +148,15 @@ final class raceSummary {
 
             int grid = result.optInt("grid");
             int position = result.optInt("position");
-            int start = grid > 0 ? grid : summary.total; // start from the pit lane = last place
-
-            android.util.Log.d("raceSummary", surname + " grid=" + grid + " pos=" + position
-                    + " status=" + status);   // temporary, remove after checking
 
             if (summary.pole.isEmpty() && grid == 1) {
                 summary.pole = surname;
             }
 
-            if (finished && position > 0 && start - position > bestGain) {
-                bestGain = start - position;
+            if (finished && grid > 0 && position > 0 && grid - position > bestGain) {
+                bestGain = grid - position;
                 summary.climber = surname;
-                summary.climberRoute = "P" + start + " \u2192 P" + position;
+                summary.climberRoute = "P" + grid + " \u2192 P" + position;
             }
 
             JSONObject lap = result.optJSONObject("FastestLap");

@@ -469,6 +469,7 @@ final class mainWeekendBlock {
             final sessionWeather shown = sw;
             final String shownKey = selectedKey;
             weatherBody.setClickable(true);
+            weatherBody.setBackgroundResource(R.drawable.bg_weather_plate);
             weatherBody.setOnClickListener(v ->
                     weatherSheet.show(context, sessionName(shownKey), shown));
 
@@ -479,6 +480,7 @@ final class mainWeekendBlock {
         weatherCaption.setText(R.string.weather_title_now);
         weatherBody.setOnClickListener(null);
         weatherBody.setClickable(false);
+        weatherBody.setBackground(null);
 
         weatherIcon.setImageResource(weatherCard.iconFor(current.code));
         weatherIcon.setColorFilter(color(R.color.hero_text));
