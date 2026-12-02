@@ -1,6 +1,7 @@
 package com.example.f1app;
 
 import java.util.Arrays;
+import java.util.Comparator;
 import java.util.List;
 
 final class awardCatalogue {
@@ -69,4 +70,17 @@ final class awardCatalogue {
                 :R.string.award_condition_place_any;
         return new Entry(id,SEASON,condition,season.rank);
     }
+    /** Group of a seasonal entry: year*10+part (part 0 is the whole season), or -1 for any other id. */
+    static int seasonGroup(String id) {
+        seasonAwardId season=seasonAwardId.parse(id);
+        return season==null?-1:season.year*10+season.part;
+    }
+    /** Seasonal entries: the newest year first; inside a year the whole season, split 1, split 2; then the rank. */
+    static final Comparator<Entry> SEASON_ORDER=(a,b)->{
+        seasonAwardId x=seasonAwardId.parse(a.id),y=seasonAwardId.parse(b.id);
+        if(x==null||y==null)return x==y?0:x==null?1:-1;
+        if(x.year!=y.year)return Integer.compare(y.year,x.year);
+        if(x.part!=y.part)return Integer.compare(x.part,y.part);
+        return Integer.compare(x.rank,y.rank);
+    };
 }
