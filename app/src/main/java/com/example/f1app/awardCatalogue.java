@@ -43,13 +43,19 @@ final class awardCatalogue {
             default:return R.string.awards_category_fanclubs;
         }
     }
-    /** Catalogue entries cover 2026; seasonal awards of later years get an entry on demand. */
+    /**
+     * Catalogue entries cover the whole season 2026. Other seasonal awards, including the split
+     * places of any year, get an entry on demand; their texts do not name a year because the
+     * caption already shows it.
+     */
     static Entry find(String id) {
         for(Entry e:ALL)if(e.id.equals(id))return e;
         seasonAwardId season=seasonAwardId.parse(id);
         if(season==null)return null;
-        return season.rank==0
-                ?new Entry(id,SEASON,R.string.award_condition_participant,0)
-                :new Entry(id,SEASON,R.string.award_condition_place,season.rank);
+        if(season.rank==0)return new Entry(id,SEASON,R.string.award_condition_participant_any,0);
+        int condition=season.part==seasonAwardId.SPLIT_1?R.string.award_condition_place_s1
+                :season.part==seasonAwardId.SPLIT_2?R.string.award_condition_place_s2
+                :R.string.award_condition_place_any;
+        return new Entry(id,SEASON,condition,season.rank);
     }
 }

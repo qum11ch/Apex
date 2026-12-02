@@ -51,6 +51,28 @@ final class profileAwardPresentation {
             default:return seasonDrawable(id);
         }
     }
+    private static int seasonTitle(seasonAwardId season) {
+        if(season.rank==0)return R.string.awards_preview_member;
+        if(season.part==seasonAwardId.SPLIT_1) {
+            switch(season.rank) {
+                case 1:return R.string.awards_season_s1_place_1;
+                case 2:return R.string.awards_season_s1_place_2;
+                default:return R.string.awards_season_s1_place_3;
+            }
+        }
+        if(season.part==seasonAwardId.SPLIT_2) {
+            switch(season.rank) {
+                case 1:return R.string.awards_season_s2_place_1;
+                case 2:return R.string.awards_season_s2_place_2;
+                default:return R.string.awards_season_s2_place_3;
+            }
+        }
+        switch(season.rank) {
+            case 1:return R.string.awards_season_place_1;
+            case 2:return R.string.awards_season_place_2;
+            default:return R.string.awards_season_place_3;
+        }
+    }
     static int title(String id) {
         switch(id) {
             case "first_correct":return R.string.awards_first_correct;
@@ -64,13 +86,7 @@ final class profileAwardPresentation {
             case "fan_team":return R.string.awards_fan_team;
             default:
                 seasonAwardId season=seasonAwardId.parse(id);
-                if(season==null)return R.string.profile_awards_title;
-                switch(season.rank) {
-                    case 0:return R.string.awards_preview_member;
-                    case 1:return R.string.awards_season_place_1;
-                    case 2:return R.string.awards_season_place_2;
-                    default:return R.string.awards_season_place_3;
-                }
+                return season==null?R.string.profile_awards_title:seasonTitle(season);
         }
     }
     static boolean supported(String id) {
@@ -80,7 +96,10 @@ final class profileAwardPresentation {
         seasonAwardId season=seasonAwardId.parse(id);
         if(season!=null) {
             int newer=(season.year-seasonAwardId.MIN_YEAR)*10;
-            return season.rank==0?600+(season.year-seasonAwardId.MIN_YEAR):1000+newer-season.rank;
+            if(season.rank==0)return 600+(season.year-seasonAwardId.MIN_YEAR);
+            // Inside a year: the whole season first, then the second split, then the first one.
+            int offset=season.part==seasonAwardId.SPLIT_2?3:season.part==seasonAwardId.SPLIT_1?6:0;
+            return 1000+newer-offset-season.rank;
         }
         switch(id) {
             case "correct_100":return 900;

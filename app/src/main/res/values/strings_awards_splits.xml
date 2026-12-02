@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="awards_season_s1_place_1">1st place, split 1</string>
+    <string name="awards_season_s1_place_2">2nd place, split 1</string>
+    <string name="awards_season_s1_place_3">3rd place, split 1</string>
+    <string name="awards_season_s2_place_1">1st place, split 2</string>
+    <string name="awards_season_s2_place_2">2nd place, split 2</string>
+    <string name="awards_season_s2_place_3">3rd place, split 2</string>
+    <string name="award_condition_place_s1">Finish the first split of the season at rank %1$d. Only predictions up to the split boundary count. Ranking uses points, then correct predictions; tied results share the same rank. Awarded after an administrator finalizes the split, not for the current live position.</string>
+    <string name="award_condition_place_s2">Finish the second split of the season at rank %1$d. Only predictions after the split boundary count. Ranking uses points, then correct predictions; tied results share the same rank. Awarded after an administrator finalizes the split, not for the current live position.</string>
+    <string name="award_condition_place_any">Finish the season at rank %1$d. Ranking uses points, then correct predictions; tied results share the same rank. Awarded after season finalization, not for the current live position.</string>
+    <string name="award_condition_participant_any">Have at least one calculated answer to a prediction of this season. Correct, incorrect and tied results qualify. Awarded only after an administrator finalizes the season.</string>
+</resources>
