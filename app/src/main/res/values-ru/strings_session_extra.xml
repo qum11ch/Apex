@@ -9,4 +9,6 @@
     <string name="session_x_vs">%1$s vs %2$s</string>
     <string name="session_x_common">%2$s %3$s (в %1$s)</string>
     <string name="session_x_status_fallback">Сход</string>
+    <string name="session_x_unit_places">%1$s поз.</string>
+    <string name="session_x_unit_points">%1$s очк.</string>
 </resources>
