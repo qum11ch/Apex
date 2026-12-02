@@ -17,4 +17,14 @@
     <string name="session_quali_p10_gap">Pole to P10: %1$s s</string>
     <string name="session_quali_duels">Teammate duels</string>
     <string name="session_quali_duel_line">%1$s faster than %2$s by %3$s s (%4$s)</string>
+    <string name="session_stat_winner_gap">%1$s lead</string>
+    <string name="session_stat_climb">Best climb</string>
+    <string name="session_stat_finish">Finished / out</string>
+    <string name="session_stat_pole">Pole</string>
+    <string name="session_stat_gap_p2">Gap to P2</string>
+    <string name="session_stat_gap_p10">Gap to P10</string>
+    <string name="session_unit_seconds">%1$s s</string>
+    <string name="session_climb_tag">P%1$d → P%2$d</string>
+    <string name="session_duel_tag">vs %1$s · %2$s</string>
+    <string name="session_strip_description">Session details</string>
 </resources>

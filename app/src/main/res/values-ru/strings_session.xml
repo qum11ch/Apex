@@ -17,4 +17,14 @@
     <string name="session_quali_p10_gap">От поула до 10-го места: %1$s с</string>
     <string name="session_quali_duels">Дуэли напарников</string>
     <string name="session_quali_duel_line">%1$s быстрее %2$s на %3$s с (%4$s)</string>
+    <string name="session_stat_winner_gap">Отрыв %1$s</string>
+    <string name="session_stat_climb">Лучший прорыв</string>
+    <string name="session_stat_finish">Финиш / сход</string>
+    <string name="session_stat_pole">Поул</string>
+    <string name="session_stat_gap_p2">Отрыв от P2</string>
+    <string name="session_stat_gap_p10">Отрыв до P10</string>
+    <string name="session_unit_seconds">%1$s с</string>
+    <string name="session_climb_tag">с %1$d на %2$d</string>
+    <string name="session_duel_tag">против %1$s · %2$s</string>
+    <string name="session_strip_description">Подробности сессии</string>
 </resources>

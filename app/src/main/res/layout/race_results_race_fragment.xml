@@ -98,10 +98,21 @@
         </RelativeLayout>
 
     </androidx.constraintlayout.widget.ConstraintLayout>
+    <include
+        android:id="@+id/sessionStrip"
+        layout="@layout/view_session_strip"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_below="@id/fastestLap_layout"
+        android:layout_marginStart="12dp"
+        android:layout_marginTop="10dp"
+        android:layout_marginEnd="12dp"
+        android:layout_marginBottom="10dp"
+        android:visibility="gone" />
     <LinearLayout
         android:gravity="center_vertical"
         android:baselineAligned="false"
-        android:layout_below="@id/fastestLap_layout"
+        android:layout_below="@id/sessionStrip"
         android:orientation="horizontal"
         android:paddingTop="5dp"
         android:paddingBottom="5dp"
