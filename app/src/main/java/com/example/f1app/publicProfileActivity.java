@@ -1,12 +1,17 @@
 package com.example.f1app;
 
 import android.graphics.Color;
+import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.Drawable;
 import android.os.Bundle;
 import android.util.Log;
 import android.view.View;
+import android.view.ViewGroup;
+import android.view.Window;
+import android.widget.Button;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
+import android.widget.RadioGroup;
 import android.widget.TextView;
 
 import androidx.activity.EdgeToEdge;
@@ -35,6 +40,11 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+
+import android.widget.Toast;
+import androidx.appcompat.app.AlertDialog;
+import com.google.firebase.auth.FirebaseAuth;
+import com.google.firebase.auth.FirebaseUser;
 
 public class publicProfileActivity extends AppCompatActivity {
 
@@ -82,6 +92,12 @@ public class publicProfileActivity extends AppCompatActivity {
     private LinearLayout scopeTabs;
     private final Map<String, View> ratingRows = new LinkedHashMap<>();
     private final Map<String, TextView> scopeTabViews = new LinkedHashMap<>();
+
+    private static final String[] REPORT_REASONS = {
+            "name", "avatar", "impersonation", "other"
+    };
+
+    private View reportButton;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -131,6 +147,9 @@ public class publicProfileActivity extends AppCompatActivity {
         findViewById(R.id.backButton)
                 .setOnClickListener(v -> finish());
 
+        reportButton = findViewById(R.id.reportButton);
+        reportButton.setOnClickListener(v -> showReportDialog());
+
         content.setVisibility(View.VISIBLE);
         name.setText("");
         initial.setText("");
@@ -156,6 +175,15 @@ public class publicProfileActivity extends AppCompatActivity {
         if (!validUid(profileUid)) {
             showError(R.string.public_profile_invalid, false);
             return;
+        }
+
+        View reportButton = findViewById(R.id.reportButton);
+        FirebaseUser current = FirebaseAuth.getInstance().getCurrentUser();
+
+        if (current != null && current.getUid().equals(profileUid)) {
+            reportButton.setVisibility(View.GONE);
+        } else {
+            reportButton.setOnClickListener(v -> showReportDialog());
         }
 
         if ("global".equals(requestedScope)) {
@@ -219,6 +247,7 @@ public class publicProfileActivity extends AppCompatActivity {
         name.setText("");
         initial.setText("");
 
+        reportButton.setVisibility(View.GONE);
         stats.setVisibility(View.GONE);
 
         GlideApp.with(avatar).clear(avatar);
@@ -302,6 +331,14 @@ public class publicProfileActivity extends AppCompatActivity {
                     }
 
                     content.setVisibility(View.VISIBLE);
+
+                    FirebaseUser current = FirebaseAuth.getInstance().getCurrentUser();
+
+                    reportButton.setVisibility(
+                            current != null && current.getUid().equals(profileUid)
+                                    ? View.GONE
+                                    : View.VISIBLE
+                    );
 
                     loadPublicStatistics(request);
 
@@ -942,6 +979,101 @@ public class publicProfileActivity extends AppCompatActivity {
                             favoriteDriverImage,
                             favoriteDriverState
                     );
+                });
+    }
+
+    private void showReportDialog() {
+        if (FirebaseAuth.getInstance().getCurrentUser() == null) {
+            Toast.makeText(this, R.string.report_sign_in_required,
+                    Toast.LENGTH_LONG).show();
+            return;
+        }
+
+        View view = getLayoutInflater().inflate(R.layout.dialog_report_profile, null);
+
+        AlertDialog dialog = new AlertDialog.Builder(this)
+                .setView(view)
+                .create();
+
+        RadioGroup group = view.findViewById(R.id.reportReasonGroup);
+        View progressView = view.findViewById(R.id.reportProgress);
+        View buttons = view.findViewById(R.id.reportButtons);
+        Button cancel = view.findViewById(R.id.cancelReportButton);
+        Button send = view.findViewById(R.id.sendReportButton);
+
+        cancel.setOnClickListener(v -> dialog.dismiss());
+
+        send.setOnClickListener(v -> {
+            int checked = group.getCheckedRadioButtonId();
+            String reason;
+
+            if (checked == R.id.reportReasonAvatar) {
+                reason = "avatar";
+            } else if (checked == R.id.reportReasonImpersonation) {
+                reason = "impersonation";
+            } else if (checked == R.id.reportReasonOther) {
+                reason = "other";
+            } else {
+                reason = "name";
+            }
+
+            buttons.setVisibility(View.GONE);
+            progressView.setVisibility(View.VISIBLE);
+            dialog.setCancelable(false);
+
+            sendReport(reason, dialog, buttons, progressView);
+        });
+
+        dialog.setCanceledOnTouchOutside(false);
+        dialog.show();
+
+        Window window = dialog.getWindow();
+
+        if (window != null) {
+            window.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
+
+            int margin = Math.round(24 * getResources().getDisplayMetrics().density);
+            int width = getResources().getDisplayMetrics().widthPixels;
+
+            window.setLayout(width - margin * 2, ViewGroup.LayoutParams.WRAP_CONTENT);
+        }
+    }
+
+    private void sendReport(
+            String reason,
+            AlertDialog dialog,
+            View buttons,
+            View progressView
+    ) {
+        Map<String, Object> data = new HashMap<>();
+        data.put("profileUid", profileUid);
+        data.put("reason", reason);
+
+        FirebaseFunctions.getInstance("us-central1")
+                .getHttpsCallable("reportPublicProfile")
+                .call(data)
+                .addOnSuccessListener(result -> {
+                    dialog.dismiss();
+
+                    if (isFinishing() || isDestroyed()) return;
+
+                    Toast.makeText(this, R.string.report_sent,
+                            Toast.LENGTH_LONG).show();
+                })
+                .addOnFailureListener(exception -> {
+                    Log.e("PublicProfile", "Failed to send report", exception);
+
+                    if (isFinishing() || isDestroyed()) {
+                        dialog.dismiss();
+                        return;
+                    }
+
+                    progressView.setVisibility(View.GONE);
+                    buttons.setVisibility(View.VISIBLE);
+                    dialog.setCancelable(true);
+
+                    Toast.makeText(this, R.string.report_failed,
+                            Toast.LENGTH_LONG).show();
                 });
     }
 

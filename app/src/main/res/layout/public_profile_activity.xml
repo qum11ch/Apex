@@ -41,6 +41,15 @@
                         android:background="@android:color/transparent"
                         android:contentDescription="@string/back_arrow"
                         android:src="@drawable/back_arrow" />
+                    <ImageButton
+                        android:id="@+id/reportButton"
+                        android:layout_width="80dp"
+                        android:layout_height="80dp"
+                        android:layout_alignParentEnd="true"
+                        android:background="@android:color/transparent"
+                        android:contentDescription="@string/report_title"
+                        android:src="@drawable/ic_report_flag"
+                        android:visibility="gone" />
                 </RelativeLayout>
 
                 <FrameLayout
