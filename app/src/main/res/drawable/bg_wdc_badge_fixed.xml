@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <shape xmlns:android="http://schemas.android.com/apk/res/android"
     android:shape="rectangle">
-    <solid android:color="#1B2E22" />
+    <solid android:color="@color/wdc_badge_fixed_bg" />
     <stroke
         android:width="1dp"
-        android:color="#2F5B41" />
+        android:color="@color/wdc_badge_fixed_stroke" />
     <corners android:radius="8dp" />
 </shape>

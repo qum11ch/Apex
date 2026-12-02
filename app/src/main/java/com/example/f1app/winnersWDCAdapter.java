@@ -164,6 +164,7 @@ public class winnersWDCAdapter extends RecyclerView.Adapter<RecyclerView.ViewHol
     /**
      * The right column: a green badge for decided places, the gap in points for the open
      * place, a muted dash for everyone else. Rows from an old cache have no kind and get the dash.
+     * The badge colors come from colors_wdc.xml (values and values-night).
      */
     private void bindStatus(TextView view, winnersWdcList item) {
         int kind = item.getStatusKind();
@@ -178,7 +179,7 @@ public class winnersWDCAdapter extends RecyclerView.Adapter<RecyclerView.ViewHol
 
         if (kind == winnersWdcList.KIND_FIXED) {
             view.setBackgroundResource(R.drawable.bg_wdc_badge_fixed);
-            view.setTextColor(Color.parseColor("#6FCF97"));
+            view.setTextColor(ContextCompat.getColor(context, R.color.wdc_badge_fixed_text));
         } else if (kind == winnersWdcList.KIND_TEXT) {
             view.setBackground(null);
             view.setTextColor(ContextCompat.getColor(context, R.color.text_color_main));
