@@ -32,7 +32,9 @@ public class winnersWDCAdapter extends RecyclerView.Adapter<RecyclerView.ViewHol
 
     @Override
     public int getItemViewType(int position) {
-        return dataList.get(position).getType() == winnersWdcList.SEPARATOR
+        int type = dataList.get(position).getType();
+
+        return type == winnersWdcList.SEPARATOR || type == winnersWdcList.HEADER
                 ? TYPE_SEPARATOR
                 : TYPE_DRIVER;
     }
@@ -68,14 +70,22 @@ public class winnersWDCAdapter extends RecyclerView.Adapter<RecyclerView.ViewHol
     }
 
     private static class SeparatorHolder extends RecyclerView.ViewHolder {
+        final TextView title;
+
         public SeparatorHolder(@NonNull View itemView) {
             super(itemView);
+            title = itemView.findViewById(R.id.separatorText);
         }
     }
 
     @Override
     public void onBindViewHolder(@NonNull RecyclerView.ViewHolder holder, int position) {
         winnersWdcList item = dataList.get(position);
+
+        if (item.getType() == winnersWdcList.HEADER) {
+            ((SeparatorHolder) holder).title.setText(item.getTitle());
+            return;
+        }
 
         if (item.getType() == winnersWdcList.SEPARATOR) {
             return;
@@ -112,7 +122,9 @@ public class winnersWDCAdapter extends RecyclerView.Adapter<RecyclerView.ViewHol
 
         boolean canWin = datum.isCanWin();
 
-        if (canWin) {
+        if (item.isSettled()) {
+            dataHolder.canWin.setText("\u2014");
+        } else if (canWin) {
             dataHolder.canWin.setText(R.string.yes_text);
         } else {
             dataHolder.canWin.setText(R.string.no_text);
@@ -148,7 +160,7 @@ public class winnersWDCAdapter extends RecyclerView.Adapter<RecyclerView.ViewHol
                             ) {
                                 Log.e(
                                         "WinnersWDCAdapter",
-                                        "Ошибка получения цвета команды",
+                                        "\u041e\u0448\u0438\u0431\u043a\u0430 \u043f\u043e\u043b\u0443\u0447\u0435\u043d\u0438\u044f \u0446\u0432\u0435\u0442\u0430 \u043a\u043e\u043c\u0430\u043d\u0434\u044b",
                                         error.toException()
                                 );
                             }

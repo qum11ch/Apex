@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="wdc_rules_title">Правила</string>
+    <string name="wdc_rules_overview">Как это работает</string>
+    <string name="wdc_rules_places">Борьба за места</string>
+    <string name="wdc_rules_places_body">Когда титул уже решён, экран переходит к ближайшему месту, которое ещё не определено. Пилоты, которые могут занять это место, показаны вместе, а уже решённые места перечислены выше.</string>
+    <string name="wdc_rules_model">Модель расчёта</string>
+    <string name="wdc_rules_model_body">Лучшее место: пилот набирает все оставшиеся очки, соперники не набирают ничего. Худшее место: его обгоняют все, кто теоретически может. Очки не делятся между соперниками внутри одной гонки, а равенство очков (победы, вторые места) не учитывается, поэтому расчёт упрощённый.</string>
+    <string name="wdc_section_settled">Места определены</string>
+    <string name="wdc_section_fight_format">Борьба за %1$d место</string>
+    <string name="wdc_section_rest">Вне борьбы за это место</string>
+    <string name="wdc_can_reach_text">Шанс</string>
+</resources>
