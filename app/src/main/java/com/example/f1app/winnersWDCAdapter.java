@@ -12,6 +12,7 @@ import android.widget.TextView;
 import androidx.annotation.NonNull;
 import androidx.cardview.widget.CardView;
 import androidx.constraintlayout.widget.ConstraintLayout;
+import androidx.core.content.ContextCompat;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.google.firebase.database.DataSnapshot;
@@ -120,15 +121,7 @@ public class winnersWDCAdapter extends RecyclerView.Adapter<RecyclerView.ViewHol
         dataHolder.currentPoints.setText(driverCurrentPoints);
         dataHolder.maxPoints.setText(driverMaxPoints);
 
-        boolean canWin = datum.isCanWin();
-
-        if (item.isSettled()) {
-            dataHolder.canWin.setText("\u2014");
-        } else if (canWin) {
-            dataHolder.canWin.setText(R.string.yes_text);
-        } else {
-            dataHolder.canWin.setText(R.string.no_text);
-        }
+        bindStatus(dataHolder.status, item);
 
         String driverTeam = datum.getConstructorId();
 
@@ -168,6 +161,33 @@ public class winnersWDCAdapter extends RecyclerView.Adapter<RecyclerView.ViewHol
                 );
     }
 
+    /**
+     * The right column: a green badge for decided places, the gap in points for the open
+     * place, a muted dash for everyone else. Rows from an old cache have no kind and get the dash.
+     */
+    private void bindStatus(TextView view, winnersWdcList item) {
+        int kind = item.getStatusKind();
+        String text = item.getStatusText();
+
+        if (text == null || text.isEmpty()) {
+            text = "\u2014";
+            kind = winnersWdcList.KIND_MUTED;
+        }
+
+        view.setText(text);
+
+        if (kind == winnersWdcList.KIND_FIXED) {
+            view.setBackgroundResource(R.drawable.bg_wdc_badge_fixed);
+            view.setTextColor(Color.parseColor("#6FCF97"));
+        } else if (kind == winnersWdcList.KIND_TEXT) {
+            view.setBackground(null);
+            view.setTextColor(ContextCompat.getColor(context, R.color.text_color_main));
+        } else {
+            view.setBackground(null);
+            view.setTextColor(ContextCompat.getColor(context, R.color.text_color_secondary));
+        }
+    }
+
 
     @Override
     public int getItemCount() {
@@ -175,7 +195,7 @@ public class winnersWDCAdapter extends RecyclerView.Adapter<RecyclerView.ViewHol
     }
 
     public static class DataHolder extends RecyclerView.ViewHolder {
-        TextView driverName, driverFamilyName, placement, currentPoints, maxPoints, canWin;
+        TextView driverName, driverFamilyName, placement, currentPoints, maxPoints, status;
         ConstraintLayout constraintLayout;
         View line, bottomLine;
         CardView cardView;
@@ -190,7 +210,7 @@ public class winnersWDCAdapter extends RecyclerView.Adapter<RecyclerView.ViewHol
             placement = itemView.findViewById(R.id.placement);
             currentPoints = itemView.findViewById(R.id.currentPoints);
             maxPoints = itemView.findViewById(R.id.maxPoints);
-            canWin = itemView.findViewById(R.id.canWin);
+            status = itemView.findViewById(R.id.canWin);
             constraintLayout = itemView.findViewById(R.id.main_layout);
             line = itemView.findViewById(R.id.line);
             bottomLine = itemView.findViewById(R.id.bottomLine);

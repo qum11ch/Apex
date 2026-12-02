@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="wdc_x_title_contenders">WDC Contenders</string>
+    <string name="wdc_x_title_fight">Fight for P%1$d</string>
+    <string name="wdc_x_title_final">Championship Results</string>
+    <string name="wdc_x_status_header">Status</string>
+    <string name="wdc_x_status_fixed">Fixed</string>
+    <string name="wdc_x_status_pts">%1$s pts</string>
+</resources>

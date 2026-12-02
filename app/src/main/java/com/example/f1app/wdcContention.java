@@ -15,10 +15,62 @@ import java.util.List;
  */
 final class wdcContention {
 
+    static final int KIND_CONTENDERS = 0;
+    static final int KIND_FIGHT = 1;
+    static final int KIND_FINAL = 2;
+
+    private static final String MINUS = "\u2212";
+    private static final String DASH = "\u2014";
+
     private wdcContention() {
     }
 
+    static final class Result {
+        final List<winnersWdcList> rows;
+        final int openPlace;
+        final boolean finished;
+
+        Result(List<winnersWdcList> rows, int openPlace, boolean finished) {
+            this.rows = rows;
+            this.openPlace = openPlace;
+            this.finished = finished;
+        }
+
+        /** The state shared by the toolbar title and the button on the home screen. */
+        int kind() {
+            if (finished) {
+                return KIND_FINAL;
+            }
+
+            return openPlace > 1 ? KIND_FIGHT : KIND_CONTENDERS;
+        }
+
+        String label(Context context) {
+            return label(context, kind(), openPlace);
+        }
+    }
+
+    static String label(Context context, int kind, int place) {
+        if (kind == KIND_FINAL) {
+            return context.getString(R.string.wdc_x_title_final);
+        }
+
+        if (kind == KIND_FIGHT) {
+            return context.getString(R.string.wdc_x_title_fight, place);
+        }
+
+        return context.getString(R.string.wdc_x_title_contenders);
+    }
+
     static List<winnersWdcList> build(
+            Context context,
+            List<driversWDCPointsList> standings,
+            int maxPoints) {
+
+        return analyze(context, standings, maxPoints).rows;
+    }
+
+    static Result analyze(
             Context context,
             List<driversWDCPointsList> standings,
             int maxPoints) {
@@ -89,6 +141,7 @@ final class wdcContention {
 
         boolean[] used = new boolean[count];
         List<winnersWdcList> result = new ArrayList<>();
+        String fixed = context.getString(R.string.wdc_x_status_fixed);
 
         if (!settled.isEmpty()) {
             result.add(winnersWdcList.header(
@@ -97,7 +150,10 @@ final class wdcContention {
             for (int index : settled) {
                 used[index] = true;
                 result.add(winnersWdcList.driver(
-                        copy(standings.get(index), maxPoints, false), true));
+                        copy(standings.get(index), maxPoints, false),
+                        true,
+                        fixed,
+                        winnersWdcList.KIND_FIXED));
             }
         }
 
@@ -105,10 +161,27 @@ final class wdcContention {
             result.add(winnersWdcList.header(
                     context.getString(R.string.wdc_section_fight_format, openPlace)));
 
+            // The current owner of the open place is the reference for the gaps.
+            int holder = fight.contains(openPlace - 1) ? openPlace - 1 : fight.get(0);
+
             for (int index : fight) {
                 used[index] = true;
+
+                int gap = points[index] - points[holder];
+                String text;
+
+                if (gap == 0) {
+                    text = context.getString(R.string.wdc_x_status_pts, "0");
+                } else {
+                    text = context.getString(R.string.wdc_x_status_pts,
+                            (gap > 0 ? "+" : MINUS) + Math.abs(gap));
+                }
+
                 result.add(winnersWdcList.driver(
-                        copy(standings.get(index), maxPoints, true), false));
+                        copy(standings.get(index), maxPoints, true),
+                        false,
+                        text,
+                        winnersWdcList.KIND_TEXT));
             }
 
             boolean restHeaderAdded = false;
@@ -125,11 +198,14 @@ final class wdcContention {
                 }
 
                 result.add(winnersWdcList.driver(
-                        copy(standings.get(index), maxPoints, false), false));
+                        copy(standings.get(index), maxPoints, false),
+                        false,
+                        DASH,
+                        winnersWdcList.KIND_MUTED));
             }
         }
 
-        return result;
+        return new Result(result, openPlace, count > 0 && fight.isEmpty());
     }
 
     private static driversWDCPointsList copy(
