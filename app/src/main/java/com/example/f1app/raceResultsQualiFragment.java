@@ -11,6 +11,7 @@ import android.widget.Toast;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
+import androidx.recyclerview.widget.ConcatAdapter;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
@@ -23,10 +24,12 @@ import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
 
+import java.util.ArrayList;
 import java.util.List;
 
 public class raceResultsQualiFragment extends Fragment {
     private raceResultsQualiAdapter adapter;
+    private sessionPassportAdapter passportAdapter;
     private RecyclerView recyclerView;
     private List<raceResultsQualiData> datum;
     private ShimmerFrameLayout shimmerFrameLayout;
@@ -57,7 +60,8 @@ public class raceResultsQualiFragment extends Fragment {
 
         datum = new cachedList<>(cachedList.key("quali_results", getArguments(), "circuitId", "season"));
         adapter = new raceResultsQualiAdapter(getActivity(), datum);
-        recyclerView.setAdapter(adapter);
+        passportAdapter = new sessionPassportAdapter();
+        recyclerView.setAdapter(new ConcatAdapter(passportAdapter, adapter));
 
         shimmerFrameLayout = view.findViewById(R.id.shimmer_layout);
         shimmerFrameLayout.startShimmer();
@@ -89,6 +93,7 @@ public class raceResultsQualiFragment extends Fragment {
                         for(int i = 0; i < Races.length(); i++) {
                             JSONArray QualifyingResults = Races.getJSONObject(i)
                                     .getJSONArray("QualifyingResults");
+                            List<sessionAnalytics.QualiEntry> analyticsEntries = new ArrayList<>();
                             for (int j = 0; j < QualifyingResults.length(); j++) {
                                 JSONObject Result = QualifyingResults.getJSONObject(j);
                                 String position = Result.getString("position");
@@ -111,7 +116,22 @@ public class raceResultsQualiFragment extends Fragment {
                                 raceResultsQualiData results = new raceResultsQualiData(position,
                                         constructorId, driverCode, Q1, Q2, Q3, season);
                                 datum.add(results);
+
+                                analyticsEntries.add(new sessionAnalytics.QualiEntry(
+                                        driverCode,
+                                        constructorId,
+                                        Q1,
+                                        Q2,
+                                        Q3,
+                                        sessionAnalytics.parseInt(position)
+                                ));
                             }
+
+                            if (isAdded() && getContext() != null) {
+                                passportAdapter.setPassport(
+                                        sessionAnalytics.forQuali(requireContext(), analyticsEntries));
+                            }
+
                             hideShimmer(recyclerView, shimmerFrameLayout);
                             adapter.notifyItemChanged(datum.size() - 1);
                         }

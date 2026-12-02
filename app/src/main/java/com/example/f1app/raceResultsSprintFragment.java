@@ -11,6 +11,7 @@ import android.widget.Toast;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
+import androidx.recyclerview.widget.ConcatAdapter;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
@@ -23,10 +24,12 @@ import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
 
+import java.util.ArrayList;
 import java.util.List;
 
 public class raceResultsSprintFragment extends Fragment {
     private raceResultsRaceAdapter adapter;
+    private sessionPassportAdapter passportAdapter;
     private RecyclerView recyclerView;
     private List<raceResultsRaceData> datum;
     private ShimmerFrameLayout shimmerFrameLayout;
@@ -57,7 +60,8 @@ public class raceResultsSprintFragment extends Fragment {
 
         datum = new cachedList<>(cachedList.key("sprint_results", getArguments(), "circuitId", "season"));
         adapter = new raceResultsRaceAdapter(requireActivity(), datum);
-        recyclerView.setAdapter(adapter);
+        passportAdapter = new sessionPassportAdapter();
+        recyclerView.setAdapter(new ConcatAdapter(passportAdapter, adapter));
 
         shimmerFrameLayout = view.findViewById(R.id.shimmer_layout);
         shimmerFrameLayout.startShimmer();
@@ -89,6 +93,7 @@ public class raceResultsSprintFragment extends Fragment {
                         for(int i = 0; i < Races.length(); i++) {
                             JSONArray QualifyingResults = Races.getJSONObject(i)
                                     .getJSONArray("SprintResults");
+                            List<sessionAnalytics.RaceEntry> analyticsEntries = new ArrayList<>();
                             for (int j = 0; j < QualifyingResults.length(); j++) {
                                 JSONObject Result = QualifyingResults.getJSONObject(j);
                                 String positionText = Result.getString("positionText");
@@ -99,6 +104,20 @@ public class raceResultsSprintFragment extends Fragment {
                                 String time;
                                 String points = Result.getString("points");
                                 String position = positionText;;
+
+                                String rawTime = Result.has("Time")
+                                        ? Result.getJSONObject("Time").optString("time", null)
+                                        : null;
+                                analyticsEntries.add(new sessionAnalytics.RaceEntry(
+                                        driverCode,
+                                        constructorId,
+                                        positionText,
+                                        sessionAnalytics.parseInt(Result.optString("grid", "0")),
+                                        Result.optString("status", ""),
+                                        rawTime,
+                                        Result.optDouble("points", 0)
+                                ));
+
                                 if (positionText.equals("R")){
                                     time = getResources().getString(R.string.dnf_text);
                                     position = getResources().getString(R.string.nc_text);
@@ -123,6 +142,12 @@ public class raceResultsSprintFragment extends Fragment {
                                         constructorId, driverCode, time, points, season);
                                 datum.add(results);
                             }
+
+                            if (isAdded() && getContext() != null) {
+                                passportAdapter.setPassport(
+                                        sessionAnalytics.forRace(requireContext(), analyticsEntries));
+                            }
+
                             hideShimmer(recyclerView, shimmerFrameLayout);
                             adapter.notifyItemChanged(datum.size() - 1);
                         }

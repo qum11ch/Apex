@@ -16,6 +16,7 @@ import androidx.annotation.Nullable;
 import androidx.constraintlayout.widget.ConstraintLayout;
 import androidx.core.content.ContextCompat;
 import androidx.fragment.app.Fragment;
+import androidx.recyclerview.widget.ConcatAdapter;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
@@ -28,10 +29,12 @@ import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
 
+import java.util.ArrayList;
 import java.util.List;
 
 public class raceResultsRaceFragment extends Fragment {
     private raceResultsRaceAdapter adapter;
+    private sessionPassportAdapter passportAdapter;
     private RecyclerView recyclerView;
     private List<raceResultsRaceData> datum;
     private TextView fastestLapDriverName, fastestLapTime;
@@ -70,7 +73,8 @@ public class raceResultsRaceFragment extends Fragment {
         datum = new cachedList<>(cachedList.key("race_results", getArguments(), "circuitId", "season"));
 
         adapter = new raceResultsRaceAdapter(getActivity(), datum);
-        recyclerView.setAdapter(adapter);
+        passportAdapter = new sessionPassportAdapter();
+        recyclerView.setAdapter(new ConcatAdapter(passportAdapter, adapter));
 
         fastestLapDriverLayout = view.findViewById(R.id.fastestLapDriver_layout);
         shimmerFrameLayout = view.findViewById(R.id.shimmer_layout);
@@ -118,6 +122,7 @@ public class raceResultsRaceFragment extends Fragment {
                         for(int i = 0; i < Races.length(); i++) {
                             JSONArray QualifyingResults = Races.getJSONObject(i)
                                     .getJSONArray("Results");
+                            List<sessionAnalytics.RaceEntry> analyticsEntries = new ArrayList<>();
                             for (int j = 0; j < QualifyingResults.length(); j++) {
                                 JSONObject Result = QualifyingResults.getJSONObject(j);
                                 String positionText = Result.getString("positionText");
@@ -129,6 +134,19 @@ public class raceResultsRaceFragment extends Fragment {
                                 String position;
                                 String time;
                                 String points = Result.getString("points");
+
+                                String rawTime = Result.has("Time")
+                                        ? Result.getJSONObject("Time").optString("time", null)
+                                        : null;
+                                analyticsEntries.add(new sessionAnalytics.RaceEntry(
+                                        driverCode,
+                                        constructorId,
+                                        positionText,
+                                        sessionAnalytics.parseInt(Result.optString("grid", "0")),
+                                        Result.optString("status", ""),
+                                        rawTime,
+                                        Result.optDouble("points", 0)
+                                ));
 
                                 if (Result.has("FastestLap")){
                                     String fastestLapRank = Result.getJSONObject("FastestLap")
@@ -193,6 +211,11 @@ public class raceResultsRaceFragment extends Fragment {
                                 raceResultsRaceData results = new raceResultsRaceData(position,
                                         constructorId, driverCode, time, points, season);
                                 datum.add(results);
+                            }
+
+                            if (isAdded() && getContext() != null) {
+                                passportAdapter.setPassport(
+                                        sessionAnalytics.forRace(requireContext(), analyticsEntries));
                             }
 
                             hideShimmer(recyclerView, shimmerFrameLayout);
