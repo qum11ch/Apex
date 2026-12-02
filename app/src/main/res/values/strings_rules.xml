@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="wdc_rules_lead">Who can still become champion, and how the chances are calculated.</string>
+    <string name="neuro_rules_lead">The model compares the driver, team, track, weather and season results to estimate a likely qualifying order.</string>
+    <string name="pred_rules_steps_title">How to take part</string>
+    <string name="pred_rules_step_1">Choose an answer option</string>
+    <string name="pred_rules_step_2">Tap “Save”</string>
+    <string name="pred_rules_step_3">Wait for the official result</string>
+    <string name="pred_rules_row_correct">Correct answer</string>
+    <string name="pred_rules_row_tie">Tie, where the format allows it</string>
+    <string name="pred_rules_row_wrong">Wrong answer</string>
+</resources>
