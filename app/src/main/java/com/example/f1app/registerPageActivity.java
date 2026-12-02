@@ -685,8 +685,9 @@ public class registerPageActivity extends AppCompatActivity {
         noDriver.setVisibility(View.VISIBLE);
         noDriver.setText("+");
 
-        driverName.setText("Выбрать пилота");
+        driverName.setText(R.string.choose_driver);
         driverFamilyName.setText("");
+        driverFamilyName.setVisibility(View.GONE);
 
         driverLayout.setBackground(
                 cardBg(ContextCompat.getColor(this, R.color.grey), true));
@@ -1090,6 +1091,7 @@ public class registerPageActivity extends AppCompatActivity {
         noDriver.setVisibility(View.INVISIBLE);
         driverName.setText("");
         driverFamilyName.setText("");
+        driverFamilyName.setVisibility(View.VISIBLE);
 
         driverLayout.setBackground(
                 cardBg(
