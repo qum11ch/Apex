@@ -121,8 +121,13 @@ public class wdcScenarioSheet extends rulesBaseSheet {
                 lockOrFarCard();
                 break;
             default:
+                // chaser: "take" is the main card; "lock" only if it is possible and is not
+                // the same thing (with one event left, taking and locking the place coincide)
                 takeCard();
-                lockOrFarCard();
+
+                if (result.eventsLeft > 1 && result.lock != null) {
+                    lockCard();
+                }
                 break;
         }
 
@@ -139,17 +144,22 @@ public class wdcScenarioSheet extends rulesBaseSheet {
         body(card, getString(body), 8);
     }
 
+    /** The holder always gets a card: the lock, or the honest "not at the next event". */
     private void lockOrFarCard() {
-        LinearLayout card = card(14);
-
         if (result.lock != null) {
-            label(card, getString(R.string.wdc_sc_label_lock));
-            body(card, lockText(), 8);
+            lockCard();
             return;
         }
 
+        LinearLayout card = card(14);
         label(card, getString(R.string.wdc_sc_label_far));
         body(card, farText(), 8);
+    }
+
+    private void lockCard() {
+        LinearLayout card = card(14);
+        label(card, getString(R.string.wdc_sc_label_lock));
+        body(card, lockText(), 8);
     }
 
     private void takeCard() {
