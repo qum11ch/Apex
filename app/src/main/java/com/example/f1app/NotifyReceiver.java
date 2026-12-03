@@ -11,9 +11,15 @@ import android.app.PendingIntent;
 import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
+import android.content.SharedPreferences;
 import android.graphics.Bitmap;
 import android.graphics.drawable.Drawable;
+import android.net.ConnectivityManager;
+import android.net.Network;
+import android.net.NetworkCapabilities;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
 import android.os.SystemClock;
 import android.util.Log;
 import android.view.View;
@@ -48,9 +54,15 @@ public class NotifyReceiver extends BroadcastReceiver {
     static final String CHANNEL_END = "session_end";
     private static final String LEGACY_CHANNEL = "channelID2";
 
+    // Read and written only in the :remote process, so the plain file is safe.
+    private static final String STATE_PREFS = "session_end_state";
+    private static final String NOTIFIED_PREFIX = "notified_end_";
+    private static final Handler MAIN = new Handler(Looper.getMainLooper());
+
     private static final class Job {
         final Context context;
         final PendingResult result;
+        final Bundle extras;
         final String season, raceName, circuitId, eventKey;
         final boolean start;
         final long startMillis;
@@ -65,6 +77,7 @@ public class NotifyReceiver extends BroadcastReceiver {
         Job(Context context, PendingResult result, Bundle extras) {
             this.context = context;
             this.result = result;
+            this.extras = extras;
             season = extras.getString("season");
             raceName = extras.getString("raceName");
             circuitId = extras.getString("circuitId");
@@ -104,7 +117,168 @@ public class NotifyReceiver extends BroadcastReceiver {
         FirebaseApp.initializeApp(context);
         createChannels(context);
 
-        loadRace(new Job(context, goAsync(), extras));
+        Job job = new Job(context, goAsync(), extras);
+
+        if (job.start) {
+            loadRace(job);
+        } else {
+            handleEnd(job);
+        }
+    }
+
+    // ---------- end of a session ----------
+
+    /** The first look at an end alarm: duplicates, sessions without results, no network. */
+    private void handleEnd(Job job) {
+        if (wasNotified(job)) {
+            job.result.finish();
+            return;
+        }
+
+        sessionEndPolicy.Policy policy = sessionEndPolicy.of(job.eventKey);
+
+        if (policy == null) {
+            // a session type we do not know: show it as before
+            loadRace(job);
+            return;
+        }
+
+        boolean online = isOnline(job.context);
+        long now = System.currentTimeMillis();
+
+        if (!policy.checksResults() || sessionEndPolicy.deadlineReached(now, job.startMillis, policy)) {
+            if (online) {
+                loadRace(job);
+            } else {
+                showWithoutNetwork(job);
+            }
+            return;
+        }
+
+        if (!online) {
+            offlineDecision(job, policy, now, false);
+            return;
+        }
+
+        // the round number comes with the schedule: the check continues in gateEnd()
+        loadRace(job);
+    }
+
+    /**
+     * The round is known. Two steps: OpenF1 (the chequered flag, quick but often closed during
+     * a live session), then Jolpica (the published classification). If both are empty the
+     * same alarm is armed again in five minutes.
+     */
+    private void gateEnd(Job job) {
+        sessionEndPolicy.Policy policy = sessionEndPolicy.of(job.eventKey);
+        long now = System.currentTimeMillis();
+
+        if (policy == null
+                || !policy.checksResults()
+                || sessionEndPolicy.deadlineReached(now, job.startMillis, policy)) {
+            loadCircuit(job);
+            return;
+        }
+
+        new Thread(() -> {
+            int state = openF1FinishCheck.finished(job.startMillis, policy)
+                    ? jolpicaResultsCheck.READY
+                    : jolpicaResultsCheck.check(job.season, job.round, policy);
+            MAIN.post(() -> afterCheck(job, policy, state));
+        }, "session-end-check").start();
+    }
+
+    private void afterCheck(Job job, sessionEndPolicy.Policy policy, int state) {
+        long now = System.currentTimeMillis();
+
+        if (state == jolpicaResultsCheck.READY) {
+            loadCircuit(job);
+            return;
+        }
+
+        if (state == jolpicaResultsCheck.NOT_READY) {
+            rearm(job, sessionEndPolicy.nextCheckAt(now, job.startMillis, policy));
+            job.result.finish();
+            return;
+        }
+
+        offlineDecision(job, policy, now, true);
+    }
+
+    /** No way to ask Jolpica: use the average end of the session instead of the deadline. */
+    private void offlineDecision(Job job, sessionEndPolicy.Policy policy, long now,
+                                 boolean haveSchedule) {
+        long at = sessionEndPolicy.offlineAt(job.startMillis, policy);
+
+        if (now + sessionEndPolicy.SLACK_MS >= at) {
+            if (haveSchedule) {
+                loadCircuit(job);
+            } else {
+                showWithoutNetwork(job);
+            }
+            return;
+        }
+
+        rearm(job, at);
+        job.result.finish();
+    }
+
+    private void rearm(Job job, long when) {
+        // the request code of the alarm is its notification id minus 1000
+        BootService.armAgain(job.context, job.extras, job.notificationId - 1000, when);
+    }
+
+    /** Only the title and the session name: nothing is read from the network. */
+    private void showWithoutNetwork(Job job) {
+        finishWith(job, null);
+    }
+
+    private static boolean isOnline(Context context) {
+        try {
+            ConnectivityManager manager = context.getSystemService(ConnectivityManager.class);
+            Network network = manager == null ? null : manager.getActiveNetwork();
+
+            if (network == null) {
+                return false;
+            }
+
+            NetworkCapabilities caps = manager.getNetworkCapabilities(network);
+
+            return caps != null
+                    && caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
+                    && caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED);
+        } catch (RuntimeException error) {
+            return true;
+        }
+    }
+
+    // ---------- no duplicates ----------
+
+    private static SharedPreferences state(Context context) {
+        return context.getSharedPreferences(STATE_PREFS, Context.MODE_PRIVATE);
+    }
+
+    /** The race name stands for the round: the round is not known without the network. */
+    private static String stateKey(Job job) {
+        return NOTIFIED_PREFIX + job.season + "_" + job.raceName + "_" + job.eventKey;
+    }
+
+    private static boolean wasNotified(Job job) {
+        return state(job.context).getBoolean(stateKey(job), false);
+    }
+
+    private static void markNotified(Job job) {
+        SharedPreferences prefs = state(job.context);
+        SharedPreferences.Editor editor = prefs.edit();
+
+        // flags of other seasons are no longer needed
+        for (String existing : prefs.getAll().keySet()) {
+            if (!existing.startsWith(NOTIFIED_PREFIX + job.season + "_")) {
+                editor.remove(existing);
+            }
+        }
+
+        editor.putBoolean(stateKey(job), true).commit();
     }
 
     // ---------- data ----------
@@ -130,7 +304,12 @@ public class NotifyReceiver extends BroadcastReceiver {
                         job.dateStart = first;
                         job.dateEnd = raceDate;
                         job.round = round;
-                        loadCircuit(job);
+
+                        if (job.start) {
+                            loadCircuit(job);
+                        } else {
+                            gateEnd(job);
+                        }
                     }
 
                     @Override
@@ -339,6 +518,10 @@ public class NotifyReceiver extends BroadcastReceiver {
 
         context.getSystemService(NotificationManager.class)
                 .notify(job.notificationId, builder.build());
+
+        if (!job.start) {
+            markNotified(job);
+        }
     }
 
     private RemoteViews sessionViews(Job job, int layout, boolean expanded, String race,
@@ -414,6 +597,15 @@ public class NotifyReceiver extends BroadcastReceiver {
     }
 
     private PendingIntent contentIntent(Job job) {
+        if (job.dateStart == null || job.dateEnd == null) {
+            // shown without the network: the schedule was not read, open the app
+            Intent open = new Intent(job.context, MainActivity.class);
+            open.setFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+
+            return PendingIntent.getActivity(job.context, job.notificationId * 10 + 1, open,
+                    PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
+        }
+
         DateTimeFormatter format = DateTimeFormatter.ofPattern("yyyy-M-d");
         LocalDate start = LocalDate.parse(job.dateStart, format);
         LocalDate end = LocalDate.parse(job.dateEnd, format);
