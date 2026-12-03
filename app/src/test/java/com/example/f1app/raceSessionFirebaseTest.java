@@ -173,6 +173,40 @@ public class raceSessionFirebaseTest {
         assertEquals("ALO", results.getJSONObject(3).getJSONObject("Driver").getString("code"));
     }
 
+    @SuppressWarnings("unchecked")
+    @Test
+    public void constructorIdIsTheKeyOfTheDatabase() throws Exception {
+        Map<String, Object> verstappen = row("maxverstappen", "Max Verstappen", "VER", "redbull",
+                1, "1", "Finished", 58, 25, "1:20:00.000");
+        Map<String, Object> hadjar = row("hadjar", "Isack Hadjar", "HAD", "red_bull",
+                2, "2", "Finished", 58, 18, "+1.000");
+        Map<String, Object> stroll = row("stroll", "Lance Stroll", "STR", "astonmartin",
+                3, "3", "Finished", 58, 15, "+2.000");
+        Map<String, Object> russell = row("russell", "George Russell", "RUS", "mercedes",
+                4, "4", "Finished", 58, 12, "+3.000");
+        Map<String, Object> lindblad = row("lindblad", "Arvid Lindblad", "LIN", "rb",
+                5, "5", "Finished", 58, 10, "+4.000");
+        Map<String, Object> hulkenberg = row("hulkenberg", "Nico Hulkenberg", "HUL", "sauber",
+                6, "6", "Finished", 58, 8, "+5.000");
+        hulkenberg.put("constructorName", "");
+        stroll.put("constructorName", "");
+
+        raceSessionFirebase.Loaded loaded = raceSessionFirebase.fromNode(
+                record(verstappen, hadjar, stroll, russell, lindblad, hulkenberg));
+
+        assertNotNull(loaded);
+        assertEquals("red_bull", at(loaded, 0).getJSONObject("Constructor").getString("constructorId"));
+        assertEquals("red_bull", at(loaded, 1).getJSONObject("Constructor").getString("constructorId"));
+        assertEquals("aston_martin", at(loaded, 2).getJSONObject("Constructor").getString("constructorId"));
+        assertEquals("mercedes", at(loaded, 3).getJSONObject("Constructor").getString("constructorId"));
+        assertEquals("rb", at(loaded, 4).getJSONObject("Constructor").getString("constructorId"));
+        assertEquals("sauber", at(loaded, 5).getJSONObject("Constructor").getString("constructorId"));
+
+        // no constructorName: the name falls back to the same key
+        assertEquals("aston_martin", at(loaded, 2).getJSONObject("Constructor").getString("name"));
+        assertEquals("sauber", at(loaded, 5).getJSONObject("Constructor").getString("name"));
+    }
+
     @Test
     public void timeAndLapFormatting() {
         assertEquals("1:20:26.843", raceSessionFirebase.displayTime("1:20:26.843", true));
