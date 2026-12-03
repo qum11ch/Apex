@@ -67,7 +67,34 @@ public final class jolpicaSessions {
         }
     }
 
+    /**
+     * Qualifying is read from our own database first (qualifying/{season}/{round}): it holds
+     * the real times, also the ones fixed by hand. Jolpica is asked only when the node is
+     * missing, has no times (and no manualOverride), or Firebase did not answer in time.
+     * The other sessions go to Jolpica as before.
+     */
     public static void load(
+            Context context,
+            String season,
+            String round,
+            Session session,
+            Callback callback) {
+
+        if (session == Session.QUALIFYING) {
+            qualifyingFirebase.load(season, round, results -> {
+                if (results != null && results.length() > 0) {
+                    callback.onResults(session, results);
+                } else {
+                    loadFromJolpica(context, season, round, session, callback);
+                }
+            });
+            return;
+        }
+
+        loadFromJolpica(context, season, round, session, callback);
+    }
+
+    private static void loadFromJolpica(
             Context context,
             String season,
             String round,
