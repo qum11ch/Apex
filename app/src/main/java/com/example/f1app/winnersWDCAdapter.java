@@ -2,7 +2,9 @@ package com.example.f1app;
 
 import android.content.Context;
 import android.graphics.Color;
+import android.graphics.drawable.Drawable;
 import android.util.Log;
+import android.util.TypedValue;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -10,6 +12,7 @@ import android.widget.LinearLayout;
 import android.widget.TextView;
 
 import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 import androidx.cardview.widget.CardView;
 import androidx.constraintlayout.widget.ConstraintLayout;
 import androidx.core.content.ContextCompat;
@@ -27,9 +30,22 @@ public class winnersWDCAdapter extends RecyclerView.Adapter<RecyclerView.ViewHol
     Context context;
     List<winnersWdcList> dataList;
 
+    /** A row with a scenario behind it was tapped. */
+    public interface OnDriverClick {
+        void onClick(winnersWdcList item);
+    }
 
     private static final int TYPE_DRIVER = 0;
     private static final int TYPE_SEPARATOR = 1;
+    private static final String CHEVRON = "  \u203A";
+
+    @Nullable
+    private OnDriverClick onDriverClick;
+
+    public void setOnDriverClick(@Nullable OnDriverClick listener) {
+        this.onDriverClick = listener;
+        notifyDataSetChanged();
+    }
 
     @Override
     public int getItemViewType(int position) {
@@ -121,7 +137,10 @@ public class winnersWDCAdapter extends RecyclerView.Adapter<RecyclerView.ViewHol
         dataHolder.currentPoints.setText(driverCurrentPoints);
         dataHolder.maxPoints.setText(driverMaxPoints);
 
-        bindStatus(dataHolder.status, item);
+        boolean clickable = isClickable(item);
+
+        bindStatus(dataHolder.status, item, clickable);
+        bindClick(dataHolder, item, clickable);
 
         String driverTeam = datum.getConstructorId();
 
@@ -161,12 +180,52 @@ public class winnersWDCAdapter extends RecyclerView.Adapter<RecyclerView.ViewHol
                 );
     }
 
+    /** Decided places and the fight for the open place have a scenario; the rest do not. */
+    private boolean isClickable(winnersWdcList item) {
+        int kind = item.getStatusKind();
+
+        return onDriverClick != null
+                && (kind == winnersWdcList.KIND_FIXED || kind == winnersWdcList.KIND_TEXT);
+    }
+
+    /** The ripple on the card and the listener; rows that are recycled get both reset. */
+    private void bindClick(DataHolder holder, winnersWdcList item, boolean clickable) {
+        if (!clickable) {
+            holder.itemView.setOnClickListener(null);
+            holder.itemView.setClickable(false);
+
+            if (holder.cardView != null) {
+                holder.cardView.setForeground(null);
+            }
+
+            return;
+        }
+
+        holder.itemView.setOnClickListener(v -> {
+            if (onDriverClick != null) {
+                onDriverClick.onClick(item);
+            }
+        });
+
+        if (holder.cardView != null) {
+            TypedValue value = new TypedValue();
+            context.getTheme().resolveAttribute(
+                    android.R.attr.selectableItemBackground, value, true);
+            Drawable ripple = value.resourceId == 0
+                    ? null
+                    : ContextCompat.getDrawable(context, value.resourceId);
+
+            holder.cardView.setForeground(ripple);
+        }
+    }
+
     /**
      * The right column: a green badge for decided places, the gap in points for the open
      * place, a muted dash for everyone else. Rows from an old cache have no kind and get the dash.
+     * A small chevron marks the rows that open a scenario.
      * The badge colors come from colors_wdc.xml (values and values-night).
      */
-    private void bindStatus(TextView view, winnersWdcList item) {
+    private void bindStatus(TextView view, winnersWdcList item, boolean clickable) {
         int kind = item.getStatusKind();
         String text = item.getStatusText();
 
@@ -175,7 +234,7 @@ public class winnersWDCAdapter extends RecyclerView.Adapter<RecyclerView.ViewHol
             kind = winnersWdcList.KIND_MUTED;
         }
 
-        view.setText(text);
+        view.setText(clickable ? text + CHEVRON : text);
 
         if (kind == winnersWdcList.KIND_FIXED) {
             view.setBackgroundResource(R.drawable.bg_wdc_badge_fixed);

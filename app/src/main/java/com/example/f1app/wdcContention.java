@@ -29,11 +29,21 @@ final class wdcContention {
         final List<winnersWdcList> rows;
         final int openPlace;
         final boolean finished;
+        /** Indexes in the standings of the decided places, the first place first. */
+        final int[] settledOrder;
+        /** Indexes of everyone who can still take the open place. */
+        final int[] fight;
+        /** Index of the driver who owns the open place now, -1 when there is none. */
+        final int holder;
 
-        Result(List<winnersWdcList> rows, int openPlace, boolean finished) {
+        Result(List<winnersWdcList> rows, int openPlace, boolean finished,
+               int[] settledOrder, int[] fight, int holder) {
             this.rows = rows;
             this.openPlace = openPlace;
             this.finished = finished;
+            this.settledOrder = settledOrder;
+            this.fight = fight;
+            this.holder = holder;
         }
 
         /** The state shared by the toolbar title and the button on the home screen. */
@@ -140,6 +150,11 @@ final class wdcContention {
             }
         }
 
+        // The current owner of the open place is the reference for the gaps.
+        int holder = fight.isEmpty()
+                ? -1
+                : fight.contains(openPlace - 1) ? openPlace - 1 : fight.get(0);
+
         boolean[] used = new boolean[count];
         List<winnersWdcList> result = new ArrayList<>();
         String fixed = context.getString(R.string.wdc_x_status_fixed);
@@ -161,9 +176,6 @@ final class wdcContention {
         if (!fight.isEmpty()) {
             result.add(winnersWdcList.header(
                     context.getString(R.string.wdc_section_fight_format, openPlace)));
-
-            // The current owner of the open place is the reference for the gaps.
-            int holder = fight.contains(openPlace - 1) ? openPlace - 1 : fight.get(0);
 
             for (int index : fight) {
                 used[index] = true;
@@ -206,7 +218,18 @@ final class wdcContention {
             }
         }
 
-        return new Result(result, openPlace, count > 0 && fight.isEmpty());
+        return new Result(result, openPlace, count > 0 && fight.isEmpty(),
+                toArray(settled), toArray(fight), holder);
+    }
+
+    private static int[] toArray(List<Integer> list) {
+        int[] out = new int[list.size()];
+
+        for (int i = 0; i < out.length; i++) {
+            out[i] = list.get(i);
+        }
+
+        return out;
     }
 
     private static driversWDCPointsList copy(
