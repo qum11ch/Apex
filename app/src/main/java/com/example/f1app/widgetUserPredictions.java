@@ -361,7 +361,7 @@ final class widgetUserPredictions {
         ref.addListenerForSingleValueEvent(new ValueEventListener() {
             @Override
             public void onDataChange(@NonNull DataSnapshot snapshot) {
-                Integer rank = snapshot.getValue(Integer.class);
+                Integer rank = safeValue.integerAt(snapshot);
 
                 try {
                     data.put(name, rank == null ? 0 : rank);
