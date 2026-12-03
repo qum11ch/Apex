@@ -53,10 +53,12 @@ public class seasonResultsRepositoryTest {
     }
 
     @Test
-    public void onlySeasonsFrom2023AreSupported() {
+    public void onlySeasonsFrom2021AreSupported() {
+        assertTrue(seasonResultsRepository.supported("2021"));
+        assertTrue(seasonResultsRepository.supported("2022"));
         assertTrue(seasonResultsRepository.supported("2023"));
         assertTrue(seasonResultsRepository.supported("2026"));
-        assertFalse(seasonResultsRepository.supported("2022"));
+        assertFalse(seasonResultsRepository.supported("2020"));
         assertFalse(seasonResultsRepository.supported("20230"));
         assertFalse(seasonResultsRepository.supported("abcd"));
         assertFalse(seasonResultsRepository.supported(null));
