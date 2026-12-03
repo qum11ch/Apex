@@ -10,6 +10,7 @@ import android.content.Intent;
 import android.content.SharedPreferences;
 import android.os.Binder;
 import android.os.Build;
+import android.os.Bundle;
 import android.os.IBinder;
 import android.util.Log;
 
@@ -22,6 +23,8 @@ import java.time.Instant;
 import java.util.concurrent.TimeUnit;
 
 public class BootService extends Service {
+    static final String ACTION_NOTIFY = "TAKE_THIS_NOTIFICATION_RIGHT_NOW";
+
     private final IBinder mBinder = new LocalBinder();
 
     public class LocalBinder extends Binder {
@@ -86,8 +89,20 @@ public class BootService extends Service {
                             pushNotification(app, race[0], race[1], circuitId, start - leadMillis,
                                     eventKey, true, start, leadMinutes, iterator);
                         }
-                        if (end + afterEndMillis - now >= -100) {
-                            pushNotification(app, race[0], race[1], circuitId, end + afterEndMillis,
+
+                        sessionEndPolicy.Policy policy = sessionEndPolicy.of(eventKey);
+
+                        if (policy == null) {
+                            // a session type we do not know: the old timing
+                            if (end + afterEndMillis - now >= -100) {
+                                pushNotification(app, race[0], race[1], circuitId,
+                                        end + afterEndMillis, eventKey, false, start,
+                                        leadMinutes, iterator + 1);
+                            }
+                        } else if (start + policy.deadlineMs - now >= -100) {
+                            // the early alarm; NotifyReceiver checks the results and re-arms itself
+                            pushNotification(app, race[0], race[1], circuitId,
+                                    sessionEndPolicy.firstAlarmAt(now, start, policy),
                                     eventKey, false, start, leadMinutes, iterator + 1);
                         }
                     } catch (RuntimeException error) {
@@ -109,7 +124,7 @@ public class BootService extends Service {
                                          boolean start, long startMillis,
                                          int leadMinutes, int iterator) {
         Intent intent = new Intent(app, NotifyReceiver.class);
-        intent.setAction("TAKE_THIS_NOTIFICATION_RIGHT_NOW");
+        intent.setAction(ACTION_NOTIFY);
         intent.putExtra("season", season);
         intent.putExtra("raceName", raceName);
         intent.putExtra("circuitId", circuitId);
@@ -119,7 +134,24 @@ public class BootService extends Service {
         intent.putExtra("leadMinutes", leadMinutes);
         intent.putExtra("notificationId", 1000 + iterator);
 
-        PendingIntent pending = PendingIntent.getBroadcast(app, iterator,
+        schedule(app, intent, iterator, when);
+    }
+
+    /**
+     * Arms the same alarm again (same request code, same extras), so that
+     * reminderSettings.cancelAll still finds and cancels it.
+     */
+    static void armAgain(Context context, Bundle extras, int requestCode, long when) {
+        Context app = context.getApplicationContext();
+        Intent intent = new Intent(app, NotifyReceiver.class);
+        intent.setAction(ACTION_NOTIFY);
+        intent.putExtras(extras);
+
+        schedule(app, intent, requestCode, when);
+    }
+
+    private static void schedule(Context app, Intent intent, int requestCode, long when) {
+        PendingIntent pending = PendingIntent.getBroadcast(app, requestCode,
                 intent, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
 
         AlarmManager alarms = (AlarmManager) app.getSystemService(Context.ALARM_SERVICE);
