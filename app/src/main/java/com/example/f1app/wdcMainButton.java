@@ -9,7 +9,6 @@ import android.widget.TextView;
 import androidx.annotation.NonNull;
 import androidx.recyclerview.widget.RecyclerView;
 
-import com.android.volley.Request;
 import com.google.firebase.database.DataSnapshot;
 import com.google.firebase.database.DatabaseError;
 import com.google.firebase.database.DatabaseReference;
@@ -185,39 +184,33 @@ final class wdcMainButton {
                 });
     }
 
+    /** The drivers table: our own protocols first, Jolpica when they are not complete. */
     private static void loadStandings(Activity activity, TextView button,
                                       String season, int maxPoints) {
 
-        String url = "https://api.jolpi.ca/ergast/f1/" + season + "/driverstandings/?format=json";
+        standingsRepository.load(standingsRepository.Kind.DRIVERS, season, null, table -> {
+            if (table == null || activity.isFinishing() || activity.isDestroyed()) {
+                // the button keeps its text
+                return;
+            }
 
-        apiQueue.get().add(new cachedJsonRequest(
-                Request.Method.GET,
-                url,
-                null,
-                response -> {
-                    try {
-                        List<driversWDCPointsList> standings =
-                                wdcStandings.parse(response, season, maxPoints);
+            try {
+                List<driversWDCPointsList> standings =
+                        wdcStandings.parse(table.json, season, maxPoints);
 
-                        if (standings.isEmpty()) {
-                            return;
-                        }
+                if (standings.isEmpty()) {
+                    return;
+                }
 
-                        Context app = activity.getApplicationContext();
-                        wdcContention.Result result =
-                                wdcContention.analyze(app, standings, maxPoints);
+                Context app = activity.getApplicationContext();
+                wdcContention.Result result =
+                        wdcContention.analyze(app, standings, maxPoints);
 
-                        remember(app, season, result);
-
-                        if (!activity.isFinishing() && !activity.isDestroyed()) {
-                            button.setText(result.label(activity));
-                        }
-                    } catch (JSONException | NumberFormatException ignored) {
-                        // the button keeps its text
-                    }
-                },
-                error -> {
-                    // the button keeps its text
-                }));
+                remember(app, season, result);
+                button.setText(result.label(activity));
+            } catch (JSONException | NumberFormatException ignored) {
+                // the button keeps its text
+            }
+        });
     }
 }
