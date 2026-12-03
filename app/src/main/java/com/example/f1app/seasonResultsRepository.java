@@ -31,7 +31,7 @@ import java.util.concurrent.atomic.AtomicInteger;
  */
 final class seasonResultsRepository {
 
-    static final int FIRST_SEASON = 2023;
+    static final int FIRST_SEASON = 2021;
 
     interface Callback {
         void onLoaded(@Nullable Data data);
