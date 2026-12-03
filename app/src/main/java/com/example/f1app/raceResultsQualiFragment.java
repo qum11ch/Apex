@@ -20,7 +20,6 @@ import com.android.volley.toolbox.JsonObjectRequest;
 import com.facebook.shimmer.ShimmerFrameLayout;
 
 import org.json.JSONArray;
-import org.json.JSONException;
 import org.json.JSONObject;
 
 import java.util.ArrayList;
@@ -79,7 +78,26 @@ public class raceResultsQualiFragment extends Fragment {
         sessionWeatherBinder.bind(this, view.findViewById(R.id.sessionWeather), "quali_event");
     }
 
+    /** Our own database first (it has the real times), Jolpica only when it has nothing usable. */
     public void getQualiData(String circuitId, String season){
+        qualifyingFirebase.loadForCircuit(season, circuitId, races -> {
+            if (!isAdded()) {
+                return;
+            }
+
+            if (races != null && !races.isEmpty()) {
+                for (JSONArray race : races) {
+                    bindRace(race, season);
+                }
+
+                finishList();
+            } else {
+                getQualiDataFromJolpica(circuitId, season);
+            }
+        });
+    }
+
+    private void getQualiDataFromJolpica(String circuitId, String season){
         RequestQueue queue = apiQueue.get();
         String url2 = "https://api.jolpi.ca/ergast/f1/" + season + "/circuits/" + circuitId + "/qualifying/?format=json";
         JsonObjectRequest jsonObjectRequest2 = new cachedJsonRequest(
@@ -87,59 +105,95 @@ public class raceResultsQualiFragment extends Fragment {
                 url2,
                 null,
                 response -> {
+                    if (!isAdded()) {
+                        return;
+                    }
+
                     try {
-                        JSONObject MRData = response.getJSONObject("MRData");
-                        JSONObject RaceTable = MRData.getJSONObject("RaceTable");
-                        JSONArray Races = RaceTable.getJSONArray("Races");
-                        for(int i = 0; i < Races.length(); i++) {
-                            JSONArray QualifyingResults = Races.getJSONObject(i)
-                                    .getJSONArray("QualifyingResults");
-                            List<sessionAnalytics.QualiEntry> analyticsEntries = new ArrayList<>();
-                            for (int j = 0; j < QualifyingResults.length(); j++) {
-                                JSONObject Result = QualifyingResults.getJSONObject(j);
-                                String position = Result.getString("position");
-                                String driverCode = Result.getJSONObject("Driver")
-                                        .getString("code");
-                                String constructorId = Result.getJSONObject("Constructor")
-                                        .getString("constructorId");
-                                String Q1 = Result.getString("Q1");
-                                String Q2, Q3;
-                                if (Result.has("Q2")){
-                                    Q2 = Result.getString("Q2");
-                                }else{
-                                    Q2 = "--";
-                                }
-                                if (Result.has("Q3")){
-                                    Q3 = Result.getString("Q3");
-                                }else{
-                                    Q3 = "--";
-                                }
-                                raceResultsQualiData results = new raceResultsQualiData(position,
-                                        constructorId, driverCode, Q1, Q2, Q3, season);
-                                datum.add(results);
+                        JSONObject data = response.optJSONObject("MRData");
+                        JSONObject table = data == null ? null : data.optJSONObject("RaceTable");
+                        JSONArray races = table == null ? null : table.optJSONArray("Races");
 
-                                analyticsEntries.add(new sessionAnalytics.QualiEntry(
-                                        driverCode,
-                                        constructorId,
-                                        Q1,
-                                        Q2,
-                                        Q3,
-                                        sessionAnalytics.parseInt(position)
-                                ));
+                        for (int i = 0; races != null && i < races.length(); i++) {
+                            JSONObject race = races.optJSONObject(i);
+                            JSONArray results = race == null
+                                    ? null : race.optJSONArray("QualifyingResults");
+
+                            if (results != null) {
+                                bindRace(results, season);
                             }
-
-                            if (isAdded() && getContext() != null) {
-                                sessionStripBinder.bind(this, sessionStrip,
-                                        sessionAnalytics.forQuali(requireContext(), analyticsEntries));
-                            }
-
-                            hideShimmer(recyclerView, shimmerFrameLayout);
-                            adapter.notifyItemChanged(datum.size() - 1);
                         }
-                    } catch (JSONException e) {
+                    } catch (RuntimeException e) {
                         e.printStackTrace();
                     }
-                }, error -> Toast.makeText(requireContext(), error.getMessage(), Toast.LENGTH_SHORT).show());
+
+                    // the shimmer goes off even when the list is empty or broken
+                    finishList();
+                }, error -> {
+                    if (!isAdded()) {
+                        return;
+                    }
+
+                    if (getContext() != null) {
+                        Toast.makeText(requireContext(), error.getMessage(), Toast.LENGTH_SHORT).show();
+                    }
+
+                    finishList();
+                });
         queue.add(jsonObjectRequest2);
+    }
+
+    /** One weekend: the rows of the tab and the strip above them. Missing times stay empty. */
+    private void bindRace(JSONArray results, String season) {
+        List<sessionAnalytics.QualiEntry> analyticsEntries = new ArrayList<>();
+
+        for (int j = 0; j < results.length(); j++) {
+            JSONObject result = results.optJSONObject(j);
+
+            if (result == null) {
+                continue;
+            }
+
+            JSONObject driver = result.optJSONObject("Driver");
+            JSONObject constructor = result.optJSONObject("Constructor");
+
+            String position = result.optString("position", String.valueOf(j + 1));
+            String driverCode = driver == null ? "" : driver.optString("code", "");
+            String constructorId = constructor == null
+                    ? "" : constructor.optString("constructorId", "");
+
+            String q1 = result.optString("Q1", "");
+            String q2 = result.has("Q2") ? result.optString("Q2", "") : "--";
+            String q3 = result.has("Q3") ? result.optString("Q3", "") : "--";
+
+            datum.add(new raceResultsQualiData(position, constructorId, driverCode,
+                    q1, q2, q3, season));
+
+            analyticsEntries.add(new sessionAnalytics.QualiEntry(
+                    driverCode,
+                    constructorId,
+                    q1,
+                    q2,
+                    q3,
+                    sessionAnalytics.parseInt(position)
+            ));
+        }
+
+        if (isAdded() && getContext() != null) {
+            sessionStripBinder.bind(this, sessionStrip,
+                    sessionAnalytics.forQuali(requireContext(), analyticsEntries));
+        }
+    }
+
+    private void finishList() {
+        if (!isAdded() || recyclerView == null) {
+            return;
+        }
+
+        hideShimmer(recyclerView, shimmerFrameLayout);
+
+        if (!datum.isEmpty()) {
+            adapter.notifyItemChanged(datum.size() - 1);
+        }
     }
 }
