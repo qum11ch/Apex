@@ -117,7 +117,8 @@ final class racePodiumBlock {
 
         boolean any = false;
 
-        any |= fill(tilePole, factPole, s.pole, s.poleTime.isEmpty() ? "\u2014" : s.poleTime);
+        // no pole time: the tile shows the name only, there is no dash under it
+        any |= fill(tilePole, factPole, s.pole, s.poleTime);
         any |= fill(tileFastest, factFastest, s.fastest, s.fastestTime);
         any |= fill(tileClimber, factClimber, s.climber, s.climberRoute);
 

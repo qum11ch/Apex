@@ -381,7 +381,8 @@ final class sessionAnalytics {
     /**
      * One card per constructor. The winner of the duel is always the driver with the
      * better final position. Teams are ordered by their best result: Q3 first (by Q3
-     * time), then Q2, then Q1. Each card has exactly one pill.
+     * time), then Q2, then Q1. Each card has exactly one pill. A team whose drivers have
+     * no times at all still gets a card: the places only, at the end of the list.
      */
     private static List<sessionPassport.TeamDuel> buildTeamDuels(
             Context context, List<QualiEntry> sorted) {
@@ -417,6 +418,14 @@ final class sessionAnalytics {
             int best = Math.max(reachedA, reachedB);
 
             if (best == 0) {
+                // The API knows the order but has no times yet: the places only.
+                sessionPassport.TeamDuel fallback =
+                        positionOnlyDuel(context, item.getKey(), a, b);
+
+                if (fallback != null) {
+                    drafts.add(new Draft(fallback, 0, Double.NaN));
+                }
+
                 continue;
             }
 
@@ -489,6 +498,37 @@ final class sessionAnalytics {
         }
 
         return result;
+    }
+
+    /**
+     * The card of a team with no times at all: "RUS \u00b7 P1 vs P2", no seconds.
+     * Null when even the places are unknown.
+     */
+    private static sessionPassport.TeamDuel positionOnlyDuel(
+            Context context, String constructorId, QualiEntry a, QualiEntry b) {
+
+        if (a.position <= 0) {
+            return null;
+        }
+
+        sessionPassport.TeamDuel duel = new sessionPassport.TeamDuel(
+                constructorId, teamName(constructorId), DASH);
+
+        if (b == null || b.position <= 0) {
+            duel.lines.add(driverLine(a, 0));
+            return duel;
+        }
+
+        QualiEntry winner = beats(a, b) ? a : b;
+        QualiEntry loser = winner == a ? b : a;
+
+        duel.lines.add(driverLine(winner, 0));
+        duel.lines.add(driverLine(loser, 0));
+        duel.pills.add(winner.code + DOT
+                + context.getString(R.string.session_x_vs,
+                "P" + winner.position, "P" + loser.position));
+
+        return duel;
     }
 
     /**

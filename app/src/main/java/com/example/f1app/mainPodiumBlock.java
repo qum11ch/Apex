@@ -130,7 +130,8 @@ final class mainPodiumBlock {
             return;
         }
 
-        poleValue.setText(withDetail(pole, poleTime == null || poleTime.isEmpty() ? "\u2014" : poleTime));
+        // no time: the second line is not shown at all, there is no dash in its place
+        poleValue.setText(withDetail(pole, poleTime));
         fastestValue.setText(withDetail(fastest, fastestTime));
         stats.setVisibility(View.VISIBLE);
     }
