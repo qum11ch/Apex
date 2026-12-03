@@ -13,15 +13,21 @@ import androidx.recyclerview.widget.RecyclerView;
 
 import com.google.firebase.database.DataSnapshot;
 import com.google.firebase.database.DatabaseError;
-import com.google.firebase.database.DatabaseReference;
 import com.google.firebase.database.FirebaseDatabase;
 import com.google.firebase.database.ValueEventListener;
 
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 
 public class raceResultsRaceAdapter extends RecyclerView.Adapter<raceResultsRaceAdapter.DataHolder>{
     Activity context;
     List<raceResultsRaceData> dataList;
+
+    /** constructors/ of the database as normalized key -> #RRGGBB; null until it was read once. */
+    private static Map<String, String> colorCache;
+    private static boolean colorsLoading;
+    private static final List<Runnable> WAITING = new ArrayList<>();
 
     public raceResultsRaceAdapter(Activity context , List<raceResultsRaceData> datum){
         this.context = context;
@@ -44,35 +50,64 @@ public class raceResultsRaceAdapter extends RecyclerView.Adapter<raceResultsRace
         String mDriverPosition = datum.getDriverPosition();
         String mTime = datum.getDriverTime();
         String mPoints = datum.getDriverPoints();
-        String mSeason = datum.getSeason();
 
         holder.driverCode.setText(mDriverCode);
         holder.driver_placement.setText(mDriverPosition);
         holder.driver_time.setText(mTime);
         holder.driverPoints.setText(mPoints);
 
+        // red_bull, redbull and RedBull are one team; a team without a color is grey, not a crash
+        final String teamKey = constructorColor.normalize(mDriverTeam);
+        holder.line.setTag(teamKey);
+        holder.line.setBackgroundColor(
+                Color.parseColor(constructorColor.hex(colorCache, mDriverTeam)));
 
-        int year = Integer.parseInt(mSeason);
+        if (colorCache == null) {
+            withColors(() -> {
+                // the row may have been reused for another driver while the colors were read
+                if (teamKey.equals(holder.line.getTag())) {
+                    holder.line.setBackgroundColor(
+                            Color.parseColor(constructorColor.hex(colorCache, mDriverTeam)));
+                }
+            });
+        }
+    }
 
-        if (year >= 2024){
-            if(mDriverTeam.equals("sauber")){
-                String teamColor = "#01E801";
-                holder.line.setBackgroundColor(Color.parseColor(teamColor));
-            }else{
-                DatabaseReference rootRef = FirebaseDatabase.getInstance().getReference();
-                rootRef.child("constructors/" + mDriverTeam).addListenerForSingleValueEvent(new ValueEventListener() {
+    /** Reads constructors/ once for the whole app run; every waiting row is painted afterwards. */
+    private static void withColors(Runnable whenReady) {
+        WAITING.add(whenReady);
+
+        if (colorsLoading) {
+            return;
+        }
+
+        colorsLoading = true;
+
+        FirebaseDatabase.getInstance().getReference().child("constructors")
+                .addListenerForSingleValueEvent(new ValueEventListener() {
                     @Override
                     public void onDataChange(@NonNull DataSnapshot snapshot) {
-                        String teamColor = "#" + snapshot.child("color").getValue(String.class);
-                        holder.line.setBackgroundColor(Color.parseColor(teamColor));
+                        colorCache = constructorColor.index(snapshot.getValue());
+                        finishColors();
                     }
 
                     @Override
                     public void onCancelled(@NonNull DatabaseError error) {
-                        Log.e("raceResultsRaceAdapter: Fatal error in Firebase getting team color", " " + error.getMessage());
+                        Log.e("raceResultsRaceAdapter", "Reading the team colors failed: "
+                                + error.getMessage());
+                        finishColors();
                     }
                 });
-            }
+    }
+
+    private static void finishColors() {
+        colorsLoading = false;
+
+        List<Runnable> ready = new ArrayList<>(WAITING);
+        WAITING.clear();
+
+        for (Runnable runnable : ready) {
+            runnable.run();
         }
     }
 
