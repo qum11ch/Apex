@@ -25,9 +25,6 @@ import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 import androidx.swiperefreshlayout.widget.SwipeRefreshLayout;
 
-import com.android.volley.Request;
-import com.android.volley.RequestQueue;
-import com.android.volley.toolbox.JsonObjectRequest;
 import com.facebook.shimmer.ShimmerFrameLayout;
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.auth.FirebaseUser;
@@ -381,18 +378,41 @@ public class driversStandingsActivity extends AppCompatActivity {
         }
     }
 
+    /** The code of the driver; without one (an own protocol that has none) the first letters of the family name. */
+    private static String codeOf(JSONObject driver, String familyName) {
+        String code = driver.optString("code", "").trim();
+
+        if (!code.isEmpty()) {
+            return code;
+        }
+
+        String letters = familyName.replaceAll("[^A-Za-z]", "").toUpperCase(java.util.Locale.ROOT);
+
+        return letters.substring(0, Math.min(3, letters.length()));
+    }
+
     public void getStanding(String currentSeason, boolean silent){
         final int token = ++loadToken;
         if (silent) {
             cachedList.beginReload(datum);
         }
-        RequestQueue queue = apiQueue.get();
-        String url2 = "https://api.jolpi.ca/ergast/f1/" + currentSeason + "/driverstandings/?format=json";
-        JsonObjectRequest jsonObjectRequest2 = new cachedJsonRequest(
-                Request.Method.GET,
-                url2,
-                null,
-                response -> {
+        standingsRepository.load(standingsRepository.Kind.DRIVERS, currentSeason, null,
+                table -> {
+                    if (table == null) {
+                        if (token != loadToken) return;
+                        swipeLayout.setRefreshing(false);
+                        if (!datum.isEmpty()) {
+                            hideShimmer(recyclerView, shimmerFrameLayout); // bring the old list back
+                        }
+                        Toast.makeText(driversStandingsActivity.this,
+                                getString(R.string.smth_wrong_text), Toast.LENGTH_SHORT).show();
+                        return;
+                    }
+
+                    if (isFinishing() || isDestroyed()) return;
+
+                    final JSONObject response = table.json;
+
                     try {
                         JSONObject MRData = response.getJSONObject("MRData");
                         String total = MRData.getString("total");
@@ -409,11 +429,17 @@ public class driversStandingsActivity extends AppCompatActivity {
                                             .getJSONObject("Driver").getString("givenName");
                                     String driverFamilyName = DriverStandings.getJSONObject(j)
                                             .getJSONObject("Driver").getString("familyName");
-                                    String driverCode = DriverStandings.getJSONObject(j)
-                                            .getJSONObject("Driver").getString("code");
+                                    String driverCode = codeOf(DriverStandings.getJSONObject(j)
+                                            .getJSONObject("Driver"), driverFamilyName);
                                     JSONArray Constructors = DriverStandings.getJSONObject(j).getJSONArray("Constructors");
-                                    String constructorsName = Constructors.getJSONObject(Constructors.length() - 1).getString("name");
-                                    String constructorId = Constructors.getJSONObject(Constructors.length() - 1).getString("constructorId");
+                                    String constructorsName = "";
+                                    String constructorId = "";
+
+                                    if (Constructors.length() > 0) {
+                                        JSONObject lastTeam = Constructors.getJSONObject(Constructors.length() - 1);
+                                        constructorsName = lastTeam.getString("name");
+                                        constructorId = lastTeam.getString("constructorId");
+                                    }
 
                                     if (currentSeason.equals("2026") && driverCode.toLowerCase().equals("law")){
                                         constructorId = "rb";
@@ -428,10 +454,14 @@ public class driversStandingsActivity extends AppCompatActivity {
                                     smth.setTeamColor(teamColors.get(teamKey)); // known colour: no grey flash
 
                                     if (smth.getTeamColor() == null) {
-                                        teamColors.fetch(rootRef, teamKey, color -> {
-                                            smth.setTeamColor(color != null ? color : "#ffffff");
-                                            adapter.notifyDataSetChanged();
-                                        });
+                                        if (teamKey.isEmpty()) {
+                                            smth.setTeamColor("#ffffff");
+                                        } else {
+                                            teamColors.fetch(rootRef, teamKey, color -> {
+                                                smth.setTeamColor(color != null ? color : "#ffffff");
+                                                adapter.notifyDataSetChanged();
+                                            });
+                                        }
                                     }
 
                                     if (token == loadToken) {
@@ -511,18 +541,9 @@ public class driversStandingsActivity extends AppCompatActivity {
                             });
                         }
                     } catch (JSONException e) {
-                        Log.e("driverStandingsError", e.getMessage());
+                        Log.e("driverStandingsError", String.valueOf(e.getMessage()));
                     }
-                }, error -> {
-                    if (token != loadToken) return;
-                    swipeLayout.setRefreshing(false);
-                    if (!datum.isEmpty()) {
-                        hideShimmer(recyclerView, shimmerFrameLayout); // bring the old list back
-                    }
-                    Toast.makeText(driversStandingsActivity.this,
-                            getString(R.string.smth_wrong_text), Toast.LENGTH_SHORT).show();
                 });
-        queue.add(jsonObjectRequest2);
     }
 
 }
