@@ -26,6 +26,10 @@ import java.util.PriorityQueue;
  * and answers 429 above that. Network requests go one by one with a pause; what is already in the disk
  * cache goes out at once; a failed request is repeated. Constructors' standings (priority 0) go before
  * drivers' standings (priority 1). Everything runs on the main thread.
+ *
+ * The two points tables of a season (driverStandings, constructorStandings) are not asked from Jolpica
+ * directly: standingsRepository answers them from our own protocols (RTDB) and goes to Jolpica only
+ * when the protocols are not complete. Only a COMPLETE table is remembered for the session.
  */
 final class jolpicaSeasons {
 
@@ -68,20 +72,44 @@ final class jolpicaSeasons {
     }
 
     static void driverStandings(int year, Callback callback) {
-        get(url(year, "driverstandings"), 1, callback);
+        standings(standingsRepository.Kind.DRIVERS, year, callback);
     }
 
     static void constructorStandings(int year, Callback callback) {
-        get(url(year, "constructorstandings"), 0, callback);
+        standings(standingsRepository.Kind.CONSTRUCTORS, year, callback);
+    }
+
+    /** One table of a season: the same table asked twice at once is loaded once. */
+    private static void standings(standingsRepository.Kind kind, int year, Callback callback) {
+        final String key = "standings/" + kind + "/" + year;
+        JSONObject known = MEMORY.get(key);
+
+        if (known != null) {
+            callback.onResult(known);
+            return;
+        }
+
+        List<Callback> waiting = WAITING.get(key);
+
+        if (waiting != null) {
+            waiting.add(callback);
+            return;
+        }
+
+        waiting = new ArrayList<>();
+        waiting.add(callback);
+        WAITING.put(key, waiting);
+
+        standingsRepository.load(kind, String.valueOf(year), null, table -> {
+            boolean complete = table != null && table.quality == dataChain.Quality.COMPLETE;
+
+            finish(key, table == null ? null : table.json, complete);
+        });
     }
 
     static void constructorSeasons(String constructorId, Callback callback) {
         get("https://api.jolpi.ca/ergast/f1/constructors/" + constructorId
                 + "/seasons/?format=json&limit=100", 0, callback);
-    }
-
-    private static String url(int year, String table) {
-        return "https://api.jolpi.ca/ergast/f1/" + year + "/" + table + "/?format=json";
     }
 
     private static void get(String url, int priority, Callback callback) {
@@ -172,11 +200,16 @@ final class jolpicaSeasons {
     }
 
     private static void finish(String url, JSONObject response) {
-        if (response != null) {
-            MEMORY.put(url, response);
+        finish(url, response, true);
+    }
+
+    /** remember: keep the answer for the session; a partial table is delivered but asked again later. */
+    private static void finish(String key, JSONObject response, boolean remember) {
+        if (response != null && remember) {
+            MEMORY.put(key, response);
         }
 
-        List<Callback> waiting = WAITING.remove(url);
+        List<Callback> waiting = WAITING.remove(key);
 
         if (waiting != null) {
             for (Callback callback : waiting) {
