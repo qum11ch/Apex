@@ -260,13 +260,9 @@ final class standingsCalculator {
         return used;
     }
 
-    /** The winner and every driver whose status is plain "Finished" must have a time. */
+    /** The rule is shared with the screens of one race: see sessionTimeCheck. */
     private static boolean needsTime(Row row) {
-        if (row.position == 1) {
-            return true;
-        }
-
-        return row.position > 1 && row.status != null && row.status.trim().equalsIgnoreCase("Finished");
+        return sessionTimeCheck.needsTime(row.position, row.status);
     }
 
     private static void add(Tally tally, int round, long cents, boolean race, int place) {
