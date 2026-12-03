@@ -77,8 +77,35 @@ final class futureHeaderInfo {
         ((TextView) root.findViewById(R.id.infoPoleCaption))
                 .setText(context.getString(R.string.info_pole_prev, String.valueOf(previous)));
 
-        String base = BASE + previous + "/circuits/" + circuitId;
+        final Context app = context.getApplicationContext();
 
+        // the past season never changes: a saved answer is shown at once, no request at all
+        prevYearSummary.Summary cached = prevYearSummary.cached(app, previous, circuitId);
+
+        if (cached != null) {
+            showWinner(root, cached);
+            showPole(root, cached);
+            setSubtitle(context, root, circuit, cached.laps);
+            return;
+        }
+
+        final prevYearSummary.Summary found = new prevYearSummary.Summary();
+        final String base = BASE + previous + "/circuits/" + circuitId;
+
+        // the pole: our database first, Jolpica only when the node has no pole with a time
+        prevYearSummary.loadPole(String.valueOf(previous), circuitId, pole -> {
+            if (pole != null) {
+                found.poleDriver = pole.poleDriver;
+                found.poleTeam = pole.poleTeam;
+                found.poleTime = pole.poleTime;
+                showPole(root, found);
+                prevYearSummary.store(app, previous, circuitId, found);
+            } else {
+                loadPoleFromJolpica(root, base, found, app, previous, circuitId);
+            }
+        });
+
+        // the winner (and the laps) are not in our database: Jolpica, once per circuit
         apiQueue.get().add(new cachedJsonRequest(Request.Method.GET,
                 base + "/results/1/?format=json", null,
                 response -> {
@@ -90,14 +117,21 @@ final class futureHeaderInfo {
                     }
 
                     JSONObject constructor = winner.optJSONObject("Constructor");
-                    setCard(root, R.id.infoWinnerValue, R.id.infoWinnerSub,
-                            driver.optString("familyName", DASH),
-                            constructor == null ? "" : constructor.optString("name"));
-                    setSubtitle(context, root, circuit, winner.optInt("laps"));
+
+                    found.winnerDriver = driver.optString("familyName", "");
+                    found.winnerTeam = constructor == null ? "" : constructor.optString("name");
+                    found.laps = winner.optInt("laps");
+
+                    showWinner(root, found);
+                    setSubtitle(context, root, circuit, found.laps);
+                    prevYearSummary.store(app, previous, circuitId, found);
                 },
                 error -> {
                 }));
+    }
 
+    private static void loadPoleFromJolpica(View root, String base, prevYearSummary.Summary found,
+                                            Context app, int previous, String circuitId) {
         apiQueue.get().add(new cachedJsonRequest(Request.Method.GET,
                 base + "/qualifying/?format=json", null,
                 response -> {
@@ -108,16 +142,31 @@ final class futureHeaderInfo {
                         return;
                     }
 
-                    String time = pole.optString("Q3");
+                    JSONObject constructor = pole.optJSONObject("Constructor");
 
-                    if (time.isEmpty()) time = pole.optString("Q2");
-                    if (time.isEmpty()) time = pole.optString("Q1");
+                    found.poleDriver = driver.optString("familyName", "");
+                    found.poleTeam = constructor == null ? "" : constructor.optString("name");
+                    found.poleTime = prevYearSummary.bestTime(
+                            pole.optString("Q1"), pole.optString("Q2"), pole.optString("Q3"));
 
-                    setCard(root, R.id.infoPoleValue, R.id.infoPoleSub,
-                            driver.optString("familyName", DASH), time);
+                    showPole(root, found);
+                    prevYearSummary.store(app, previous, circuitId, found);
                 },
                 error -> {
                 }));
+    }
+
+    private static void showWinner(View root, prevYearSummary.Summary summary) {
+        setCard(root, R.id.infoWinnerValue, R.id.infoWinnerSub,
+                summary.winnerDriver.isEmpty() ? DASH : summary.winnerDriver,
+                summary.winnerTeam);
+    }
+
+    /** No time: the name only, the second line is hidden. */
+    private static void showPole(View root, prevYearSummary.Summary summary) {
+        setCard(root, R.id.infoPoleValue, R.id.infoPoleSub,
+                summary.poleDriver.isEmpty() ? DASH : summary.poleDriver,
+                summary.poleTime);
     }
 
     private static JSONObject firstOf(JSONObject response, String listName) {
