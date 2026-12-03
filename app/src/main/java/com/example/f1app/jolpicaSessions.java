@@ -71,7 +71,12 @@ public final class jolpicaSessions {
      * Qualifying is read from our own database first (qualifying/{season}/{round}): it holds
      * the real times, also the ones fixed by hand. Jolpica is asked only when the node is
      * missing, has no times (and no manualOverride), or Firebase did not answer in time.
-     * The other sessions go to Jolpica as before.
+     *
+     * A race and a sprint are read from our own database first too (raceResults and
+     * sprintResults, see raceSessionFirebase). The answer is used at once only when it is
+     * COMPLETE: every winner and every classified "Finished" driver has a finish time. When a
+     * time is missing, Jolpica is asked first, so such a driver is never shown as one who did
+     * not finish; our own answer is kept for the case that Jolpica has nothing or fails.
      */
     public static void load(
             Context context,
@@ -91,7 +96,35 @@ public final class jolpicaSessions {
             return;
         }
 
-        loadFromJolpica(context, season, round, session, callback);
+        raceSessionFirebase.load(season, round, session == Session.SPRINT, ours -> {
+            if (ours != null && ours.complete) {
+                callback.onResults(session, ours.results);
+                return;
+            }
+
+            if (ours == null) {
+                loadFromJolpica(context, season, round, session, callback);
+                return;
+            }
+
+            // A finish time is missing: Jolpica first, our own answer as the last resort.
+            loadFromJolpica(context, season, round, session, new Callback() {
+                @Override
+                public void onResults(Session s, JSONArray results) {
+                    callback.onResults(s, results);
+                }
+
+                @Override
+                public void onNoResults(Session s) {
+                    callback.onResults(s, ours.results);
+                }
+
+                @Override
+                public void onError(Session s, Exception error) {
+                    callback.onResults(s, ours.results);
+                }
+            });
+        });
     }
 
     private static void loadFromJolpica(
@@ -166,6 +199,8 @@ public final class jolpicaSessions {
         synchronized (CACHE) {
             CACHE.clear();
         }
+
+        raceSessionFirebase.invalidate();
     }
 
     /** False only for a qualifying list where nobody has a Q1, Q2 or Q3 time (only the order is known). */
