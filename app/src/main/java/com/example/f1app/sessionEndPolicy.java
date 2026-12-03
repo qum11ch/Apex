@@ -20,17 +20,25 @@ final class sessionEndPolicy {
         final String endpoint;
         /** The array with the classification inside the race object. */
         final String array;
+        /** Extra OpenF1 race_control filter for the chequered flag, null: do not ask OpenF1. */
+        final String openF1Filter;
 
-        Policy(long firstCheckMs, long deadlineMs, long offlineMs, String endpoint, String array) {
+        Policy(long firstCheckMs, long deadlineMs, long offlineMs,
+               String endpoint, String array, String openF1Filter) {
             this.firstCheckMs = firstCheckMs;
             this.deadlineMs = deadlineMs;
             this.offlineMs = offlineMs;
             this.endpoint = endpoint;
             this.array = array;
+            this.openF1Filter = openF1Filter;
         }
 
         boolean checksResults() {
             return endpoint != null;
+        }
+
+        boolean usesOpenF1() {
+            return openF1Filter != null;
         }
     }
 
@@ -39,7 +47,7 @@ final class sessionEndPolicy {
 
     private static Policy fixed(long minutes) {
         long ms = minutes * MINUTE_MS;
-        return new Policy(ms, ms, ms, null, null);
+        return new Policy(ms, ms, ms, null, null, null);
     }
 
     /** Null for a session this class does not know: the caller keeps the old timing. */
@@ -51,13 +59,14 @@ final class sessionEndPolicy {
         switch (eventKey) {
             case "race_event":
                 return new Policy(75 * MINUTE_MS, 150 * MINUTE_MS, 105 * MINUTE_MS,
-                        "results", "Results");
+                        "results", "Results", "");
             case "sprint_event":
                 return new Policy(30 * MINUTE_MS, 55 * MINUTE_MS, 35 * MINUTE_MS,
-                        "sprint", "SprintResults");
+                        "sprint", "SprintResults", "");
             case "quali_event":
+                // every segment ends with a chequered flag: only the third one is the end
                 return new Policy(55 * MINUTE_MS, 80 * MINUTE_MS, 65 * MINUTE_MS,
-                        "qualifying", "QualifyingResults");
+                        "qualifying", "QualifyingResults", "&qualifying_phase=3");
             case "sprint_quali_event":
                 return fixed(50);
             case "first_practice_event":
