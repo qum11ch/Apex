@@ -32,6 +32,31 @@ final class wdcStandings {
         }
     }
 
+    /** The next event and what is left after it. */
+    static final class Next {
+        final String raceKey;
+        final int round;
+        final boolean sprint;
+        final int conventionalAfter;
+        final int sprintAfter;
+
+        Next(String raceKey, int round, boolean sprint, int conventionalAfter, int sprintAfter) {
+            this.raceKey = raceKey;
+            this.round = round;
+            this.sprint = sprint;
+            this.conventionalAfter = conventionalAfter;
+            this.sprintAfter = sprintAfter;
+        }
+
+        int eventsAfter() {
+            return conventionalAfter + sprintAfter;
+        }
+
+        int pointsAfter() {
+            return sprintAfter * POINTS_FOR_SPRINT + conventionalAfter * POINTS_FOR_CONVENTIONAL;
+        }
+    }
+
     /** The events after lastRound, split into sprint weekends and the usual ones. */
     static Remaining remaining(DataSnapshot schedule, int lastRound) {
         int sprint = 0;
@@ -54,6 +79,36 @@ final class wdcStandings {
         }
 
         return new Remaining(conventional, sprint);
+    }
+
+    /** The first event after lastRound that is not canceled; null when the season is over. */
+    static Next next(DataSnapshot schedule, int lastRound) {
+        DataSnapshot pick = null;
+        int pickRound = Integer.MAX_VALUE;
+
+        for (DataSnapshot ds : schedule.getChildren()) {
+            Integer roundNumber = ds.child("round").getValue(Integer.class);
+
+            if (roundNumber == null
+                    || roundNumber <= lastRound
+                    || roundNumber >= pickRound
+                    || ds.child("Canceled").getValue() != null) {
+                continue;
+            }
+
+            pick = ds;
+            pickRound = roundNumber;
+        }
+
+        if (pick == null || pick.getKey() == null) {
+            return null;
+        }
+
+        String sprintDate = pick.child("Sprint/sprintRaceDate").getValue(String.class);
+        boolean sprint = sprintDate != null && !sprintDate.equals("N/A");
+        Remaining after = remaining(schedule, pickRound);
+
+        return new Next(pick.getKey(), pickRound, sprint, after.conventional, after.sprint);
     }
 
     /** Empty when the season has no standings yet. */

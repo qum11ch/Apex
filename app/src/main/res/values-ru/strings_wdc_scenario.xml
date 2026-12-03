@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="wdc_sc_title">Условия для %1$d места</string>
+    <string name="wdc_sc_title_settled">%1$d место определено</string>
+    <string name="wdc_sc_lead_driver">%1$s · %2$d место · %3$d очк.</string>
+    <string name="wdc_sc_lead_next">Ближайший этап: %1$s</string>
+    <string name="wdc_sc_lead_next_sprint">Ближайший этап: %1$s (спринтовый уикенд)</string>
+    <string name="wdc_sc_lead_over">Сезон завершён</string>
+
+    <string name="wdc_sc_label_lock">Закрыть место на ближайшем этапе</string>
+    <string name="wdc_sc_label_take">Занять место на ближайшем этапе</string>
+    <string name="wdc_sc_label_far">На ближайшем этапе не решится</string>
+    <string name="wdc_sc_label_settled">Уже определено</string>
+    <string name="wdc_sc_label_over">Итог</string>
+    <string name="wdc_sc_label_rivals">Главные конкуренты</string>
+
+    <string name="wdc_sc_event_line">%1$s: %2$s</string>
+    <string name="wdc_sc_do">%1$s.</string>
+    <string name="wdc_sc_do_if">%1$s, если %2$s.</string>
+    <string name="wdc_sc_safe">Независимо от соперников: %1$s.</string>
+    <string name="wdc_sc_more_rivals">Также учтено соперников с собственными ограничениями: %1$d.</string>
+    <string name="wdc_sc_join">%1$s и %2$s</string>
+
+    <string name="wdc_sc_own_any">любой результат</string>
+    <string name="wdc_sc_own_points">набрать за уикенд не менее %1$d очк.</string>
+    <string name="wdc_sc_own_position">финишировать не ниже %1$d-го места (от %2$d очк.)</string>
+    <string name="wdc_sc_win">победа (%1$d очк.)</string>
+    <string name="wdc_sc_win_both">победы в спринте и гонке (%1$d очк.)</string>
+
+    <string name="wdc_sc_cap_zero">%1$s не набирает очков</string>
+    <string name="wdc_sc_cap_points">%1$s набирает не более %2$d очк.</string>
+    <string name="wdc_sc_cap_position">%1$s финиширует не выше %2$d-го места (не более %3$d очк.)</string>
+
+    <string name="wdc_sc_take_need">Нужно набрать минимум на %1$d очк. больше, чем %2$s.</string>
+    <string name="wdc_sc_take_example">Например, %1$s, если %2$s.</string>
+    <string name="wdc_sc_take_example_free">Например, %1$s: соперники уже не помешают.</string>
+    <string name="wdc_sc_take_impossible">Даже максимум (%1$d очк.) не позволит занять место на ближайшем этапе: отставание от %2$s — %3$d очк.</string>
+
+    <string name="wdc_sc_lock_impossible">Закрыть место на ближайшем этапе нельзя: после него останется этапов — %1$d (до %2$d очк.).</string>
+    <string name="wdc_sc_lock_last">Даже идеальный результат не гарантирует место: соперник всё равно может оказаться впереди.</string>
+    <string name="wdc_sc_avg_holder">Отрыв от %1$s — %2$d очк. Чтобы его отыграть, сопернику нужно в среднем около %3$d очк. за этап (этапов осталось: %4$d).</string>
+    <string name="wdc_sc_avg_chaser">Отставание от %1$s — %2$d очк.: в среднем около %3$d очк. за этап, чтобы выйти вперёд (этапов осталось: %4$d).</string>
+
+    <string name="wdc_sc_settled_body">Место уже математически определено: что бы ни произошло в оставшихся этапах, пилот финиширует именно на нём.</string>
+    <string name="wdc_sc_over_body">Сезон завершён, это итоговое место в чемпионате.</string>
+    <string name="wdc_sc_rival_row">%1$s · %2$d очк.</string>
+    <string name="wdc_sc_note">Расчёт упрощённый: очки между соперниками не делятся, равенство очков не учитывается.</string>
+</resources>

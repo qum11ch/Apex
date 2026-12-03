@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="wdc_sc_title">Conditions for place %1$d</string>
+    <string name="wdc_sc_title_settled">Place %1$d is decided</string>
+    <string name="wdc_sc_lead_driver">%1$s · P%2$d · %3$d pts</string>
+    <string name="wdc_sc_lead_next">Next: %1$s</string>
+    <string name="wdc_sc_lead_next_sprint">Next: %1$s (sprint weekend)</string>
+    <string name="wdc_sc_lead_over">The season is over</string>
+
+    <string name="wdc_sc_label_lock">Lock the place at the next event</string>
+    <string name="wdc_sc_label_take">Take the place at the next event</string>
+    <string name="wdc_sc_label_far">Cannot be decided at the next event</string>
+    <string name="wdc_sc_label_settled">Already decided</string>
+    <string name="wdc_sc_label_over">Final</string>
+    <string name="wdc_sc_label_rivals">Main rivals</string>
+
+    <string name="wdc_sc_event_line">%1$s: %2$s</string>
+    <string name="wdc_sc_do">%1$s.</string>
+    <string name="wdc_sc_do_if">%1$s, if %2$s.</string>
+    <string name="wdc_sc_safe">Regardless of the rivals: %1$s.</string>
+    <string name="wdc_sc_more_rivals">Also counted: %1$d more rivals with their own limits.</string>
+    <string name="wdc_sc_join">%1$s and %2$s</string>
+
+    <string name="wdc_sc_own_any">any result</string>
+    <string name="wdc_sc_own_points">score at least %1$d pts over the weekend</string>
+    <string name="wdc_sc_own_position">finish P%1$d or better (%2$d pts or more)</string>
+    <string name="wdc_sc_win">a win (%1$d pts)</string>
+    <string name="wdc_sc_win_both">wins in the sprint and the race (%1$d pts)</string>
+
+    <string name="wdc_sc_cap_zero">%1$s scores no points</string>
+    <string name="wdc_sc_cap_points">%1$s scores at most %2$d pts</string>
+    <string name="wdc_sc_cap_position">%1$s finishes P%2$d or lower (at most %3$d pts)</string>
+
+    <string name="wdc_sc_take_need">Score at least %1$d pts more than %2$s.</string>
+    <string name="wdc_sc_take_example">For example, %1$s, if %2$s.</string>
+    <string name="wdc_sc_take_example_free">For example, %1$s: the rivals can no longer stop it.</string>
+    <string name="wdc_sc_take_impossible">Even the maximum (%1$d pts) is not enough to take the place at the next event: the gap to %2$s is %3$d pts.</string>
+
+    <string name="wdc_sc_lock_impossible">The place cannot be locked at the next event: %1$d more events (up to %2$d pts) remain after it.</string>
+    <string name="wdc_sc_lock_last">Even a perfect result does not guarantee the place: a rival can still finish ahead.</string>
+    <string name="wdc_sc_avg_holder">The lead over %1$s is %2$d pts. To catch up, a rival needs about %3$d pts per event on average (%4$d events left).</string>
+    <string name="wdc_sc_avg_chaser">The gap to %1$s is %2$d pts: about %3$d pts per event on average to get ahead (%4$d events left).</string>
+
+    <string name="wdc_sc_settled_body">The place is already mathematically decided: whatever happens in the remaining events, the driver finishes on it.</string>
+    <string name="wdc_sc_over_body">The season is over, this is the final place in the championship.</string>
+    <string name="wdc_sc_rival_row">%1$s · %2$d pts</string>
+    <string name="wdc_sc_note">A simplified estimate: points are not shared between rivals and tie-breaks are ignored.</string>
+</resources>

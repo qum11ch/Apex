@@ -39,11 +39,20 @@ import org.json.JSONException;
 import java.util.List;
 
 public class winnersWDCActivity extends AppCompatActivity {
+    private static final String SCENARIO_TAG = "wdc_scenario";
+
     private List<winnersWdcList> datum;
     private RecyclerView recyclerView;
     private TextView round, raceName, convEventsCount, sprintEventsCount, maxPointsCount, mainHeader;
     private ShimmerFrameLayout shimmerFrameLayout;
     private winnersWDCAdapter adapter;
+
+    // what the scenario sheet is built from
+    private List<driversWDCPointsList> lastStandings;
+    private wdcContention.Result lastContention;
+    private wdcStandings.Next nextEvent;
+    private String seasonShown;
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -62,6 +71,7 @@ public class winnersWDCActivity extends AppCompatActivity {
 
         datum = new cachedList<>("winners_wdc|" + getIntent().getStringExtra("currentSeason"));
         adapter = new winnersWDCAdapter(winnersWDCActivity.this, datum);
+        adapter.setOnDriverClick(this::openScenario);
         recyclerView.setAdapter(adapter);
 
         round = findViewById(R.id.round);
@@ -84,6 +94,7 @@ public class winnersWDCActivity extends AppCompatActivity {
                 new wdcRulesSheet().show(getSupportFragmentManager(), "wdc_rules"));
 
         String currentSeason = getIntent().getStringExtra("currentSeason");
+        seasonShown = currentSeason;
 
         // the last known title, so the toolbar does not jump when the data arrives
         if (currentSeason != null) {
@@ -138,6 +149,72 @@ public class winnersWDCActivity extends AppCompatActivity {
         WindowInsetsControllerCompat windowInsetsController =
                 WindowCompat.getInsetsController(getWindow(), getWindow().getDecorView());
         windowInsetsController.setAppearanceLightStatusBars(false);
+    }
+
+    /** A row was tapped: the decided place or the fight for the open one. */
+    private void openScenario(winnersWdcList item) {
+        if (lastStandings == null
+                || lastContention == null
+                || item.getDriver() == null
+                || getSupportFragmentManager().findFragmentByTag(SCENARIO_TAG) != null) {
+            return;
+        }
+
+        int target = indexInStandings(item.getDriver());
+
+        if (target < 0) {
+            return;
+        }
+
+        int place = lastContention.openPlace;
+        int[] fight = lastContention.fight;
+        int holder = lastContention.holder;
+
+        if (item.isSettled()) {
+            place = -1;
+
+            for (int i = 0; i < lastContention.settledOrder.length; i++) {
+                if (lastContention.settledOrder[i] == target) {
+                    place = i + 1;
+                    break;
+                }
+            }
+
+            if (place < 0) {
+                return;
+            }
+
+            fight = new int[0];
+            holder = -1;
+        }
+
+        int count = lastStandings.size();
+        String[] names = new String[count];
+        int[] points = new int[count];
+
+        for (int i = 0; i < count; i++) {
+            names[i] = lastStandings.get(i).getDriverFamilyName();
+            points[i] = lastStandings.get(i).getCurrentPoints();
+        }
+
+        wdcScenarioSheet.newInstance(names, points, target, place, holder, fight,
+                item.isSettled(), nextEvent, seasonShown)
+                .show(getSupportFragmentManager(), SCENARIO_TAG);
+    }
+
+    /** The rows are copies, so the driver is found by name and team. */
+    private int indexInStandings(driversWDCPointsList driver) {
+        for (int i = 0; i < lastStandings.size(); i++) {
+            driversWDCPointsList candidate = lastStandings.get(i);
+
+            if (candidate.getDriverFamilyName().equals(driver.getDriverFamilyName())
+                    && candidate.getDriverName().equals(driver.getDriverName())
+                    && candidate.getConstructorId().equals(driver.getConstructorId())) {
+                return i;
+            }
+        }
+
+        return -1;
     }
 
     private void showFirstRaceOfSeason(String season) {
@@ -215,6 +292,8 @@ public class winnersWDCActivity extends AppCompatActivity {
                 wdcStandings.Remaining remaining = wdcStandings.remaining(snapshot, lastRound);
                 int maxPoints = remaining.points();
 
+                nextEvent = wdcStandings.next(snapshot, lastRound);
+
                 convEventsCount.setText(String.valueOf(remaining.conventional));
                 sprintEventsCount.setText(String.valueOf(remaining.sprint));
                 String mMaxPointsEvents = maxPoints  + " " + getApplicationContext().getString(R.string.pts_header).toLowerCase();
@@ -242,6 +321,9 @@ public class winnersWDCActivity extends AppCompatActivity {
                         if (!standings.isEmpty()) {
                             wdcContention.Result result =
                                     wdcContention.analyze(winnersWDCActivity.this, standings, maxPoints);
+
+                            lastStandings = standings;
+                            lastContention = result;
 
                             datum.clear();
 
