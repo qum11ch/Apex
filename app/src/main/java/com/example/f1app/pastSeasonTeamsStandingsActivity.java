@@ -21,9 +21,6 @@ import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 import androidx.swiperefreshlayout.widget.SwipeRefreshLayout;
 
-import com.android.volley.Request;
-import com.android.volley.RequestQueue;
-import com.android.volley.toolbox.JsonObjectRequest;
 import com.facebook.shimmer.ShimmerFrameLayout;
 import com.google.firebase.database.DataSnapshot;
 import com.google.firebase.database.DatabaseReference;
@@ -78,7 +75,6 @@ public class pastSeasonTeamsStandingsActivity extends AppCompatActivity {
     private seasonChipsBar chips;
     private HorizontalScrollView seasonScroll;
 
-    private RequestQueue queue;
     private StorageReference storageRef;
     private DatabaseReference rootRef;
 
@@ -118,7 +114,6 @@ public class pastSeasonTeamsStandingsActivity extends AppCompatActivity {
         stateMessage = findViewById(R.id.state_message);
         seasonScroll = findViewById(R.id.seasonScroll);
 
-        queue = apiQueue.get();
         storageRef = FirebaseStorage.getInstance().getReference();
         rootRef = FirebaseDatabase.getInstance().getReference();
 
@@ -174,10 +169,6 @@ public class pastSeasonTeamsStandingsActivity extends AppCompatActivity {
     @Override
     protected void onDestroy() {
         requestToken++;
-
-        if (queue != null) {
-            queue.cancelAll(this);
-        }
 
         if (shimmerFrameLayout != null) {
             shimmerFrameLayout.stopShimmer();
@@ -312,7 +303,6 @@ public class pastSeasonTeamsStandingsActivity extends AppCompatActivity {
         final int token = ++requestToken;
         final int season = selectedSeason;
 
-        queue.cancelAll(this);
         updateHeader();
 
         final List<teamsList> remembered = cachedList.recall("past_teams|" + season);
@@ -367,19 +357,20 @@ public class pastSeasonTeamsStandingsActivity extends AppCompatActivity {
     }
 
     private void requestTeamStandings(int season, int token) {
-        String url = "https://api.jolpi.ca/ergast/f1/" + season + "/constructorstandings/?format=json";
-
-        JsonObjectRequest request = new cachedJsonRequest(
-                Request.Method.GET,
-                url,
-                null,
-                response -> {
+        standingsRepository.load(standingsRepository.Kind.CONSTRUCTORS, String.valueOf(season), null,
+                table -> {
                     if (isUnavailable() || token != requestToken) {
                         return;
                     }
 
+                    if (table == null) {
+                        Log.e(TAG, "Standings are not available");
+                        showLoadError();
+                        return;
+                    }
+
                     try {
-                        List<JSONObject> standings = parseTeamStandings(response);
+                        List<JSONObject> standings = parseTeamStandings(table.json);
 
                         if (standings.isEmpty()) {
                             showTeams(new ArrayList<>());
@@ -390,19 +381,7 @@ public class pastSeasonTeamsStandingsActivity extends AppCompatActivity {
                         Log.e(TAG, "Unexpected standings response", error);
                         showLoadError();
                     }
-                },
-                error -> {
-                    if (isUnavailable() || token != requestToken) {
-                        return;
-                    }
-
-                    Log.e(TAG, "Standings request failed", error);
-                    showLoadError();
-                }
-        );
-
-        request.setTag(this);
-        queue.add(request);
+                });
     }
 
     private List<JSONObject> parseTeamStandings(JSONObject response) throws JSONException {
@@ -445,40 +424,29 @@ public class pastSeasonTeamsStandingsActivity extends AppCompatActivity {
     }
 
     private void requestDriversFromStandings(int season, int token, List<JSONObject> standings) {
-        String url = "https://api.jolpi.ca/ergast/f1/" + season + "/driverstandings/?format=json";
-
-        JsonObjectRequest request = new cachedJsonRequest(
-                Request.Method.GET,
-                url,
-                null,
-                response -> {
+        standingsRepository.load(standingsRepository.Kind.DRIVERS, String.valueOf(season), null,
+                table -> {
                     if (isUnavailable() || token != requestToken) {
+                        return;
+                    }
+
+                    if (table == null) {
+                        // The standings are still worth showing without driver names.
+                        Log.w(TAG, "Drivers are not available");
+                        showTeams(buildTeams(season, standings, null, new HashMap<>()));
                         return;
                     }
 
                     Map<String, List<String>> drivers = new HashMap<>();
 
                     try {
-                        drivers = parseDriversByTeam(response);
+                        drivers = parseDriversByTeam(table.json);
                     } catch (JSONException error) {
                         Log.w(TAG, "Could not read drivers of the season", error);
                     }
 
                     showTeams(buildTeams(season, standings, null, drivers));
-                },
-                error -> {
-                    if (isUnavailable() || token != requestToken) {
-                        return;
-                    }
-
-                    // The standings are still worth showing without driver names.
-                    Log.w(TAG, "Drivers request failed", error);
-                    showTeams(buildTeams(season, standings, null, new HashMap<>()));
-                }
-        );
-
-        request.setTag(this);
-        queue.add(request);
+                });
     }
 
     /** The two drivers with the most points for each team. */
