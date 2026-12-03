@@ -34,7 +34,8 @@ import java.util.concurrent.atomic.AtomicBoolean;
  *
  * Like Jolpica: a lapped driver has no Time and the status "+1 Lap" / "+2 Laps" (from the laps of
  * the winner); a retirement has no Time; lap times are "1:54.210"; the gap of a driver is "+2.366"
- * or "+1:45.506"; the time of the winner is "1:20:26.843".
+ * or "+1:45.506"; the time of the winner is "1:20:26.843". The constructorId is the key of
+ * constructors/ ("red_bull", "aston_martin"), also when a protocol wrote "redbull" or "astonmartin".
  *
  * The answer is null (the caller asks Jolpica) for a season before seasonResultsRepository.FIRST_SEASON,
  * a missing node, no rows, no network or after 4 s.
@@ -374,10 +375,12 @@ final class raceSessionFirebase {
         driver.put("givenName", given.isEmpty() ? family : given);
         driver.put("familyName", family);
 
+        // the key of constructors/ ("red_bull"), whether the protocol wrote "redbull" or "red_bull"
+        String teamId = constructorColor.canonicalId(row.constructorId);
+
         JSONObject constructor = new JSONObject();
-        constructor.put("constructorId", row.constructorId);
-        constructor.put("name", row.constructorName.isEmpty()
-                ? row.constructorId : row.constructorName);
+        constructor.put("constructorId", teamId);
+        constructor.put("name", row.constructorName.isEmpty() ? teamId : row.constructorName);
 
         JSONObject item = new JSONObject();
         item.put("position", String.valueOf(row.position > 0 ? row.position : index + 1));
