@@ -1173,6 +1173,7 @@ public class MainActivity extends AppCompatActivity {
         ArrayList<String> futureRaceRoundNumber = new ArrayList<>();
         ArrayList<String> raceNames = new ArrayList<>();
         ArrayList<String> circuitsId = new ArrayList<>();
+        ArrayList<DataSnapshot> raceNodes = new ArrayList<>();
         DatabaseReference rootRef = database.getReference();
         removeScheduleListener();
         scheduleQuery = rootRef.child("schedule/season/" + year).orderByChild("round");
@@ -1184,6 +1185,7 @@ public class MainActivity extends AppCompatActivity {
                 futureRaceRoundNumber.clear();
                 raceNames.clear();
                 circuitsId.clear();
+                raceNodes.clear();
 
                 for (DataSnapshot ds : snapshot.getChildren()) {
                     Integer round = ds.child("round").getValue(Integer.class);
@@ -1201,13 +1203,13 @@ public class MainActivity extends AppCompatActivity {
                         case FUTURE:
                             if (!isCanceled) {
                                 futureRaceRoundNumber.add(round.toString());
-                                addForReminders(ds, raceNames, circuitsId);
+                                addForReminders(ds, raceNames, circuitsId, raceNodes);
                             }
                             break;
                         case ONGOING:
                         case AWAITING_RESULTS:
                             futureRaceRoundNumber.add(round.toString());
-                            addForReminders(ds, raceNames, circuitsId);
+                            addForReminders(ds, raceNames, circuitsId, raceNodes);
                             break;
                     }
                 }
@@ -1230,7 +1232,7 @@ public class MainActivity extends AppCompatActivity {
                 boolean notificationsEnabled = mPrefs.getBoolean(KEY_NOTIFICATIONS_ENABLED, false);
 
                 if(notificationsEnabled){
-                    getRaceSchedule(raceNames, year, circuitsId);
+                    getRaceSchedule(raceNames, year, circuitsId, raceNodes);
                 }
             }
 
@@ -1244,13 +1246,15 @@ public class MainActivity extends AppCompatActivity {
 
     private void addForReminders(DataSnapshot race,
                                  ArrayList<String> raceNames,
-                                 ArrayList<String> circuitsId) {
+                                 ArrayList<String> circuitsId,
+                                 ArrayList<DataSnapshot> raceNodes) {
         String key = race.getKey();
         String circuit = race.child("Circuit/circuitId").getValue(String.class);
 
         if (key != null && circuit != null) {
             raceNames.add(key);
             circuitsId.add(circuit);
+            raceNodes.add(race);
         }
     }
 
@@ -1369,12 +1373,14 @@ public class MainActivity extends AppCompatActivity {
                 });
     }
 
+    /** The events come from the schedule snapshot the caller already holds: no read per race. */
     private void getRaceSchedule(ArrayList<String> raceNames, String currentYear,
-                                 ArrayList<String> circuitsId) {
+                                 ArrayList<String> circuitsId,
+                                 ArrayList<DataSnapshot> raceNodes) {
         final int total = raceNames.size();
         Log.d("Reminders", "getRaceSchedule races=" + total);
 
-        if (total == 0) {
+        if (total == 0 || raceNodes.size() != total) {
             return;
         }
 
@@ -1382,42 +1388,17 @@ public class MainActivity extends AppCompatActivity {
         final ArrayList<String> circuits = new ArrayList<>(circuitsId);
         final ArrayList<LinkedHashMap<String, String>> eventsPerRace = new ArrayList<>();
 
-        for (int i = 0; i < total; i++) {
-            eventsPerRace.add(new LinkedHashMap<>());
+        for (DataSnapshot node : raceNodes) {
+            LinkedHashMap<String, String> events = new LinkedHashMap<>();
+
+            if (node.exists()) {
+                fillEvents(node, events);
+            }
+
+            eventsPerRace.add(events);
         }
 
-        final int[] answered = {0};
-        DatabaseReference rootRef = database.getReference();
-
-        for (int i = 0; i < total; i++) {
-            final int index = i;
-
-            rootRef.child("schedule").child("season").child(currentYear).child(names.get(i))
-                    .addListenerForSingleValueEvent(new ValueEventListener() {
-                        @Override
-                        public void onDataChange(@NonNull DataSnapshot snapshot) {
-                            if (snapshot.exists()) {
-                                fillEvents(snapshot, eventsPerRace.get(index));
-                            }
-
-                            finishRace();
-                        }
-
-                        @Override
-                        public void onCancelled(@NonNull DatabaseError error) {
-                            Log.w("Reminders", "Race read failed: " + error.getMessage());
-                            finishRace();
-                        }
-
-                        private void finishRace() {
-                            answered[0]++;
-
-                            if (answered[0] == total) {
-                                scheduleNotification(eventsPerRace, names, currentYear, circuits);
-                            }
-                        }
-                    });
-        }
+        scheduleNotification(eventsPerRace, names, currentYear, circuits);
     }
 
     private void fillEvents(DataSnapshot snapshot, LinkedHashMap<String, String> events) {
