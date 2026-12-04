@@ -120,6 +120,10 @@ public class logInPageActivity extends AppCompatActivity {
 
         FirebaseUser existingUser = auth.getCurrentUser();
 
+        if (existingUser != null && savedInstanceState != null) {
+            finish();
+            return;
+        }
 
         Log.d("AUTH_CHECK", "currentUser = " +
                 (existingUser == null ? "null" : existingUser.getUid()));
@@ -853,6 +857,7 @@ public class logInPageActivity extends AppCompatActivity {
         }
 
         startActivities(new Intent[]{main, account});
+        finish();   // экран входа не должен оставаться в очереди
     }
 
     private void showMigrationError() {
