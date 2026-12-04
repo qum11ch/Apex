@@ -56,6 +56,9 @@ public class teamResultsFragment extends Fragment {
     private final List<teamRaceRow> rows = new ArrayList<>();
     private final Map<String, Integer> raceCounts = new HashMap<>();
 
+    /** The seasons that the season check has just read, by year: the page takes each one once. */
+    private final Map<Integer, DataSnapshot> seasonNodes = new HashMap<>();
+
     private RecyclerView recyclerView;
     private LinearLayout headerDrivers;
     private ShimmerFrameLayout shimmerFrameLayout;
@@ -239,6 +242,7 @@ public class teamResultsFragment extends Fragment {
 
                             if (teamHasResults(snapshot)) {
                                 availableSeasons.add(season);
+                                seasonNodes.put(season, snapshot); // read once, the page takes it from here
                             }
 
                             completedChecks[0]++;
@@ -374,87 +378,134 @@ public class teamResultsFragment extends Fragment {
             recyclerView.setVisibility(View.GONE);
         }
 
-        FirebaseDatabase.getInstance()
-                .getReference()
-                .child("results")
+        // The schedule and the results of the season are read at the same time. The results are the
+        // ones the season check has just read (taken once), so the node is read once, not three times.
+        final DatabaseReference root = FirebaseDatabase.getInstance().getReference();
+        final DataSnapshot[] results = {seasonNodes.remove(season)};
+        final DataSnapshot[] schedule = new DataSnapshot[1];
+        final boolean[] failed = {false};
+
+        final Runnable showWhenBoth = () -> {
+            if (failed[0] || results[0] == null || schedule[0] == null) {
+                return;
+            }
+
+            showSeason(season, results[0], schedule[0]);
+        };
+
+        root.child("schedule")
                 .child("season")
                 .child(String.valueOf(season))
+                .orderByChild("round")
                 .addListenerForSingleValueEvent(new ValueEventListener() {
                     @Override
                     public void onDataChange(@NonNull DataSnapshot snapshot) {
-                        if (!isAdded() || season != selectedSeason) {
-                            return;
-                        }
-
-                        if (!snapshot.exists()) {
-                            hideShimmer();
-                            return;
-                        }
-
-                        currentSeasonDrivers.clear();
-                        raceCounts.clear();
-
-                        for (DataSnapshot driverSnapshot : snapshot.getChildren()) {
-                            String driverName = driverSnapshot.getKey();
-
-                            if (driverName == null) {
-                                continue;
-                            }
-
-                            int races = 0;
-
-                            for (DataSnapshot raceSnapshot : driverSnapshot.getChildren()) {
-                                String raceTeamId = raceSnapshot
-                                        .child("TeamId")
-                                        .getValue(String.class);
-
-                                if (teamId.equals(raceTeamId)) {
-                                    races++;
-                                }
-                            }
-
-                            if (races > 0) {
-                                currentSeasonDrivers.add(driverName);
-                                raceCounts.put(driverName, races);
-                            }
-                        }
-
-                        if (currentSeasonDrivers.isEmpty()) {
-                            hideShimmer();
-                            return;
-                        }
-
-                        // More races for the team means further left; ties go alphabetically.
-                        Collections.sort(currentSeasonDrivers, (a, b) -> {
-                            int byRaces = Integer.compare(
-                                    raceCounts.getOrDefault(b, 0),
-                                    raceCounts.getOrDefault(a, 0));
-
-                            return byRaces != 0 ? byRaces : a.compareTo(b);
-                        });
-
-                        if (!showingRemembered) {
-                            showLoading();
-                        }
-
-                        loadSeasonPoints(season);
-
-                        ArrayList<String> seasonDrivers = new ArrayList<>(currentSeasonDrivers);
-                        loadDriversInfo(seasonDrivers, season);
-                        getResults(season, seasonDrivers);
+                        schedule[0] = snapshot;
+                        showWhenBoth.run();
                     }
 
                     @Override
                     public void onCancelled(@NonNull DatabaseError error) {
-                        if (!isAdded()) {
-                            return;
-                        }
-
-                        Log.e("TeamResults", "Failed to load season drivers", error.toException());
-
-                        hideShimmer();
+                        failSeason(failed, "Failed to load schedule", error);
                     }
                 });
+
+        if (results[0] == null) {
+            root.child("results")
+                    .child("season")
+                    .child(String.valueOf(season))
+                    .addListenerForSingleValueEvent(new ValueEventListener() {
+                        @Override
+                        public void onDataChange(@NonNull DataSnapshot snapshot) {
+                            results[0] = snapshot;
+                            showWhenBoth.run();
+                        }
+
+                        @Override
+                        public void onCancelled(@NonNull DatabaseError error) {
+                            failSeason(failed, "Failed to load season drivers", error);
+                        }
+                    });
+        }
+    }
+
+    private void failSeason(boolean[] failed, String what, DatabaseError error) {
+        if (!isAdded()) {
+            return;
+        }
+
+        Log.e("TeamResults", what, error.toException());
+
+        if (failed[0]) {
+            return;
+        }
+
+        failed[0] = true;
+        hideShimmer();
+    }
+
+    /** Both reads are in: the drivers of the team in the season, then the table of the races. */
+    private void showSeason(int season, DataSnapshot snapshot, DataSnapshot scheduleSnapshot) {
+        if (!isAdded() || season != selectedSeason) {
+            return;
+        }
+
+        if (!snapshot.exists()) {
+            hideShimmer();
+            return;
+        }
+
+        currentSeasonDrivers.clear();
+        raceCounts.clear();
+
+        for (DataSnapshot driverSnapshot : snapshot.getChildren()) {
+            String driverName = driverSnapshot.getKey();
+
+            if (driverName == null) {
+                continue;
+            }
+
+            int races = 0;
+
+            for (DataSnapshot raceSnapshot : driverSnapshot.getChildren()) {
+                String raceTeamId = raceSnapshot
+                        .child("TeamId")
+                        .getValue(String.class);
+
+                if (teamId.equals(raceTeamId)) {
+                    races++;
+                }
+            }
+
+            if (races > 0) {
+                currentSeasonDrivers.add(driverName);
+                raceCounts.put(driverName, races);
+            }
+        }
+
+        if (currentSeasonDrivers.isEmpty()) {
+            hideShimmer();
+            return;
+        }
+
+        // More races for the team means further left; ties go alphabetically.
+        Collections.sort(currentSeasonDrivers, (a, b) -> {
+            int byRaces = Integer.compare(
+                    raceCounts.getOrDefault(b, 0),
+                    raceCounts.getOrDefault(a, 0));
+
+            return byRaces != 0 ? byRaces : a.compareTo(b);
+        });
+
+        if (!showingRemembered) {
+            showLoading();
+        }
+
+        loadSeasonPoints(season);
+
+        ArrayList<String> seasonDrivers = new ArrayList<>(currentSeasonDrivers);
+        loadDriversInfo(seasonDrivers, season);
+        showResults(season, seasonDrivers, scheduleSnapshot, snapshot);
     }
 
     private String snapshotKey(int season) {
@@ -610,91 +661,34 @@ public class teamResultsFragment extends Fragment {
                 });
     }
 
-    private void getResults(int season, ArrayList<String> drivers) {
+    private void showResults(int season, ArrayList<String> drivers,
+                             DataSnapshot scheduleSnapshot, DataSnapshot resultSnapshot) {
         if (drivers.isEmpty()) {
             hideShimmer();
             return;
         }
 
-        if (!showingRemembered) {
-            rows.clear();
-            resultsAdapter = null;
-            recyclerView.setAdapter(null);
+        if (scheduleSnapshot.getChildrenCount() == 0) {
+            hideShimmer();
+            return;
         }
 
-        FirebaseDatabase database = FirebaseDatabase.getInstance();
+        rows.clear();
+        buildRows(scheduleSnapshot, resultSnapshot, drivers);
 
-        database.getReference()
-                .child("schedule")
-                .child("season")
-                .child(String.valueOf(season))
-                .orderByChild("round")
-                .addListenerForSingleValueEvent(new ValueEventListener() {
-                    @Override
-                    public void onDataChange(@NonNull DataSnapshot scheduleSnapshot) {
-                        if (!isAdded() || season != selectedSeason) {
-                            return;
-                        }
+        updateSummary(rows);
 
-                        if (scheduleSnapshot.getChildrenCount() == 0) {
-                            hideShimmer();
-                            return;
-                        }
+        resultsAdapter = new teamResultsAdapter(
+                requireActivity(), rows, drivers.size());
 
-                        database.getReference()
-                                .child("results")
-                                .child("season")
-                                .child(String.valueOf(season))
-                                .addListenerForSingleValueEvent(new ValueEventListener() {
-                                    @Override
-                                    public void onDataChange(@NonNull DataSnapshot resultSnapshot) {
-                                        if (!isAdded() || season != selectedSeason) {
-                                            return;
-                                        }
+        recyclerView.setAdapter(resultsAdapter);
 
-                                        rows.clear();
-                                        buildRows(scheduleSnapshot, resultSnapshot, drivers);
+        cachedList.remember(snapshotKey(season),
+                java.util.Collections.singletonList(
+                        new SeasonSnapshot(drivers, raceCounts, rows)));
+        showingRemembered = false;
 
-                                        updateSummary(rows);
-
-                                        resultsAdapter = new teamResultsAdapter(
-                                                requireActivity(), rows, drivers.size());
-
-                                        recyclerView.setAdapter(resultsAdapter);
-
-                                        cachedList.remember(snapshotKey(season),
-                                                java.util.Collections.singletonList(
-                                                        new SeasonSnapshot(drivers, raceCounts, rows)));
-                                        showingRemembered = false;
-
-                                        hideShimmer();
-                                    }
-
-                                    @Override
-                                    public void onCancelled(@NonNull DatabaseError error) {
-                                        if (!isAdded()) {
-                                            return;
-                                        }
-
-                                        Log.e("TeamResults", "Failed to load results",
-                                                error.toException());
-
-                                        hideShimmer();
-                                    }
-                                });
-                    }
-
-                    @Override
-                    public void onCancelled(@NonNull DatabaseError error) {
-                        if (!isAdded()) {
-                            return;
-                        }
-
-                        Log.e("TeamResults", "Failed to load schedule", error.toException());
-
-                        hideShimmer();
-                    }
-                });
+        hideShimmer();
     }
 
 
