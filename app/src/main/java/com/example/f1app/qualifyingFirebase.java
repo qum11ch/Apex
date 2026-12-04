@@ -29,6 +29,8 @@ import java.util.concurrent.atomic.AtomicBoolean;
  * The node is used only when it can be trusted: it has results and either at least one real
  * time or manualOverride=true. Otherwise (no node, only empty times, no network, 4 s timeout)
  * the answer is null and the caller asks Jolpica.
+ *
+ * The times are read from the keys Q1, Q2, Q3; a node written with q1, q2, q3 is read the same.
  */
 final class qualifyingFirebase {
 
@@ -223,9 +225,9 @@ final class qualifyingFirebase {
                 row.constructorId = text(item.child("constructorId").getValue());
                 row.constructorName = text(item.child("constructorName").getValue());
                 row.position = text(item.child("position").getValue());
-                row.q1 = text(item.child("Q1").getValue());
-                row.q2 = text(item.child("Q2").getValue());
-                row.q3 = text(item.child("Q3").getValue());
+                row.q1 = pick(item.child("Q1").getValue(), item.child("q1").getValue());
+                row.q2 = pick(item.child("Q2").getValue(), item.child("q2").getValue());
+                row.q3 = pick(item.child("Q3").getValue(), item.child("q3").getValue());
                 rows.add(row);
             }
 
@@ -236,6 +238,13 @@ final class qualifyingFirebase {
         } catch (RuntimeException error) {
             return null;
         }
+    }
+
+    /** The value of the key written as Q1; when it is empty, the one written as q1. */
+    static String pick(@Nullable Object preferred, @Nullable Object fallback) {
+        String first = text(preferred);
+
+        return first.isEmpty() ? text(fallback) : first;
     }
 
     /** True when the node can be shown instead of asking Jolpica. */
