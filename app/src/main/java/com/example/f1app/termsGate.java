@@ -57,7 +57,8 @@ import java.util.Map;
  *
  * A link of the dialog opens a document in the browser over the screen. The screen then leaves the
  * front, but the dialog must wait for the user with its ticks, so while a document is being opened
- * (openingDocument) release() keeps it; the flag is dropped when the screen comes back.
+ * (openingDocument) release() keeps it; the flag is dropped when the screen comes back. A tap on a
+ * link must not tick the box of its label: see registrationConsentBlock.markLinkTapped.
  */
 final class termsGate {
 
@@ -230,11 +231,12 @@ final class termsGate {
         tint(host, termsBox);
 
         // the label text is a tap target too; the links inside the second one open the documents
+        // and must not tick its box
         ageLabel.setOnClickListener(view -> ageBox.toggle());
         termsLabel.setText(termsText(host));
         termsLabel.setLinkTextColor(ContextCompat.getColor(host, R.color.text_color_main));
         termsLabel.setMovementMethod(LinkMovementMethod.getInstance());
-        termsLabel.setOnClickListener(view -> termsBox.toggle());
+        termsLabel.setOnClickListener(registrationConsentBlock.toggleUnlessLinkTapped(termsBox));
 
         // "Accept" works only with both confirmations, like the register button (dimmed when off)
         accept.setStateListAnimator(
@@ -301,6 +303,9 @@ final class termsGate {
         text.setSpan(new ClickableSpan() {
             @Override
             public void onClick(@NonNull View widget) {
+                // the label must not toggle its box for this tap
+                registrationConsentBlock.markLinkTapped(widget);
+
                 // the screen goes to the background for the document: the dialog stays
                 openingDocument = true;
 

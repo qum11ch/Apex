@@ -27,6 +27,9 @@ final class themeMenu {
         final String current = themeStore.get(activity);
         final float density = activity.getResources().getDisplayMetrics().density;
 
+        // the mode the user picked; applied only after the popup is gone (see the dismiss listener)
+        final String[] picked = new String[1];
+
         LinearLayout card = new LinearLayout(activity);
         card.setOrientation(LinearLayout.VERTICAL);
         card.setBackgroundResource(R.drawable.bg_theme_popup);
@@ -37,6 +40,25 @@ final class themeMenu {
                 Math.round(220 * density), ViewGroup.LayoutParams.WRAP_CONTENT, true);
         popup.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
         popup.setElevation(8 * density);
+
+        // The theme change recreates the activity. It must not happen in the middle of the touch
+        // that closes the popup, so it is posted to the queue of the anchor after the dismissal.
+        popup.setOnDismissListener(() -> {
+            final String mode = picked[0];
+
+            if (mode == null) {
+                return;
+            }
+
+            anchor.post(() -> {
+                if (activity.isFinishing() || activity.isDestroyed()) {
+                    return;
+                }
+
+                apexAnalytics.themeChanged(activity, mode);
+                themeStore.set(activity, mode);
+            });
+        });
 
         LayoutInflater inflater = LayoutInflater.from(activity);
         for (int i = 0; i < modes.length; i++) {
@@ -55,11 +77,11 @@ final class themeMenu {
             row.setSelected(selected);
 
             row.setOnClickListener(v -> {
-                popup.dismiss();
                 if (!mode.equals(current)) {
-                    apexAnalytics.themeChanged(activity, mode);
-                    themeStore.set(activity, mode);
+                    picked[0] = mode;
                 }
+
+                popup.dismiss();
             });
             card.addView(row);
         }

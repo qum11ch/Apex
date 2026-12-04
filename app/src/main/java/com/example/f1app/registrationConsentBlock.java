@@ -36,6 +36,13 @@ public final class registrationConsentBlock {
     static final String PRIVACY_URL = "https://qum11ch.github.io/Apex/privacy/";
     static final String TERMS_URL = "https://qum11ch.github.io/Apex/terms/";
 
+    /**
+     * True for a moment after a link of a label was tapped. The tap on a link also reaches the click
+     * listener of the label (the view posts its click after the touch), so without this flag the box
+     * under the label would be ticked just by opening a document. Main thread only.
+     */
+    private static boolean linkTapped;
+
     private final CheckBox ageBox;
     private final CheckBox termsBox;
 
@@ -46,6 +53,24 @@ public final class registrationConsentBlock {
 
     public boolean isAccepted() {
         return ageBox.isChecked() && termsBox.isChecked();
+    }
+
+    /** Call from the onClick of a link span of a label that toggles a box (here and in termsGate). */
+    static void markLinkTapped(View widget) {
+        linkTapped = true;
+        widget.postDelayed(() -> linkTapped = false, 400);
+    }
+
+    /** The click listener of a label: toggles the box, except when the tap was meant for a link. */
+    static View.OnClickListener toggleUnlessLinkTapped(CheckBox box) {
+        return view -> {
+            if (linkTapped) {
+                linkTapped = false;
+                return;
+            }
+
+            box.toggle();
+        };
     }
 
     /**
@@ -124,7 +149,7 @@ public final class registrationConsentBlock {
         label.setPadding(0, Math.round(6 * density), 0, 0);
         ((LinearLayout.LayoutParams) label.getLayoutParams())
                 .setMarginStart(Math.round(8 * density));
-        label.setOnClickListener(view -> box.toggle());
+        label.setOnClickListener(toggleUnlessLinkTapped(box));
         row.addView(label);
         return row;
     }
@@ -173,6 +198,9 @@ public final class registrationConsentBlock {
         text.setSpan(new ClickableSpan() {
             @Override
             public void onClick(@NonNull View widget) {
+                // the label must not toggle its box for this tap
+                markLinkTapped(widget);
+
                 try {
                     activity.startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url)));
                 } catch (ActivityNotFoundException ignored) {
