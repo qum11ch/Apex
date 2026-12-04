@@ -46,6 +46,7 @@ final class standingsRepository {
     static final String SOURCE_RTDB = "rtdb";
     static final String SOURCE_JOLPICA = "jolpica";
 
+    private static final String TAG = "StandingsRepository";
     private static final String JOLPICA = "https://api.jolpi.ca/ergast/f1/";
     private static final long SCHEDULE_TIMEOUT_MS = 4000L;
 
@@ -124,6 +125,8 @@ final class standingsRepository {
                 @Override
                 public void onLoaded(@Nullable final seasonResultsRepository.Data data) {
                     if (data == null) {
+                        android.util.Log.i(TAG, kind + " " + season
+                                + ": no protocols of the season in our database");
                         callback.onOutcome(dataChain.Outcome.<JSONObject>none(SOURCE_RTDB));
                         return;
                     }
@@ -131,12 +134,33 @@ final class standingsRepository {
                     readSchedule(season, new ScheduleCallback() {
                         @Override
                         public void onLoaded(@Nullable Object node) {
-                            callback.onOutcome(assemble(kind, season, upTo, data, node, today()));
+                            dataChain.Outcome<JSONObject> outcome =
+                                    assemble(kind, season, upTo, data, node, today());
+
+                            explain(kind, season, upTo, data, node, outcome);
+                            callback.onOutcome(outcome);
                         }
                     });
                 }
             });
         }
+    }
+
+    /** One line in the log when our table is not COMPLETE: which protocols are missing, or why nothing can be checked. */
+    private static void explain(Kind kind, String season, @Nullable Integer upToRound,
+                                seasonResultsRepository.Data data, @Nullable Object scheduleNode,
+                                dataChain.Outcome<JSONObject> outcome) {
+        if (outcome == null || outcome.quality == dataChain.Quality.COMPLETE) {
+            return;
+        }
+
+        Expected expected = expectedRounds(scheduleNode, today(), upToRound);
+        String why = expected == null
+                ? "the schedule cannot be read"
+                : "missing " + missingRounds(limit(data, upToRound), expected);
+
+        android.util.Log.i(TAG, kind + " " + season + ": our table is " + outcome.quality
+                + ", " + why);
     }
 
     /** The RTDB answer for one table: the numbers and how far they can be trusted. */
