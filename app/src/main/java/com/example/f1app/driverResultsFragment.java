@@ -19,9 +19,6 @@ import androidx.fragment.app.Fragment;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
-import com.android.volley.Request;
-import com.android.volley.RequestQueue;
-import com.android.volley.toolbox.JsonObjectRequest;
 import com.facebook.shimmer.ShimmerFrameLayout;
 import com.google.firebase.database.DataSnapshot;
 import com.google.firebase.database.DatabaseError;
@@ -68,7 +65,6 @@ public class driverResultsFragment extends Fragment {
     private Integer selectedSeason;
     private List<Integer> seasonsShown;
     private boolean showingRemembered = false;
-    private RequestQueue queue;
     private seasonChart seasonChart;
 
     private tracksSection tracks;
@@ -170,15 +166,6 @@ public class driverResultsFragment extends Fragment {
         if (getView() != null) {
             getView().requestLayout();
         }
-    }
-
-    @Override
-    public void onDestroy() {
-        if (queue != null) {
-            queue.cancelAll(this);
-        }
-
-        super.onDestroy();
     }
 
     private void loadAvailableSeasons() {
@@ -608,29 +595,25 @@ public class driverResultsFragment extends Fragment {
         summaryCard.setVisibility(results.isEmpty() ? View.GONE : View.VISIBLE);
     }
 
-    /** Season points and the place in the drivers' standings (Jolpica, same source as the tables). */
+    /** Season points and the place in the drivers' standings (the same source as the tables). */
     private void loadSeasonPoints(int season) {
         String[] seenPoints = cachedList.getExtra("driver_points|" + driverFullName + "|" + season);
         pointsValue.setText(seenPoints != null ? seenPoints[0] : "\u2013");
         positionValue.setText(seenPoints != null ? seenPoints[1] : "\u2013");
 
-        if (queue == null) {
-            queue = apiQueue.get();
-        }
-
-        String url = "https://api.jolpi.ca/ergast/f1/" + season + "/driverstandings/?format=json";
-
-        JsonObjectRequest request = new cachedJsonRequest(
-                Request.Method.GET,
-                url,
-                null,
-                response -> {
+        standingsRepository.load(standingsRepository.Kind.DRIVERS, String.valueOf(season), null,
+                table -> {
                     if (!isAdded() || selectedSeason == null || selectedSeason != season) {
                         return;
                     }
 
+                    if (table == null) {
+                        Log.w("DriverResults", "Driver points are not available");
+                        return;
+                    }
+
                     try {
-                        JSONArray lists = response
+                        JSONArray lists = table.json
                                 .getJSONObject("MRData")
                                 .getJSONObject("StandingsTable")
                                 .optJSONArray("StandingsLists");
@@ -664,12 +647,7 @@ public class driverResultsFragment extends Fragment {
                     } catch (JSONException error) {
                         Log.w("DriverResults", "Unexpected standings response", error);
                     }
-                },
-                error -> Log.w("DriverResults", "Driver points are not available", error)
-        );
-
-        request.setTag(this);
-        queue.add(request);
+                });
     }
 
     private boolean isThisDriver(JSONObject driver) {

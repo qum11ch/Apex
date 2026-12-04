@@ -24,9 +24,6 @@ import androidx.fragment.app.Fragment;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
-import com.android.volley.Request;
-import com.android.volley.RequestQueue;
-import com.android.volley.toolbox.JsonObjectRequest;
 import com.bumptech.glide.load.engine.DiskCacheStrategy;
 import com.bumptech.glide.load.resource.drawable.DrawableTransitionOptions;
 import com.facebook.shimmer.ShimmerFrameLayout;
@@ -75,7 +72,6 @@ public class teamResultsFragment extends Fragment {
     private final Handler handler = new Handler(Looper.getMainLooper());
     private Runnable hideShimmerRunnable;
 
-    private RequestQueue queue;
     private LinearLayout summaryTop;
     private TextView pointsValue;
     private TextView positionValue;
@@ -908,23 +904,19 @@ public class teamResultsFragment extends Fragment {
         pointsValue.setText("\u2013");
         positionValue.setText("\u2013");
 
-        if (queue == null) {
-            queue = apiQueue.get();
-        }
-
-        String url = "https://api.jolpi.ca/ergast/f1/" + season + "/constructorstandings/?format=json";
-
-        JsonObjectRequest request = new cachedJsonRequest(
-                Request.Method.GET,
-                url,
-                null,
-                response -> {
+        standingsRepository.load(standingsRepository.Kind.CONSTRUCTORS, String.valueOf(season), null,
+                table -> {
                     if (!isAdded() || season != selectedSeason) {
                         return;
                     }
 
+                    if (table == null) {
+                        Log.w("TeamResults", "Team points are not available");
+                        return;
+                    }
+
                     try {
-                        JSONArray lists = response
+                        JSONArray lists = table.json
                                 .getJSONObject("MRData")
                                 .getJSONObject("StandingsTable")
                                 .optJSONArray("StandingsLists");
@@ -959,12 +951,7 @@ public class teamResultsFragment extends Fragment {
                     } catch (JSONException error) {
                         Log.w("TeamResults", "Unexpected standings response", error);
                     }
-                },
-                error -> Log.w("TeamResults", "Team points are not available", error)
-        );
-
-        request.setTag(this);
-        queue.add(request);
+                });
     }
 
     /** "red_bull" (API) and "redbull" (database) become the same id. */
@@ -1010,10 +997,6 @@ public class teamResultsFragment extends Fragment {
     @Override
     public void onDestroy() {
         super.onDestroy();
-
-        if (queue != null) {
-            queue.cancelAll(this);
-        }
 
         if (hideShimmerRunnable != null) {
             handler.removeCallbacks(hideShimmerRunnable);

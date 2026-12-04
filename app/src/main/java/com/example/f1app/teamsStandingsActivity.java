@@ -26,9 +26,6 @@ import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 import androidx.swiperefreshlayout.widget.SwipeRefreshLayout;
 
-import com.android.volley.Request;
-import com.android.volley.RequestQueue;
-import com.android.volley.toolbox.JsonObjectRequest;
 import com.facebook.shimmer.ShimmerFrameLayout;
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.auth.FirebaseUser;
@@ -372,13 +369,23 @@ public class teamsStandingsActivity extends AppCompatActivity {
         if (silent) {
             cachedList.beginReload(datum);
         }
-        RequestQueue queue = apiQueue.get();
-        String url2 = "https://api.jolpi.ca/ergast/f1/" + currentYear + "/constructorstandings/?format=json";
-        JsonObjectRequest jsonObjectRequest2 = new cachedJsonRequest(
-                Request.Method.GET,
-                url2,
-                null,
-                response -> {
+        standingsRepository.load(standingsRepository.Kind.CONSTRUCTORS, currentYear, null,
+                table -> {
+                    if (table == null) {
+                        if (token != loadToken) return;
+                        swipeLayout.setRefreshing(false);
+                        if (!datum.isEmpty()) {
+                            hideShimmer(recyclerView, shimmerFrameLayout); // bring the old list back
+                        }
+                        Toast.makeText(teamsStandingsActivity.this,
+                                getString(R.string.smth_wrong_text), Toast.LENGTH_SHORT).show();
+                        return;
+                    }
+
+                    if (isFinishing() || isDestroyed()) return;
+
+                    final JSONObject response = table.json;
+
                     try {
                         JSONObject MRData = response.getJSONObject("MRData");
                         String total = MRData.getString("total");
@@ -507,16 +514,7 @@ public class teamsStandingsActivity extends AppCompatActivity {
                     } catch (JSONException e) {
                         e.printStackTrace();
                     }
-                }, error -> {
-                    if (token != loadToken) return;
-                    swipeLayout.setRefreshing(false);
-                    if (!datum.isEmpty()) {
-                        hideShimmer(recyclerView, shimmerFrameLayout); // bring the old list back
-                    }
-                    Toast.makeText(teamsStandingsActivity.this,
-                            getString(R.string.smth_wrong_text), Toast.LENGTH_SHORT).show();
                 });
-        queue.add(jsonObjectRequest2);
     }
 
     private void deliverTeam(teamsList item, int expected, boolean silent, int token) {

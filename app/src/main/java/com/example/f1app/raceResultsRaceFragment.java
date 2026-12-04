@@ -100,7 +100,27 @@ public class raceResultsRaceFragment extends Fragment {
         sessionWeatherBinder.bind(this, view.findViewById(R.id.sessionWeather), "race_event");
     }
 
+    /**
+     * Our own database first (raceResults). It is shown at once when every winner and every
+     * classified finisher has a finish time. Otherwise Jolpica is asked first, and our own answer
+     * is shown only when Jolpica has nothing or fails.
+     */
     public void getRaceData(String circuitId, String season){
+        raceSessionFirebase.loadForCircuit(season, circuitId, false, circuit -> {
+            if (!isAdded() || getContext() == null) {
+                return;
+            }
+
+            if (circuit != null && circuit.complete) {
+                show(circuit.races, season);
+                return;
+            }
+
+            loadFromJolpica(circuitId, season, circuit == null ? null : circuit.races);
+        });
+    }
+
+    private void loadFromJolpica(String circuitId, String season, @Nullable List<JSONArray> ours){
         RequestQueue queue = apiQueue.get();
         String url2 = "https://api.jolpi.ca/ergast/f1/" + season + "/circuits/" + circuitId + "/results/?format=json";
         JsonObjectRequest jsonObjectRequest2 = new cachedJsonRequest(
@@ -108,116 +128,155 @@ public class raceResultsRaceFragment extends Fragment {
                 url2,
                 null,
                 response -> {
+                    if (!isAdded() || getContext() == null) {
+                        return;
+                    }
+
+                    List<JSONArray> theirs = new ArrayList<>();
+
                     try {
                         JSONObject MRData = response.getJSONObject("MRData");
                         JSONObject RaceTable = MRData.getJSONObject("RaceTable");
                         JSONArray Races = RaceTable.getJSONArray("Races");
-                        for(int i = 0; i < Races.length(); i++) {
-                            JSONArray QualifyingResults = Races.getJSONObject(i)
-                                    .getJSONArray("Results");
-                            List<sessionAnalytics.RaceEntry> analyticsEntries = new ArrayList<>();
-                            for (int j = 0; j < QualifyingResults.length(); j++) {
-                                JSONObject Result = QualifyingResults.getJSONObject(j);
-                                String positionText = Result.getString("positionText");
 
-                                String driverCode = Result.getJSONObject("Driver")
-                                        .getString("code");
-                                String constructorId = Result.getJSONObject("Constructor")
-                                        .getString("constructorId");
-                                String position;
-                                String time;
-                                String points = Result.getString("points");
-
-                                String rawTime = Result.has("Time")
-                                        ? Result.getJSONObject("Time").optString("time", null)
-                                        : null;
-                                analyticsEntries.add(new sessionAnalytics.RaceEntry(
-                                        driverCode,
-                                        constructorId,
-                                        positionText,
-                                        sessionAnalytics.parseInt(Result.optString("grid", "0")),
-                                        Result.optString("status", ""),
-                                        rawTime,
-                                        Result.optDouble("points", 0)
-                                ));
-
-                                if (Result.has("FastestLap")){
-                                    String fastestLapRank = Result.getJSONObject("FastestLap")
-                                            .getString("rank");
-                                    if (fastestLapRank.equals("1")){
-                                        String mFastestLapTime = Result.getJSONObject("FastestLap")
-                                                .getJSONObject("Time").getString("time");
-                                        String driverName = Result.getJSONObject("Driver")
-                                                .getString("givenName");
-                                        String driverFamilyName = Result.getJSONObject("Driver")
-                                                .getString("familyName");
-                                        String driver = driverName.charAt(0) + ". " + driverFamilyName;
-                                        fastestLapTime.setText(mFastestLapTime);
-                                        fastestLapDriverName.setText(driver);
-                                        cachedList.putExtra(cachedList.key("race_fastest", getArguments(), "circuitId", "season"), driver, mFastestLapTime);
-
-                                        shimmerDriverLayout.animate()
-                                                .setDuration(500)
-                                                .withEndAction(() -> {
-                                                    fastestLapDriverLayout.setVisibility(View.VISIBLE);
-                                                    shimmerDriverLayout.setVisibility(View.GONE);
-                                                    shimmerDriverLayout.stopShimmer();
-                                                })
-                                                .start();
-                                    }
-                                }
-
-                                switch (positionText) {
-                                    case "R":
-                                        time = getResources().getString(R.string.dnf_text);
-                                        position = getResources().getString(R.string.nc_text);
-                                        break;
-                                    case "W":
-                                        time = getResources().getString(R.string.wd);
-                                        position = getResources().getString(R.string.wd_text);
-                                        points = " ";
-                                        break;
-                                    case "D":
-                                        time = getResources().getString(R.string.dsq_text);
-                                        position = getResources().getString(R.string.dsq_pos_text);
-                                        points = " ";
-                                        break;
-                                    default:
-                                        if (Result.has("Time")) {
-                                            time = Result.getJSONObject("Time")
-                                                    .getString("time");
-                                            if (!positionText.equals("1")) {
-                                                time += getResources().getString(R.string.seconds_text);
-                                            }
-                                        } else {
-                                            String status = Result.getString("status");
-                                            if (status.contains("Lap")) {
-                                                time = Result.getString("status");
-                                            } else {
-                                                time = getResources().getString(R.string.dnf_text);
-                                            }
-                                        }
-                                        position = positionText;
-                                        break;
-                                }
-
-                                raceResultsRaceData results = new raceResultsRaceData(position,
-                                        constructorId, driverCode, time, points, season);
-                                datum.add(results);
-                            }
-
-                            if (isAdded() && getContext() != null) {
-                                sessionStripBinder.bind(this, sessionStrip,
-                                        sessionAnalytics.forRace(requireContext(), analyticsEntries));
-                            }
-
-                            hideShimmer(recyclerView, shimmerFrameLayout);
-                            adapter.notifyItemChanged(datum.size() - 1);
+                        for (int i = 0; i < Races.length(); i++) {
+                            theirs.add(Races.getJSONObject(i).getJSONArray("Results"));
                         }
                     } catch (JSONException e) {
                         e.printStackTrace();
+                        theirs.clear();
                     }
-                }, error -> Toast.makeText(requireContext(), error.getMessage(), Toast.LENGTH_SHORT).show());
+
+                    if (!theirs.isEmpty()) {
+                        show(theirs, season);
+                    } else if (ours != null) {
+                        show(ours, season);
+                    }
+                }, error -> {
+                    if (!isAdded() || getContext() == null) {
+                        return;
+                    }
+
+                    if (ours != null) {
+                        show(ours, season);
+                    } else {
+                        Toast.makeText(requireContext(), error.getMessage(), Toast.LENGTH_SHORT).show();
+                    }
+                });
         queue.add(jsonObjectRequest2);
+    }
+
+    /** Draws the races of one circuit; the lists are in the shape of the Jolpica Results. */
+    private void show(List<JSONArray> races, String season){
+        try {
+            for(int i = 0; i < races.size(); i++) {
+                JSONArray QualifyingResults = races.get(i);
+                List<sessionAnalytics.RaceEntry> analyticsEntries = new ArrayList<>();
+                for (int j = 0; j < QualifyingResults.length(); j++) {
+                    JSONObject Result = QualifyingResults.getJSONObject(j);
+                    String positionText = Result.getString("positionText");
+
+                    String driverCode = Result.getJSONObject("Driver")
+                            .getString("code");
+                    String constructorId = Result.getJSONObject("Constructor")
+                            .getString("constructorId");
+                    String position;
+                    String time;
+                    String points = Result.getString("points");
+
+                    String rawTime = Result.has("Time")
+                            ? Result.getJSONObject("Time").optString("time", null)
+                            : null;
+                    analyticsEntries.add(new sessionAnalytics.RaceEntry(
+                            driverCode,
+                            constructorId,
+                            positionText,
+                            sessionAnalytics.parseInt(Result.optString("grid", "0")),
+                            Result.optString("status", ""),
+                            rawTime,
+                            Result.optDouble("points", 0)
+                    ));
+
+                    if (Result.has("FastestLap")){
+                        String fastestLapRank = Result.getJSONObject("FastestLap")
+                                .getString("rank");
+                        if (fastestLapRank.equals("1")){
+                            String mFastestLapTime = Result.getJSONObject("FastestLap")
+                                    .getJSONObject("Time").getString("time");
+                            String driverName = Result.getJSONObject("Driver")
+                                    .getString("givenName");
+                            String driverFamilyName = Result.getJSONObject("Driver")
+                                    .getString("familyName");
+                            String driver = driverName.isEmpty()
+                                    ? driverFamilyName
+                                    : driverName.charAt(0) + ". " + driverFamilyName;
+                            fastestLapTime.setText(mFastestLapTime);
+                            fastestLapDriverName.setText(driver);
+                            cachedList.putExtra(cachedList.key("race_fastest", getArguments(), "circuitId", "season"), driver, mFastestLapTime);
+
+                            shimmerDriverLayout.animate()
+                                    .setDuration(500)
+                                    .withEndAction(() -> {
+                                        fastestLapDriverLayout.setVisibility(View.VISIBLE);
+                                        shimmerDriverLayout.setVisibility(View.GONE);
+                                        shimmerDriverLayout.stopShimmer();
+                                    })
+                                    .start();
+                        }
+                    }
+
+                    switch (positionText) {
+                        case "R":
+                            time = getResources().getString(R.string.dnf_text);
+                            position = getResources().getString(R.string.nc_text);
+                            break;
+                        case "W":
+                            time = getResources().getString(R.string.wd);
+                            position = getResources().getString(R.string.wd_text);
+                            points = " ";
+                            break;
+                        case "D":
+                            time = getResources().getString(R.string.dsq_text);
+                            position = getResources().getString(R.string.dsq_pos_text);
+                            points = " ";
+                            break;
+                        default:
+                            if (Result.has("Time")) {
+                                time = Result.getJSONObject("Time")
+                                        .getString("time");
+                                if (!positionText.equals("1")) {
+                                    time += getResources().getString(R.string.seconds_text);
+                                }
+                            } else {
+                                String status = Result.getString("status");
+                                if (status.contains("Lap")) {
+                                    time = Result.getString("status");
+                                } else if (status.equalsIgnoreCase("Finished")) {
+                                    // classified, but no finish time known: not a retirement
+                                    time = "\u2014";
+                                } else {
+                                    time = getResources().getString(R.string.dnf_text);
+                                }
+                            }
+                            position = positionText;
+                            break;
+                    }
+
+                    raceResultsRaceData results = new raceResultsRaceData(position,
+                            constructorId, driverCode, time, points, season);
+                    datum.add(results);
+                }
+
+                if (isAdded() && getContext() != null) {
+                    sessionStripBinder.bind(this, sessionStrip,
+                            sessionAnalytics.forRace(requireContext(), analyticsEntries));
+                }
+
+                hideShimmer(recyclerView, shimmerFrameLayout);
+                adapter.notifyItemChanged(datum.size() - 1);
+            }
+        } catch (JSONException e) {
+            e.printStackTrace();
+        }
     }
 }

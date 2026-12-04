@@ -14,11 +14,11 @@ final class pastSeasons {
     static final int FIRST_STANDINGS_SEASON = 2021;
 
     /**
-     * First season of the race schedule and results. These come from the database
-     * (schedule/season, results/season), which currently starts in 2024.
+     * First season of the race schedule and results offered on the screens. They come from the
+     * database (schedule/season, results/season) where it has them, and from Jolpica otherwise.
      * Lower this number when older seasons are imported.
      */
-    static final int FIRST_SCHEDULE_SEASON = 2024;
+    static final int FIRST_SCHEDULE_SEASON = 2021;
 
     private pastSeasons() {
     }

@@ -7,8 +7,7 @@ import android.util.Log;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
+import java.util.Locale;
 
 public final class jolpicaPointsLoader {
     public interface Callback {
@@ -31,11 +30,15 @@ public final class jolpicaPointsLoader {
     }
 
     private static final class Table {
-        int round=-1;
-        final JSONArray entries=new JSONArray();
+        final int round;
+        final JSONArray entries;
+
+        Table(int round, JSONArray entries) {
+            this.round = round;
+            this.entries = entries;
+        }
     }
 
-    private static final ExecutorService IO=Executors.newFixedThreadPool(2);
     private static final Handler MAIN=new Handler(Looper.getMainLooper());
 
     public void load(boolean teams, String season, Integer afterRound, String idA, String titleA,
@@ -68,73 +71,116 @@ public final class jolpicaPointsLoader {
             return;
         }
 
-        IO.execute(()->{
+        MAIN.post(()->loadLatest(teams, season, requested, a, an, b, bn, callback));
+    }
+
+    private static void loadLatest(boolean teams, String season, Integer requested, String a,
+                                   String an, String b, String bn, Callback callback) {
+        final standingsRepository.Kind kind = teams
+                ? standingsRepository.Kind.CONSTRUCTORS
+                : standingsRepository.Kind.DRIVERS;
+
+        standingsRepository.load(kind, season, null, latestTable -> {
             try {
-                Table latest = read(teams, season, null);
+                if (latestTable == null) throw new Exception("Standings unavailable");
+
+                Table latest = read(latestTable.json, teams, season, null);
                 int effective = predictionStandingsPeriod.resolve(requested, latest.round);
-                Table table = effective == latest.round ? latest : read(teams,season,effective);
-                if (table.round > effective) throw new Exception("Unsafe future standings response");
-                Double pa = null,pb = null;String ia = null,ib = null;
-                for (int i = 0; i < table.entries.length(); i++) {
-                    JSONObject entry = table.entries.getJSONObject(i);
-                    JSONObject entity = entry.getJSONObject(teams ? "Constructor":"Driver");
-                    double points = entry.getDouble("points");
 
-                    if (!Double.isFinite(points)) throw new Exception("Invalid points");
-
-                    String id = entity.getString(teams?"constructorId":"driverId");
-
-                    if(match(entity, teams, a, an)){
-                        pa=points;ia=id;
-                    }
-
-                    if(match(entity, teams, b, bn)){
-                        pb=points;
-                        ib=id;
-                    }
+                if (effective == latest.round) {
+                    deliver(latest, latest, teams, season, requested, a, an, b, bn, callback);
+                    return;
                 }
-                if (pa == null || pb == null)
-                    throw new Exception("Participant not found: " + a + " / " + b
-                        + "; season=" + season + "; round=" + table.round);
 
-                Result result = new Result(pa, pb, table.round, ia, ib);
-                Log.d("StandingsPoints","season=" + season + " requested=" + requested
-                        + " latest=" + latest.round + " used=" + table.round + " teams=" + teams);
-                MAIN.post(()->callback.onLoaded(result));
-            }catch(Exception e) {
-                Log.e("StandingsPoints","Failed: season=" + season + " requested=" + requested
-                        + " participantA=" + a + " participantB=" + b, e);
-                MAIN.post(()->callback.onError(e.toString()));
+                standingsRepository.load(kind, season, effective, periodTable -> {
+                    try {
+                        if (periodTable == null) throw new Exception("Standings unavailable");
+
+                        Table table = read(periodTable.json, teams, season, effective);
+
+                        if (table.round > effective) throw new Exception("Unsafe future standings response");
+
+                        deliver(table, latest, teams, season, requested, a, an, b, bn, callback);
+                    } catch (Exception e) {
+                        fail(e, season, requested, a, b, callback);
+                    }
+                });
+            } catch (Exception e) {
+                fail(e, season, requested, a, b, callback);
             }
         });
     }
-    private static Table read(boolean teams, String season, Integer round)throws Exception {
-        String base="https://api.jolpi.ca/ergast/f1/" + season + "/"
-                + (round == null ? "" : round + "/") + (teams ? "constructorStandings/" : "driverStandings/");
-        Table result = new Table();
-        int offset = 0;
-        while (true) {
-            JSONObject mr = predictionPointsJson.object(base + "?format=json&limit=100&offset=" + offset).getJSONObject("MRData");
-            JSONArray lists = mr.getJSONObject("StandingsTable").getJSONArray("StandingsLists");
-            if (lists.length()!=1) throw new Exception("Standings unavailable: " + base);
-            JSONObject table = lists.getJSONObject(0);
-            if(!season.equals(table.getString("season")))throw new Exception("Season mismatch");
-            int represented=table.getInt("round");
-            if(represented<0||(round!=null&&represented>round))throw new Exception("Round mismatch");
-            if(result.round!=-1&&result.round!=represented)throw new Exception("Standings changed between pages");
-            result.round=represented;
-            JSONArray entries=table.getJSONArray(teams?"ConstructorStandings":"DriverStandings");
-            for(int i=0;i<entries.length();i++)result.entries.put(entries.getJSONObject(i));
-            int limit=mr.getInt("limit"),total=mr.getInt("total");
-            if(limit<=0||(entries.length()==0&&offset<total))throw new Exception("Incomplete standings");
-            if(offset+limit>=total)break;
-            offset+=limit;
+
+    private static void deliver(Table table, Table latest, boolean teams, String season,
+                                Integer requested, String a, String an, String b, String bn,
+                                Callback callback) {
+        try {
+            Double pa = null,pb = null;String ia = null,ib = null;
+            for (int i = 0; i < table.entries.length(); i++) {
+                JSONObject entry = table.entries.getJSONObject(i);
+                JSONObject entity = entry.getJSONObject(teams ? "Constructor":"Driver");
+                double points = entry.getDouble("points");
+
+                if (!Double.isFinite(points)) throw new Exception("Invalid points");
+
+                String id = entity.getString(teams?"constructorId":"driverId");
+
+                if(match(entity, teams, a, an)){
+                    pa=points;ia=id;
+                }
+
+                if(match(entity, teams, b, bn)){
+                    pb=points;
+                    ib=id;
+                }
+            }
+            if (pa == null || pb == null)
+                throw new Exception("Participant not found: " + a + " / " + b
+                        + "; season=" + season + "; round=" + table.round);
+
+            Result result = new Result(pa, pb, table.round, ia, ib);
+            Log.d("StandingsPoints","season=" + season + " requested=" + requested
+                    + " latest=" + latest.round + " used=" + table.round + " teams=" + teams);
+            callback.onLoaded(result);
+        } catch (Exception e) {
+            fail(e, season, requested, a, b, callback);
         }
-        return result;
     }
+
+    private static void fail(Exception e, String season, Integer requested, String a, String b,
+                             Callback callback) {
+        Log.e("StandingsPoints","Failed: season=" + season + " requested=" + requested
+                + " participantA=" + a + " participantB=" + b, e);
+        callback.onError(e.toString());
+    }
+
+    private static Table read(JSONObject json, boolean teams, String season, Integer round)
+            throws Exception {
+        JSONObject mr = json.getJSONObject("MRData");
+        JSONArray lists = mr.getJSONObject("StandingsTable").getJSONArray("StandingsLists");
+        if (lists.length()!=1) throw new Exception("Standings unavailable");
+        JSONObject table = lists.getJSONObject(0);
+        if(!season.equals(table.getString("season")))throw new Exception("Season mismatch");
+        int represented=table.getInt("round");
+        if(represented<0||(round!=null&&represented>round))throw new Exception("Round mismatch");
+        JSONArray entries=table.getJSONArray(teams?"ConstructorStandings":"DriverStandings");
+        if(entries.length()<mr.optInt("total",entries.length()))throw new Exception("Incomplete standings");
+        return new Table(represented, entries);
+    }
+
+    /** red_bull (Jolpica) and redbull (our protocols) are the same team. */
+    private static String norm(String value) {
+        return value == null ? "" : value.toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9]", "");
+    }
+
+    private static boolean sameId(String wanted, String found) {
+        String x = norm(wanted);
+        return !x.isEmpty() && x.equals(norm(found));
+    }
+
     private static boolean match(JSONObject e,boolean team,String id,String title) {
-        if(team)return id.equals(e.optString("constructorId"));
-        return id.equals(e.optString("driverId"))||id.equals(e.optString("code"))
+        if(team)return sameId(id, e.optString("constructorId"));
+        return sameId(id, e.optString("driverId"))||id.equals(e.optString("code"))
                 ||(title!=null&&title.equals((e.optString("givenName")+" "+e.optString("familyName")).trim()));
     }
 }

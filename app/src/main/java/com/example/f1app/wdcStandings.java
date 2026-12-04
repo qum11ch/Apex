@@ -111,6 +111,22 @@ final class wdcStandings {
         return new Next(pick.getKey(), pickRound, sprint, after.conventional, after.sprint);
     }
 
+    /**
+     * Points as the screens show them: a whole number. A fraction (12.5 for a shortened race) is
+     * rounded and never throws; a missing or unreadable value counts as 0.
+     */
+    static int parsePoints(String value) {
+        if (value == null) {
+            return 0;
+        }
+
+        try {
+            return (int) Math.round(Double.parseDouble(value.trim()));
+        } catch (NumberFormatException e) {
+            return 0;
+        }
+    }
+
     /** Empty when the season has no standings yet. */
     static List<driversWDCPointsList> parse(
             JSONObject response, String season, int maxPoints) throws JSONException {
@@ -133,7 +149,7 @@ final class wdcStandings {
 
         for (int j = 0; j < driverStandings.length(); j++) {
             JSONObject driverObject = driverStandings.getJSONObject(j);
-            int points = Integer.parseInt(driverObject.getString("points"));
+            int points = parsePoints(driverObject.optString("points", "0"));
             String placement = driverObject.getString("positionText");
             JSONObject driver = driverObject.getJSONObject("Driver");
             JSONArray constructors = driverObject.getJSONArray("Constructors");

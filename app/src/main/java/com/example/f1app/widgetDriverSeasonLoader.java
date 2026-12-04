@@ -21,6 +21,15 @@ import org.json.JSONObject;
 import java.util.ArrayList;
 import java.util.List;
 
+/**
+ * The season of one driver for the widget: place, points, wins, podiums, poles, the last races.
+ *
+ * The table comes from standingsRepository (our database, then Jolpica). When the table is ours,
+ * the races and the poles are ours too: raceResults of the season in one read, and
+ * qualifying/{season}/{round} for every round. The table was checked against the schedule, so
+ * the rounds are all there. When a qualifying round is missing, the poles are asked from
+ * Jolpica as a whole. A table from Jolpica keeps the old way: three Jolpica requests.
+ */
 final class widgetDriverSeasonLoader {
 
     enum State {
@@ -32,6 +41,7 @@ final class widgetDriverSeasonLoader {
     }
 
     private static final String BASE = "https://api.jolpi.ca/ergast/f1/";
+    private static final String TAG = "WidgetDriverSeason";
     private static final long TTL_MS = 3 * 60 * 60 * 1000L;
 
     private widgetDriverSeasonLoader() {
@@ -67,8 +77,10 @@ final class widgetDriverSeasonLoader {
         final Runnable timeout;
 
         boolean finished;
+        boolean fromRtdb;
         JSONObject snapshot;
         String driverId;
+        final List<Integer> seasonRounds = new ArrayList<>();
 
         Load(Context app, int season, String fullName,
              boolean force, Callback callback) {
@@ -88,159 +100,348 @@ final class widgetDriverSeasonLoader {
                     : System.currentTimeMillis() - old.optLong("updatedAt");
 
             if (!force && old != null && age >= 0 && age < TTL_MS) {
+                android.util.Log.i(TAG, season + " " + fullName + ": saved snapshot, no request");
                 finish(State.READY, old, false);
                 return;
             }
 
             main.postDelayed(timeout, 45_000L);
 
-            get(BASE + season + "/driverstandings/?format=json&limit=100",
-                    response -> {
-                        JSONObject table = response.getJSONObject("MRData")
-                                .getJSONObject("StandingsTable");
-
-                        requireSeason(table);
-                        JSONArray lists = table.getJSONArray("StandingsLists");
-                        JSONObject entry = null;
-
-                        for (int i = 0; i < lists.length(); i++) {
-                            JSONArray rows = lists.getJSONObject(i)
-                                    .getJSONArray("DriverStandings");
-
-                            for (int j = 0; j < rows.length(); j++) {
-                                JSONObject row = rows.getJSONObject(j);
-                                JSONObject driver = row.getJSONObject("Driver");
-
-                                String name = driver.getString("givenName")
-                                        + " " + driver.getString("familyName");
-
-                                if (normalize(name).equals(normalize(fullName))) {
-                                    entry = row;
-                                    break;
-                                }
-                            }
-
-                            if (entry != null) {
-                                break;
-                            }
-                        }
-
-                        if (entry == null) {
-                            prefs.edit().remove(key).apply();
-                            finish(State.NO_SEASON_ENTRY, null, false);
+            standingsRepository.load(standingsRepository.Kind.DRIVERS, String.valueOf(season),
+                    null, table -> {
+                        if (finished) {
                             return;
                         }
 
-                        JSONObject driver = entry.getJSONObject("Driver");
-                        driverId = driver.getString("driverId");
-
-                        snapshot = new JSONObject();
-                        snapshot.put("v", 4);
-                        snapshot.put("season", season);
-                        snapshot.put("fullName", fullName);
-                        snapshot.put("driverId", driverId);
-
-                        JSONArray constructors = entry.optJSONArray("Constructors");
-                        String teamId = "";
-                        String teamName = "";
-
-                        if (constructors != null && constructors.length() > 0) {
-                            JSONObject team = constructors.getJSONObject(constructors.length() - 1);
-                            teamId = team.optString("constructorId", "");
-                            teamName = team.optString("name", "");
+                        if (table == null) {
+                            android.util.Log.w(TAG, "No standings from any source");
+                            fail();
+                            return;
                         }
 
-                        // the same rename the driver page applies from 2026
-                        if (season >= 2026 && ("sauber".equals(teamId) || teamName.contains("Sauber"))) {
-                            teamId = "audi";
-                            teamName = "Audi";
+                        android.util.Log.i(TAG, season + " " + fullName + ": standings from "
+                                + table.source + ", " + table.quality);
+
+                        try {
+                            fromRtdb = standingsRepository.SOURCE_RTDB.equals(table.source);
+                            useStandings(table.json);
+                        } catch (JSONException | RuntimeException error) {
+                            android.util.Log.w(TAG, "Invalid standings", error);
+                            fail();
                         }
-
-                        snapshot.put("teamId", teamId);
-                        snapshot.put("teamName", teamName);
-
-                        snapshot.put("code", driver.optString("code", ""));
-                        snapshot.put("position", entry.getString("positionText"));
-                        snapshot.put("points", entry.getString("points"));
-                        snapshot.put("wins", entry.getInt("wins"));
-
-                        loadResults();
                     });
         }
 
+        /** The standings in the Jolpica shape, from either source. */
+        void useStandings(JSONObject response) throws JSONException {
+            JSONObject table = response.getJSONObject("MRData")
+                    .getJSONObject("StandingsTable");
+
+            requireSeason(table);
+            JSONArray lists = table.getJSONArray("StandingsLists");
+            JSONObject entry = null;
+
+            for (int i = 0; i < lists.length(); i++) {
+                JSONArray rows = lists.getJSONObject(i)
+                        .getJSONArray("DriverStandings");
+
+                for (int j = 0; j < rows.length(); j++) {
+                    JSONObject row = rows.getJSONObject(j);
+                    JSONObject driver = row.getJSONObject("Driver");
+
+                    String name = driver.getString("givenName")
+                            + " " + driver.getString("familyName");
+
+                    if (normalize(name).equals(normalize(fullName))) {
+                        entry = row;
+                        break;
+                    }
+                }
+
+                if (entry != null) {
+                    break;
+                }
+            }
+
+            if (entry == null) {
+                prefs.edit().remove(key).apply();
+                finish(State.NO_SEASON_ENTRY, null, false);
+                return;
+            }
+
+            JSONObject driver = entry.getJSONObject("Driver");
+            driverId = driver.getString("driverId");
+
+            snapshot = new JSONObject();
+            snapshot.put("v", 4);
+            snapshot.put("season", season);
+            snapshot.put("fullName", fullName);
+            snapshot.put("driverId", driverId);
+
+            JSONArray constructors = entry.optJSONArray("Constructors");
+            String teamId = "";
+            String teamName = "";
+
+            if (constructors != null && constructors.length() > 0) {
+                JSONObject team = constructors.getJSONObject(constructors.length() - 1);
+                teamId = team.optString("constructorId", "");
+                teamName = team.optString("name", "");
+            }
+
+            // the same rename the driver page applies from 2026
+            if (season >= 2026 && ("sauber".equals(teamId) || teamName.contains("Sauber"))) {
+                teamId = "audi";
+                teamName = "Audi";
+            }
+
+            // our protocols may hold redbull or astonmartin: the key of the database is red_bull
+            String canonical = constructorColor.canonicalId(teamId);
+
+            if (canonical != null && !canonical.isEmpty()) {
+                teamId = canonical;
+            }
+
+            snapshot.put("teamId", teamId);
+            snapshot.put("teamName", teamName);
+
+            snapshot.put("code", driver.optString("code", ""));
+            snapshot.put("position", entry.getString("positionText"));
+            snapshot.put("points", entry.getString("points"));
+            snapshot.put("wins", entry.getInt("wins"));
+
+            loadResults();
+        }
+
+        // ---------- the races ----------
+
         void loadResults() {
+            if (!fromRtdb) {
+                android.util.Log.i(TAG, "The table is not ours: the results come from Jolpica");
+                loadResultsFromJolpica();
+                return;
+            }
+
+            seasonRacesFirebase.load(String.valueOf(season), races -> {
+                if (finished) {
+                    return;
+                }
+
+                if (races == null) {
+                    android.util.Log.w(TAG, "No season races in our database: the results come from Jolpica");
+                    fromRtdb = false;
+                    loadResultsFromJolpica();
+                    return;
+                }
+
+                try {
+                    seasonRounds.clear();
+
+                    for (int i = 0; i < races.length(); i++) {
+                        seasonRounds.add(races.getJSONObject(i).getInt("round"));
+                    }
+
+                    android.util.Log.i(TAG, "Season races from our database: " + seasonRounds);
+                    useResults(mine(races));
+                } catch (JSONException | RuntimeException error) {
+                    android.util.Log.w(TAG, "Invalid season races", error);
+                    fail();
+                }
+            });
+        }
+
+        /** The races of the season cut to the one line of this driver; a round he missed is left out. */
+        JSONArray mine(JSONArray races) throws JSONException {
+            JSONArray cut = new JSONArray();
+
+            for (int i = 0; i < races.length(); i++) {
+                JSONObject race = races.getJSONObject(i);
+                JSONArray rows = race.getJSONArray("Results");
+
+                for (int j = 0; j < rows.length(); j++) {
+                    JSONObject row = rows.getJSONObject(j);
+                    JSONObject driver = row.optJSONObject("Driver");
+
+                    if (driver != null && driverId.equals(driver.optString("driverId"))) {
+                        JSONObject one = new JSONObject();
+                        one.put("round", race.getString("round"));
+                        one.put("raceName", race.getString("raceName"));
+                        one.put("Results", new JSONArray().put(row));
+                        cut.put(one);
+                        break;
+                    }
+                }
+            }
+
+            return cut;
+        }
+
+        void loadResultsFromJolpica() {
             String url = BASE + season + "/drivers/"
                     + android.net.Uri.encode(driverId)
                     + "/results/?format=json&limit=100";
 
-            get(url, response -> {
-                JSONArray races = races(response);
-                List<JSONObject> results = new ArrayList<>();
-                int podiums = 0;
-                int scored = 0;
-                int best = 0;
-                int retired = 0;
-
-                for (int i = 0; i < races.length(); i++) {
-                    JSONObject race = races.getJSONObject(i);
-                    JSONArray rows = race.getJSONArray("Results");
-
-                    if (rows.length() != 1) {
-                        throw new JSONException("Expected one driver result");
-                    }
-
-                    JSONObject row = rows.getJSONObject(0);
-                    int position = row.getInt("position");
-
-                    String finishText = row.getString("positionText");
-
-                    if (row.optDouble("points", 0) > 0) {
-                        scored++;
-                    }
-
-                    if (String.valueOf(position).equals(finishText) && (best == 0 || position < best)) {
-                        best = position;
-                    }
-
-                    if ("R".equals(finishText)) {
-                        retired++;
-                    }
-
-                    if (position >= 1 && position <= 3) {
-                        podiums++;
-                    }
-
-                    JSONObject result = new JSONObject();
-                    result.put("round", race.getInt("round"));
-                    result.put("raceName", race.getString("raceName"));
-                    result.put("position", position);
-                    result.put("positionText", row.getString("positionText"));
-                    result.put("status", row.getString("status"));
-                    results.add(result);
-                }
-
-                results.sort((a, b) ->
-                        Integer.compare(a.optInt("round"), b.optInt("round")));
-
-                JSONArray recent = new JSONArray();
-
-                for (int i = Math.max(0, results.size() - 5);
-                     i < results.size(); i++) {
-                    recent.put(results.get(i));
-                }
-
-                snapshot.put("podiums", podiums);
-                snapshot.put("scored", scored);
-                snapshot.put("best", best);
-                snapshot.put("retired", retired);
-                snapshot.put("raceResultsCount", results.size());
-                snapshot.put("recent", recent);
-
-                loadQualifying();
-            });
+            get(url, response -> useResults(races(response)));
         }
 
+        /** The races of this driver, one line each, in the Jolpica shape. */
+        void useResults(JSONArray races) throws JSONException {
+            List<JSONObject> results = new ArrayList<>();
+            int podiums = 0;
+            int scored = 0;
+            int best = 0;
+            int retired = 0;
+
+            for (int i = 0; i < races.length(); i++) {
+                JSONObject race = races.getJSONObject(i);
+                JSONArray rows = race.getJSONArray("Results");
+
+                if (rows.length() != 1) {
+                    throw new JSONException("Expected one driver result");
+                }
+
+                JSONObject row = rows.getJSONObject(0);
+                int position = row.getInt("position");
+
+                String finishText = row.getString("positionText");
+
+                if (row.optDouble("points", 0) > 0) {
+                    scored++;
+                }
+
+                if (String.valueOf(position).equals(finishText) && (best == 0 || position < best)) {
+                    best = position;
+                }
+
+                if ("R".equals(finishText)) {
+                    retired++;
+                }
+
+                if (position >= 1 && position <= 3) {
+                    podiums++;
+                }
+
+                JSONObject result = new JSONObject();
+                result.put("round", race.getInt("round"));
+                result.put("raceName", race.getString("raceName"));
+                result.put("position", position);
+                result.put("positionText", row.getString("positionText"));
+                result.put("status", row.getString("status"));
+                results.add(result);
+            }
+
+            results.sort((a, b) ->
+                    Integer.compare(a.optInt("round"), b.optInt("round")));
+
+            JSONArray recent = new JSONArray();
+
+            for (int i = Math.max(0, results.size() - 5);
+                 i < results.size(); i++) {
+                recent.put(results.get(i));
+            }
+
+            snapshot.put("podiums", podiums);
+            snapshot.put("scored", scored);
+            snapshot.put("best", best);
+            snapshot.put("retired", retired);
+            snapshot.put("raceResultsCount", results.size());
+            snapshot.put("recent", recent);
+
+            loadQualifying();
+        }
+
+        // ---------- the poles ----------
+
         void loadQualifying() {
+            if (fromRtdb && !seasonRounds.isEmpty()) {
+                readQualifying();
+            } else {
+                loadQualifyingFromJolpica();
+            }
+        }
+
+        /** Every round is read at once; the poles are counted when all the answers are in. */
+        void readQualifying() {
+            final int count = seasonRounds.size();
+            final JSONArray[] answers = new JSONArray[count];
+            final int[] waiting = {count};
+
+            for (int i = 0; i < count; i++) {
+                final int index = i;
+
+                qualifyingFirebase.load(String.valueOf(season),
+                        String.valueOf(seasonRounds.get(index)), results -> {
+                            if (finished) {
+                                return;
+                            }
+
+                            answers[index] = results;
+                            waiting[0]--;
+
+                            if (waiting[0] == 0) {
+                                countPoles(answers);
+                            }
+                        });
+            }
+        }
+
+        /** One round without data sends the whole count to Jolpica; all such rounds are logged. */
+        void countPoles(JSONArray[] answers) {
+            List<Integer> missing = new ArrayList<>();
+            int poles = 0;
+
+            for (int i = 0; i < answers.length; i++) {
+                if (answers[i] == null) {
+                    missing.add(seasonRounds.get(i));
+                } else if (isMyPole(answers[i])) {
+                    poles++;
+                }
+            }
+
+            if (!missing.isEmpty()) {
+                android.util.Log.w(TAG, "No qualifying in our database for rounds " + missing
+                        + ": the poles come from Jolpica");
+                loadQualifyingFromJolpica();
+                return;
+            }
+
+            try {
+                snapshot.put("poles", poles);
+            } catch (JSONException error) {
+                fail();
+                return;
+            }
+
+            android.util.Log.i(TAG, "Poles from our database: " + poles);
+            loadColor();
+        }
+
+        /** The driver of the first place: the same driverId, or the same code when the ids are written differently. */
+        boolean isMyPole(JSONArray results) {
+            for (int i = 0; i < results.length(); i++) {
+                JSONObject row = results.optJSONObject(i);
+
+                if (row == null || !"1".equals(row.optString("position"))) {
+                    continue;
+                }
+
+                JSONObject driver = row.optJSONObject("Driver");
+
+                if (driver == null) {
+                    return false;
+                }
+
+                if (driverId.equals(driver.optString("driverId"))) {
+                    return true;
+                }
+
+                String code = snapshot.optString("code");
+                return !code.isEmpty() && code.equalsIgnoreCase(driver.optString("code"));
+            }
+
+            return false;
+        }
+
+        void loadQualifyingFromJolpica() {
             String url = BASE + season + "/drivers/"
                     + android.net.Uri.encode(driverId)
                     + "/qualifying/?format=json&limit=100";
@@ -306,7 +507,7 @@ final class widgetDriverSeasonLoader {
                 prefs.edit().putString(key, snapshot.toString()).apply();
                 finish(State.READY, snapshot, false);
             } catch (JSONException | RuntimeException error) {
-                android.util.Log.w("WidgetDriverSeason", "Cannot save the season", error);
+                android.util.Log.w(TAG, "Cannot save the season", error);
                 fail();
             }
         }
@@ -342,15 +543,13 @@ final class widgetDriverSeasonLoader {
                         try {
                             next.accept(response);
                         } catch (JSONException | RuntimeException error) {
-                            android.util.Log.w(
-                                    "WidgetDriverSeason", "Invalid season data", error);
+                            android.util.Log.w(TAG, "Invalid season data", error);
                             fail();
                         }
                     },
                     error -> {
                         if (!finished) {
-                            android.util.Log.w(
-                                    "WidgetDriverSeason", "Request failed", error);
+                            android.util.Log.w(TAG, "Request failed", error);
                             fail();
                         }
                     });

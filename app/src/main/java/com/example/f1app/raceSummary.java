@@ -1,7 +1,5 @@
 package com.example.f1app;
 
-import com.android.volley.Request;
-
 import org.json.JSONArray;
 import org.json.JSONObject;
 
@@ -15,7 +13,6 @@ final class raceSummary {
         void onLoaded(raceSummary summary); // null when nothing is known
     }
 
-    private static final String BASE = "https://api.jolpi.ca/ergast/f1/";
     private static final long KEEP_MS = 10 * 60 * 1000L;
     private static final Map<String, raceSummary> CACHE = new HashMap<>();
     private static final Map<String, Long> STAMP = new HashMap<>();
@@ -44,24 +41,35 @@ final class raceSummary {
             return;
         }
 
-        String url = BASE + season + "/" + round + "/results/?format=json";
+        // our own database first; Jolpica when a finish time is missing there (see jolpicaSessions)
+        jolpicaSessions.load(season, round, jolpicaSessions.Session.RACE,
+                new jolpicaSessions.Callback() {
+                    @Override
+                    public void onResults(jolpicaSessions.Session session, JSONArray results) {
+                        raceSummary summary = parse(results);
 
-        apiQueue.get().add(new cachedJsonRequest(Request.Method.GET, url, null,
-                response -> {
-                    raceSummary summary = parse(response);
+                        if (summary == null) {
+                            callback.onLoaded(null);
+                            return;
+                        }
 
-                    if (summary == null) {
-                        callback.onLoaded(null);
-                        return;
+                        poleLookup.load(season, round, (name, time) -> {
+                            if (!name.isEmpty()) summary.pole = name;
+                            summary.poleTime = time;
+                            done(key, summary, callback);
+                        });
                     }
 
-                    poleLookup.load(season, round, (name, time) -> {
-                        if (!name.isEmpty()) summary.pole = name;
-                        summary.poleTime = time;
-                        done(key, summary, callback);
-                    });
-                },
-                error -> callback.onLoaded(null)));
+                    @Override
+                    public void onNoResults(jolpicaSessions.Session session) {
+                        callback.onLoaded(null);
+                    }
+
+                    @Override
+                    public void onError(jolpicaSessions.Session session, Exception error) {
+                        callback.onLoaded(null);
+                    }
+                });
     }
 
     private static void done(String key, raceSummary s, Callback callback) {
@@ -70,6 +78,7 @@ final class raceSummary {
         callback.onLoaded(s);
     }
 
+    /** The whole Jolpica answer of /results/: the list of the first race is read. */
     static raceSummary parse(JSONObject response) {
         JSONObject data = response.optJSONObject("MRData");
         JSONObject table = data == null ? null : data.optJSONObject("RaceTable");
@@ -80,8 +89,11 @@ final class raceSummary {
         }
 
         JSONObject race = races.optJSONObject(0);
-        JSONArray results = race == null ? null : race.optJSONArray("Results");
+        return parse(race == null ? null : race.optJSONArray("Results"));
+    }
 
+    /** The list of the results of one race, in the shape of the Jolpica Results. */
+    static raceSummary parse(JSONArray results) {
         if (results == null || results.length() == 0) {
             return null;
         }

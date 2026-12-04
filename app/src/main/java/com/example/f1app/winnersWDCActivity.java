@@ -24,9 +24,6 @@ import androidx.core.view.WindowInsetsControllerCompat;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
-import com.android.volley.Request;
-import com.android.volley.RequestQueue;
-import com.android.volley.toolbox.JsonObjectRequest;
 import com.facebook.shimmer.ShimmerFrameLayout;
 import com.google.firebase.database.DataSnapshot;
 import com.google.firebase.database.DatabaseError;
@@ -306,101 +303,100 @@ public class winnersWDCActivity extends AppCompatActivity {
         });
     }
 
+    /** The drivers table: our own protocols first, Jolpica when they are not complete. */
     private void getDriverStandings(String season, int maxPoints) {
-        RequestQueue queue = apiQueue.get();
-        String url2 = "https://api.jolpi.ca/ergast/f1/" + season + "/driverstandings/?format=json";
-        JsonObjectRequest jsonObjectRequest2 = new cachedJsonRequest(
-                Request.Method.GET,
-                url2,
-                null,
-                response -> {
-                    try {
-                        List<driversWDCPointsList> standings =
-                                wdcStandings.parse(response, season, maxPoints);
+        standingsRepository.load(standingsRepository.Kind.DRIVERS, season, null, table -> {
+            if (table == null || isFinishing() || isDestroyed()) {
+                // no source answered: the screen keeps the list it restored from the cache
+                return;
+            }
 
-                        if (!standings.isEmpty()) {
-                            wdcContention.Result result =
-                                    wdcContention.analyze(winnersWDCActivity.this, standings, maxPoints);
+            try {
+                List<driversWDCPointsList> standings =
+                        wdcStandings.parse(table.json, season, maxPoints);
 
-                            lastStandings = standings;
-                            lastContention = result;
+                if (!standings.isEmpty()) {
+                    wdcContention.Result result =
+                            wdcContention.analyze(winnersWDCActivity.this, standings, maxPoints);
 
-                            datum.clear();
+                    lastStandings = standings;
+                    lastContention = result;
 
-                            for (winnersWdcList item : result.rows) {
-                                datum.add(item);
-                            }
+                    datum.clear();
 
-                            // the toolbar and the button on the home screen say the same
-                            mainHeader.setText(result.label(winnersWDCActivity.this));
-                            wdcMainButton.remember(winnersWDCActivity.this, season, result);
-
-                            hideShimmer(recyclerView, shimmerFrameLayout);
-                            adapter.notifyDataSetChanged();
-                        }else{
-                            DatabaseReference rootRef = FirebaseDatabase.getInstance().getReference();
-                            final int[] placementHolder = {1};
-                            rootRef.child("constructors").orderByChild("lastSeasonPos").addValueEventListener(new ValueEventListener() {
-                                @Override
-                                public void onDataChange(@NonNull DataSnapshot snapshot) {
-                                    for (DataSnapshot child: snapshot.getChildren()) {
-                                        String constructorId = child.child("constructorId").getValue(String.class);
-                                        String constructorsName = child.child("name").getValue(String.class);
-                                        rootRef.child("driverLineUp/season/" + season + "/" + constructorId).addValueEventListener(new ValueEventListener() {
-                                            @Override
-                                            public void onDataChange(@NonNull DataSnapshot snapshot) {
-                                                datum.clear();
-                                                for (DataSnapshot driverDataSnapshot : snapshot.child("drivers").getChildren()) {
-                                                    String driverFullname = driverDataSnapshot.getKey();
-                                                    DatabaseReference driversRef = rootRef.child("drivers");
-                                                    DatabaseReference driverRef = driversRef.child(driverFullname);
-                                                    ValueEventListener driversValueEventListener = new ValueEventListener() {
-                                                        @Override
-                                                        public void onDataChange(DataSnapshot dataSnapshot) {
-                                                            String[] parts = driverFullname.split(" ");
-                                                            String driverName, driverFamilyName;
-                                                            if(driverFullname.equals("Andrea Kimi Antonelli")){
-                                                                driverName = parts[0] + " " + parts[1];
-                                                                driverFamilyName = parts[2];
-                                                            }else{
-                                                                driverName = parts[0];
-                                                                driverFamilyName = parts[1];
-                                                            }
-                                                            driversWDCPointsList smth = new driversWDCPointsList(driverName,
-                                                                    driverFamilyName, constructorsName, constructorId,
-                                                                    season, 0, maxPoints, true, String.valueOf(placementHolder[0]));
-                                                            datum.add(winnersWdcList.driver(smth));
-                                                            hideShimmer(recyclerView, shimmerFrameLayout);
-                                                            adapter.notifyItemChanged(datum.size() - 1);
-                                                            placementHolder[0]++;
-                                                        }
-
-                                                        @Override
-                                                        public void onCancelled(@NonNull DatabaseError databaseError) {
-                                                            Log.e("driverStandingsError", databaseError.getMessage());
-                                                        }
-                                                    };
-                                                    driverRef.addListenerForSingleValueEvent(driversValueEventListener);
-                                                }
-                                            }
-
-                                            @Override
-                                            public void onCancelled(@NonNull DatabaseError error) {
-                                                Log.e("driverStandingsError", error.getMessage());
-                                            }
-                                        });
-                                    }
-                                }
-                                @Override
-                                public void onCancelled(@NonNull DatabaseError error) {
-                                    Log.e("driverStandingsError", error.getMessage());
-                                }
-                            });
-                        }
-                    } catch (JSONException | NumberFormatException e) {
-                        e.printStackTrace();
+                    for (winnersWdcList item : result.rows) {
+                        datum.add(item);
                     }
-                }, error -> Toast.makeText(winnersWDCActivity.this, error.getMessage(), Toast.LENGTH_SHORT).show());
-        queue.add(jsonObjectRequest2);
+
+                    // the toolbar and the button on the home screen say the same
+                    mainHeader.setText(result.label(winnersWDCActivity.this));
+                    wdcMainButton.remember(winnersWDCActivity.this, season, result);
+
+                    hideShimmer(recyclerView, shimmerFrameLayout);
+                    adapter.notifyDataSetChanged();
+                }else{
+                    DatabaseReference rootRef = FirebaseDatabase.getInstance().getReference();
+                    final int[] placementHolder = {1};
+                    rootRef.child("constructors").orderByChild("lastSeasonPos").addValueEventListener(new ValueEventListener() {
+                        @Override
+                        public void onDataChange(@NonNull DataSnapshot snapshot) {
+                            for (DataSnapshot child: snapshot.getChildren()) {
+                                String constructorId = child.child("constructorId").getValue(String.class);
+                                String constructorsName = child.child("name").getValue(String.class);
+                                rootRef.child("driverLineUp/season/" + season + "/" + constructorId).addValueEventListener(new ValueEventListener() {
+                                    @Override
+                                    public void onDataChange(@NonNull DataSnapshot snapshot) {
+                                        datum.clear();
+                                        for (DataSnapshot driverDataSnapshot : snapshot.child("drivers").getChildren()) {
+                                            String driverFullname = driverDataSnapshot.getKey();
+                                            DatabaseReference driversRef = rootRef.child("drivers");
+                                            DatabaseReference driverRef = driversRef.child(driverFullname);
+                                            ValueEventListener driversValueEventListener = new ValueEventListener() {
+                                                @Override
+                                                public void onDataChange(DataSnapshot dataSnapshot) {
+                                                    String[] parts = driverFullname.split(" ");
+                                                    String driverName, driverFamilyName;
+                                                    if(driverFullname.equals("Andrea Kimi Antonelli")){
+                                                        driverName = parts[0] + " " + parts[1];
+                                                        driverFamilyName = parts[2];
+                                                    }else{
+                                                        driverName = parts[0];
+                                                        driverFamilyName = parts[1];
+                                                    }
+                                                    driversWDCPointsList smth = new driversWDCPointsList(driverName,
+                                                            driverFamilyName, constructorsName, constructorId,
+                                                            season, 0, maxPoints, true, String.valueOf(placementHolder[0]));
+                                                    datum.add(winnersWdcList.driver(smth));
+                                                    hideShimmer(recyclerView, shimmerFrameLayout);
+                                                    adapter.notifyItemChanged(datum.size() - 1);
+                                                    placementHolder[0]++;
+                                                }
+
+                                                @Override
+                                                public void onCancelled(@NonNull DatabaseError databaseError) {
+                                                    Log.e("driverStandingsError", databaseError.getMessage());
+                                                }
+                                            };
+                                            driverRef.addListenerForSingleValueEvent(driversValueEventListener);
+                                        }
+                                    }
+
+                                    @Override
+                                    public void onCancelled(@NonNull DatabaseError error) {
+                                        Log.e("driverStandingsError", error.getMessage());
+                                    }
+                                });
+                            }
+                        }
+                        @Override
+                        public void onCancelled(@NonNull DatabaseError error) {
+                            Log.e("driverStandingsError", error.getMessage());
+                        }
+                    });
+                }
+            } catch (JSONException | NumberFormatException e) {
+                e.printStackTrace();
+            }
+        });
     }
 }
