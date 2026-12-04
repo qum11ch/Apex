@@ -130,6 +130,7 @@ public class NotifyReceiver extends BroadcastReceiver {
                 || extras.getString("season") == null
                 || extras.getString("raceName") == null
                 || extras.getString("circuitId") == null) {
+            Log.w(TAG, "ignored: the alarm has no race data (extras " + (extras != null) + ")");
             return;
         }
 
@@ -179,6 +180,7 @@ public class NotifyReceiver extends BroadcastReceiver {
     /** The first look at an end alarm: duplicates, sessions without results, no network. */
     private void handleEnd(Job job) {
         if (wasNotified(job)) {
+            Log.i(TAG, "end already shown: " + job.raceName + " " + job.eventKey);
             finishJob(job);
             return;
         }
@@ -245,6 +247,7 @@ public class NotifyReceiver extends BroadcastReceiver {
         }
 
         if (state == jolpicaResultsCheck.NOT_READY) {
+            Log.i(TAG, "results not ready: the alarm is armed again");
             rearm(job, sessionEndPolicy.nextCheckAt(now, job.startMillis, policy));
             finishJob(job);
             return;
@@ -267,6 +270,7 @@ public class NotifyReceiver extends BroadcastReceiver {
             return;
         }
 
+        Log.i(TAG, "results not ready: the alarm is armed again");
         rearm(job, at);
         finishJob(job);
     }
@@ -357,6 +361,7 @@ public class NotifyReceiver extends BroadcastReceiver {
                                         .cancel(job.notificationId);
                             }
 
+                            Log.i(TAG, "race cancelled, no reminder: " + job.raceName);
                             finishJob(job);
                             return;
                         }
@@ -380,6 +385,7 @@ public class NotifyReceiver extends BroadcastReceiver {
 
                     @Override
                     public void onCancelled(@NonNull DatabaseError error) {
+                        Log.w(TAG, "schedule read failed: " + error.getMessage());
                         finishJob(job);
                     }
                 });
@@ -583,7 +589,7 @@ public class NotifyReceiver extends BroadcastReceiver {
     private static int minutesLeft(Job job) {
         long left = job.startMillis - System.currentTimeMillis();
 
-        return (int) Math.max(1L, (left + 59_999L) / 60_000L);
+        return (int) Math.max(1L, Math.round(left / 60_000.0));
     }
 
     private void post(Job job, @Nullable Bitmap bitmap) {
