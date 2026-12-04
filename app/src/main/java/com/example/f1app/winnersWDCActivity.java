@@ -33,6 +33,8 @@ import com.google.firebase.database.ValueEventListener;
 
 import org.json.JSONException;
 
+import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.List;
 
 public class winnersWDCActivity extends AppCompatActivity {
@@ -91,7 +93,12 @@ public class winnersWDCActivity extends AppCompatActivity {
                 new wdcRulesSheet().show(getSupportFragmentManager(), "wdc_rules"));
 
         String currentSeason = getIntent().getStringExtra("currentSeason");
-        seasonShown = currentSeason;
+
+        final String season = currentSeason != null && !currentSeason.trim().isEmpty()
+                ? currentSeason.trim()
+                : String.valueOf(LocalDate.now().getYear());
+
+        seasonShown = season;
 
         // the last known title, so the toolbar does not jump when the data arrives
         if (currentSeason != null) {
@@ -102,43 +109,7 @@ public class winnersWDCActivity extends AppCompatActivity {
             }
         }
 
-        DatabaseReference rootRef = FirebaseDatabase.getInstance().getReference();
-        rootRef.child("status/last_update").addListenerForSingleValueEvent(new ValueEventListener() {
-            @Override
-            public void onDataChange(@NonNull DataSnapshot snapshot) {
-                Integer mRound = snapshot.child("last_round").getValue(Integer.class);
-                String lastRace = snapshot.child("last_race").getValue(String.class);
-
-                boolean sameSeason = mRound != null
-                        && lastRace != null
-                        && lastRace.length() > 5
-                        && currentSeason != null
-                        && lastRace.split(" ")[0].equals(currentSeason);
-
-                if (sameSeason){
-                    round.setText(String.valueOf(mRound));
-                    calculateMaxPoints(mRound, currentSeason);
-
-                    String[] separateRaceName = lastRace.split("\\s+");
-                    String year = separateRaceName[0];
-
-                    String mRaceName = lastRace.substring(5);
-                    String localeRaceName = mRaceName.toLowerCase().replaceAll("\\s+", "_");
-                    String lastRaceName = getString(getStringByName(localeRaceName + "_text")) + " " + year;
-
-                    raceName.setText(lastRaceName);
-                } else {
-                    round.setText(String.valueOf(0));
-                    calculateMaxPoints(0, currentSeason);
-                    showFirstRaceOfSeason(currentSeason);
-                }
-            }
-
-            @Override
-            public void onCancelled(@NonNull DatabaseError error) {
-                Toast.makeText(winnersWDCActivity.this, error.getMessage(), Toast.LENGTH_SHORT).show();
-            }
-        });
+        loadWdc(season);
 
         ImageButton backButton = findViewById(R.id.backButton);
         backButton.setOnClickListener(v -> finish());
@@ -281,122 +252,274 @@ public class winnersWDCActivity extends AppCompatActivity {
         ViewCompat.requestApplyInsets(root);
     }
 
-    private void calculateMaxPoints(int lastRound, String currentSeason){
-        DatabaseReference rootRef = FirebaseDatabase.getInstance().getReference();
-        rootRef.child("schedule/season/" + currentSeason).orderByChild("round").addValueEventListener(new ValueEventListener() {
+    /**
+     * The last round, the schedule and the drivers table are asked at the same time. They are
+     * one-shot reads: nothing stays attached to the database after the screen is closed.
+     */
+    private void loadWdc(String season) {
+        final Load load = new Load(season);
+        final DatabaseReference rootRef = FirebaseDatabase.getInstance().getReference();
+
+        rootRef.child("status/last_update").addListenerForSingleValueEvent(new ValueEventListener() {
             @Override
             public void onDataChange(@NonNull DataSnapshot snapshot) {
-                wdcStandings.Remaining remaining = wdcStandings.remaining(snapshot, lastRound);
-                int maxPoints = remaining.points();
-
-                nextEvent = wdcStandings.next(snapshot, lastRound);
-
-                convEventsCount.setText(String.valueOf(remaining.conventional));
-                sprintEventsCount.setText(String.valueOf(remaining.sprint));
-                String mMaxPointsEvents = maxPoints  + " " + getApplicationContext().getString(R.string.pts_header).toLowerCase();
-                maxPointsCount.setText(mMaxPointsEvents);
-                getDriverStandings(currentSeason, maxPoints);
-            }@Override
-            public void onCancelled(@NonNull DatabaseError error) {
-                Toast.makeText(winnersWDCActivity.this, error.getMessage(), Toast.LENGTH_SHORT).show();
+                load.status = snapshot;
+                load.oneDone();
             }
+
+            @Override
+            public void onCancelled(@NonNull DatabaseError error) {
+                load.fail(error.getMessage());
+                load.oneDone();
+            }
+        });
+
+        rootRef.child("schedule/season/" + season).orderByChild("round")
+                .addListenerForSingleValueEvent(new ValueEventListener() {
+                    @Override
+                    public void onDataChange(@NonNull DataSnapshot snapshot) {
+                        load.schedule = snapshot;
+                        load.oneDone();
+                    }
+
+                    @Override
+                    public void onCancelled(@NonNull DatabaseError error) {
+                        load.fail(error.getMessage());
+                        load.oneDone();
+                    }
+                });
+
+        // our own protocols first, Jolpica when they are not complete
+        standingsRepository.load(standingsRepository.Kind.DRIVERS, season, null, table -> {
+            load.table = table;
+            load.oneDone();
         });
     }
 
-    /** The drivers table: our own protocols first, Jolpica when they are not complete. */
-    private void getDriverStandings(String season, int maxPoints) {
-        standingsRepository.load(standingsRepository.Kind.DRIVERS, season, null, table -> {
-            if (table == null || isFinishing() || isDestroyed()) {
+    private final class Load {
+        final String season;
+        int pending = 3;
+
+        DataSnapshot status;
+        DataSnapshot schedule;
+
+        /** Null when no source had the table. */
+        standingsRepository.Table table;
+
+        /** The first Firebase read that failed. */
+        String error;
+
+        Load(String season) {
+            this.season = season;
+        }
+
+        void fail(String message) {
+            if (error == null) {
+                error = message == null ? "" : message;
+            }
+        }
+
+        void oneDone() {
+            if (--pending > 0) {
+                return;
+            }
+
+            if (isFinishing() || isDestroyed()) {
+                return;
+            }
+
+            if (error != null) {
+                Toast.makeText(winnersWDCActivity.this, error, Toast.LENGTH_SHORT).show();
+                return;
+            }
+
+            if (table == null || status == null || schedule == null) {
                 // no source answered: the screen keeps the list it restored from the cache
                 return;
             }
 
-            try {
-                List<driversWDCPointsList> standings =
-                        wdcStandings.parse(table.json, season, maxPoints);
+            showWdc(season, status, schedule, table);
+        }
+    }
 
-                if (!standings.isEmpty()) {
-                    wdcContention.Result result =
-                            wdcContention.analyze(winnersWDCActivity.this, standings, maxPoints);
+    /** All three answers are in: the header of the page, the points that are left, the list. */
+    private void showWdc(String season, DataSnapshot status, DataSnapshot schedule,
+                         standingsRepository.Table table) {
+        Integer mRound = status.child("last_round").getValue(Integer.class);
+        String lastRace = status.child("last_race").getValue(String.class);
 
-                    lastStandings = standings;
-                    lastContention = result;
+        boolean sameSeason = mRound != null
+                && lastRace != null
+                && lastRace.length() > 5
+                && lastRace.split(" ")[0].equals(season);
 
-                    datum.clear();
+        int lastRound = 0;
 
-                    for (winnersWdcList item : result.rows) {
-                        datum.add(item);
+        if (sameSeason) {
+            lastRound = mRound;
+            round.setText(String.valueOf(mRound));
+
+            String[] separateRaceName = lastRace.split("\\s+");
+            String year = separateRaceName[0];
+
+            String mRaceName = lastRace.substring(5);
+            String localeRaceName = mRaceName.toLowerCase().replaceAll("\\s+", "_");
+            int nameRes = getStringByName(localeRaceName + "_text");
+            String lastRaceName = (nameRes != 0 ? getString(nameRes) : mRaceName) + " " + year;
+
+            raceName.setText(lastRaceName);
+        } else {
+            round.setText(String.valueOf(0));
+            showFirstRaceOfSeason(season);
+        }
+
+        wdcStandings.Remaining remaining = wdcStandings.remaining(schedule, lastRound);
+        int maxPoints = remaining.points();
+
+        nextEvent = wdcStandings.next(schedule, lastRound);
+
+        convEventsCount.setText(String.valueOf(remaining.conventional));
+        sprintEventsCount.setText(String.valueOf(remaining.sprint));
+        String mMaxPointsEvents = maxPoints + " " + getString(R.string.pts_header).toLowerCase();
+        maxPointsCount.setText(mMaxPointsEvents);
+
+        showDrivers(season, maxPoints, table);
+    }
+
+    private void showDrivers(String season, int maxPoints, standingsRepository.Table table) {
+        try {
+            List<driversWDCPointsList> standings =
+                    wdcStandings.parse(table.json, season, maxPoints);
+
+            if (standings.isEmpty()) {
+                // the season has not started: the drivers of the line-up, in the order of the teams
+                loadPreseasonDrivers(season, maxPoints);
+                return;
+            }
+
+            wdcContention.Result result =
+                    wdcContention.analyze(winnersWDCActivity.this, standings, maxPoints);
+
+            lastStandings = standings;
+            lastContention = result;
+
+            datum.clear();
+
+            for (winnersWdcList item : result.rows) {
+                datum.add(item);
+            }
+
+            // the toolbar and the button on the home screen say the same
+            mainHeader.setText(result.label(winnersWDCActivity.this));
+            wdcMainButton.remember(winnersWDCActivity.this, season, result);
+
+            hideShimmer(recyclerView, shimmerFrameLayout);
+            adapter.notifyDataSetChanged();
+        } catch (JSONException | NumberFormatException e) {
+            Log.e("driverStandingsError", String.valueOf(e.getMessage()), e);
+        }
+    }
+
+    /** The teams (in the order of the last season) and the line-ups are read at once, one time. */
+    private void loadPreseasonDrivers(String season, int maxPoints) {
+        final DatabaseReference rootRef = FirebaseDatabase.getInstance().getReference();
+        final DataSnapshot[] teams = new DataSnapshot[1];
+        final DataSnapshot[] lineUp = new DataSnapshot[1];
+        final int[] pending = {2};
+
+        final Runnable oneDone = () -> {
+            pending[0]--;
+
+            if (pending[0] > 0 || isFinishing() || isDestroyed()) {
+                return;
+            }
+
+            if (teams[0] == null || lineUp[0] == null) {
+                return; // the reason is in the log: the screen keeps its list
+            }
+
+            showPreseasonDrivers(season, maxPoints, teams[0], lineUp[0]);
+        };
+
+        rootRef.child("constructors").orderByChild("lastSeasonPos")
+                .addListenerForSingleValueEvent(new ValueEventListener() {
+                    @Override
+                    public void onDataChange(@NonNull DataSnapshot snapshot) {
+                        teams[0] = snapshot;
+                        oneDone.run();
                     }
 
-                    // the toolbar and the button on the home screen say the same
-                    mainHeader.setText(result.label(winnersWDCActivity.this));
-                    wdcMainButton.remember(winnersWDCActivity.this, season, result);
+                    @Override
+                    public void onCancelled(@NonNull DatabaseError error) {
+                        Log.e("driverStandingsError", error.getMessage());
+                        oneDone.run();
+                    }
+                });
 
-                    hideShimmer(recyclerView, shimmerFrameLayout);
-                    adapter.notifyDataSetChanged();
-                }else{
-                    DatabaseReference rootRef = FirebaseDatabase.getInstance().getReference();
-                    final int[] placementHolder = {1};
-                    rootRef.child("constructors").orderByChild("lastSeasonPos").addValueEventListener(new ValueEventListener() {
-                        @Override
-                        public void onDataChange(@NonNull DataSnapshot snapshot) {
-                            for (DataSnapshot child: snapshot.getChildren()) {
-                                String constructorId = child.child("constructorId").getValue(String.class);
-                                String constructorsName = child.child("name").getValue(String.class);
-                                rootRef.child("driverLineUp/season/" + season + "/" + constructorId).addValueEventListener(new ValueEventListener() {
-                                    @Override
-                                    public void onDataChange(@NonNull DataSnapshot snapshot) {
-                                        datum.clear();
-                                        for (DataSnapshot driverDataSnapshot : snapshot.child("drivers").getChildren()) {
-                                            String driverFullname = driverDataSnapshot.getKey();
-                                            DatabaseReference driversRef = rootRef.child("drivers");
-                                            DatabaseReference driverRef = driversRef.child(driverFullname);
-                                            ValueEventListener driversValueEventListener = new ValueEventListener() {
-                                                @Override
-                                                public void onDataChange(DataSnapshot dataSnapshot) {
-                                                    String[] parts = driverFullname.split(" ");
-                                                    String driverName, driverFamilyName;
-                                                    if(driverFullname.equals("Andrea Kimi Antonelli")){
-                                                        driverName = parts[0] + " " + parts[1];
-                                                        driverFamilyName = parts[2];
-                                                    }else{
-                                                        driverName = parts[0];
-                                                        driverFamilyName = parts[1];
-                                                    }
-                                                    driversWDCPointsList smth = new driversWDCPointsList(driverName,
-                                                            driverFamilyName, constructorsName, constructorId,
-                                                            season, 0, maxPoints, true, String.valueOf(placementHolder[0]));
-                                                    datum.add(winnersWdcList.driver(smth));
-                                                    hideShimmer(recyclerView, shimmerFrameLayout);
-                                                    adapter.notifyItemChanged(datum.size() - 1);
-                                                    placementHolder[0]++;
-                                                }
+        rootRef.child("driverLineUp/season/" + season)
+                .addListenerForSingleValueEvent(new ValueEventListener() {
+                    @Override
+                    public void onDataChange(@NonNull DataSnapshot snapshot) {
+                        lineUp[0] = snapshot;
+                        oneDone.run();
+                    }
 
-                                                @Override
-                                                public void onCancelled(@NonNull DatabaseError databaseError) {
-                                                    Log.e("driverStandingsError", databaseError.getMessage());
-                                                }
-                                            };
-                                            driverRef.addListenerForSingleValueEvent(driversValueEventListener);
-                                        }
-                                    }
+                    @Override
+                    public void onCancelled(@NonNull DatabaseError error) {
+                        Log.e("driverStandingsError", error.getMessage());
+                        oneDone.run();
+                    }
+                });
+    }
 
-                                    @Override
-                                    public void onCancelled(@NonNull DatabaseError error) {
-                                        Log.e("driverStandingsError", error.getMessage());
-                                    }
-                                });
-                            }
-                        }
-                        @Override
-                        public void onCancelled(@NonNull DatabaseError error) {
-                            Log.e("driverStandingsError", error.getMessage());
-                        }
-                    });
-                }
-            } catch (JSONException | NumberFormatException e) {
-                e.printStackTrace();
+    /** The whole list is built first and put on the screen once: no driver is lost on the way. */
+    private void showPreseasonDrivers(String season, int maxPoints,
+                                      DataSnapshot teams, DataSnapshot lineUp) {
+        List<winnersWdcList> items = new ArrayList<>();
+        int placement = 1;
+
+        for (DataSnapshot team : teams.getChildren()) {
+            String constructorId = team.child("constructorId").getValue(String.class);
+
+            if (constructorId == null) {
+                constructorId = team.getKey();
             }
-        });
+
+            if (constructorId == null) {
+                continue;
+            }
+
+            String constructorsName = team.child("name").getValue(String.class);
+
+            for (DataSnapshot driver : lineUp.child(constructorId).child("drivers").getChildren()) {
+                String driverFullname = driver.getKey();
+
+                if (driverFullname == null) {
+                    continue;
+                }
+
+                String[] names = driverNameFormatter.split(driverFullname);
+
+                driversWDCPointsList smth = new driversWDCPointsList(names[0],
+                        names[1], constructorsName, constructorId,
+                        season, 0, maxPoints, true, String.valueOf(placement));
+
+                items.add(winnersWdcList.driver(smth));
+                placement++;
+            }
+        }
+
+        if (items.isEmpty()) {
+            return;
+        }
+
+        datum.clear();
+
+        for (winnersWdcList item : items) {
+            datum.add(item);
+        }
+
+        hideShimmer(recyclerView, shimmerFrameLayout);
+        adapter.notifyDataSetChanged();
     }
 }
