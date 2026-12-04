@@ -462,6 +462,7 @@ public class accountPageActivity extends AppCompatActivity {
         String uid = user.getUid();
 
         loadAvatarIfExists(user);
+        setUserStats(uid);
 
         if (user.getMetadata() != null) {
             long createdAtLong =
@@ -566,8 +567,6 @@ public class accountPageActivity extends AppCompatActivity {
                                 getApplicationContext(), uid, currentDriverChoice);
 
                         showMainContent(publicUsername);
-
-                        setUserStats(uid);
 
                         if (currentDriverChoice == null) {
                             showNoDriver();
