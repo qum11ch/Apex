@@ -462,10 +462,6 @@ public class MainActivity extends AppCompatActivity {
             MainActivity.this.startActivity(intent);
 
         });
-
-        if (BuildConfig.DEBUG) {
-            new Thread(() -> widgetPreviewExporter.export(getApplicationContext())).start();
-        }
     }
 
     @Override
