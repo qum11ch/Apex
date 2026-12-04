@@ -30,12 +30,22 @@ import java.util.PriorityQueue;
  * The two points tables of a season (driverStandings, constructorStandings) are not asked from Jolpica
  * directly: standingsRepository answers them from our own protocols (RTDB) and goes to Jolpica only
  * when the protocols are not complete. Only a COMPLETE table is remembered for the session.
+ *
+ * The race results of one driver or one team (driverResults, constructorResults) follow the table:
+ * when the table of the season was COMPLETE, the races come from our own protocols too (the season
+ * read once, see seasonRacesFirebase, cut by seasonRacesCut); in any other case, or when our database
+ * has nothing of this driver or team, they are asked from Jolpica as before.
  */
 final class jolpicaSeasons {
 
     interface Callback {
         /** The answer, or null when it could not be loaded. */
         void onResult(JSONObject response);
+    }
+
+    private interface Cutter {
+        /** The answer for one driver or team from the races of the season, or null. */
+        JSONObject cut(JSONArray races);
     }
 
     private static final class Job {
@@ -238,9 +248,44 @@ final class jolpicaSeasons {
         return a.isEmpty() || b.isEmpty() || a.contains(b) || b.contains(a);
     }
 
+    /**
+     * The races of one season from our own protocols, cut by the given rule. Only when the table of
+     * the season was COMPLETE (it is then in MEMORY: a partial table is not remembered), so the
+     * protocols are known to be whole. Otherwise, or when nothing of this driver or team is found
+     * there, the Jolpica request runs.
+     */
+    private static void fromOurDatabase(int year, standingsRepository.Kind kind, Cutter cutter,
+                                        Callback callback, Runnable jolpica) {
+        if (!MEMORY.containsKey("standings/" + kind + "/" + year)) {
+            jolpica.run();
+            return;
+        }
+
+        seasonRacesFirebase.load(String.valueOf(year), races -> {
+            JSONObject answer = null;
+
+            if (races != null) {
+                try {
+                    answer = cutter.cut(races);
+                } catch (RuntimeException error) {
+                    Log.w(TAG, "Cannot cut the season races", error);
+                }
+            }
+
+            if (answer != null) {
+                callback.onResult(answer);
+            } else {
+                jolpica.run();
+            }
+        });
+    }
+
     static void driverResults(int year, String driverId, Callback callback) {
-        get("https://api.jolpi.ca/ergast/f1/" + year + "/drivers/" + driverId
-                + "/results/?format=json&limit=100", 1, callback);
+        fromOurDatabase(year, standingsRepository.Kind.DRIVERS,
+                races -> seasonRacesCut.driver(races, year, driverId),
+                callback,
+                () -> get("https://api.jolpi.ca/ergast/f1/" + year + "/drivers/" + driverId
+                        + "/results/?format=json&limit=100", 1, callback));
     }
 
     static void driverQualifying(int year, String driverId, Callback callback) {
@@ -249,8 +294,11 @@ final class jolpicaSeasons {
     }
 
     static void constructorResults(int year, String constructorId, Callback callback) {
-        get("https://api.jolpi.ca/ergast/f1/" + year + "/constructors/" + constructorId
-                + "/results/?format=json&limit=100", 1, callback);
+        fromOurDatabase(year, standingsRepository.Kind.CONSTRUCTORS,
+                races -> seasonRacesCut.team(races, year, constructorId),
+                callback,
+                () -> get("https://api.jolpi.ca/ergast/f1/" + year + "/constructors/" + constructorId
+                        + "/results/?format=json&limit=100", 1, callback));
     }
 
     static void constructorQualifying(int year, String constructorId, Callback callback) {
