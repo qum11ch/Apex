@@ -9,15 +9,11 @@ import android.widget.TextView;
 
 import androidx.core.content.ContextCompat;
 
-import com.android.volley.Request;
-
 import org.json.JSONArray;
 import org.json.JSONObject;
 
 /** The podium of the last race on the home screen: cards plus the pole and the fastest lap. */
 final class mainPodiumBlock {
-
-    private static final String BASE = "https://api.jolpi.ca/ergast/f1/";
 
     private final Context context;
     private final podiumCards cards;
@@ -49,33 +45,27 @@ final class mainPodiumBlock {
                 datum.getThirdPlaceCode());
         stats.setVisibility(View.GONE);
 
-        String url = BASE + season + "/" + datum.getRoundNumber() + "/results/?format=json";
-
-        apiQueue.get().add(new cachedJsonRequest(Request.Method.GET, url, null,
-                response -> {
-                    if (mine == token) {
-                        parse(response, season, datum.getRoundNumber(), mine);
+        // our own database first; Jolpica when a finish time is missing there (see jolpicaSessions)
+        jolpicaSessions.load(context, season, datum.getRoundNumber(),
+                jolpicaSessions.Session.RACE, new jolpicaSessions.Callback() {
+                    @Override
+                    public void onResults(jolpicaSessions.Session session, JSONArray results) {
+                        if (mine == token) {
+                            parse(results, season, datum.getRoundNumber(), mine);
+                        }
                     }
-                },
-                error -> {
-                }));
+
+                    @Override
+                    public void onNoResults(jolpicaSessions.Session session) {
+                    }
+
+                    @Override
+                    public void onError(jolpicaSessions.Session session, Exception error) {
+                    }
+                });
     }
 
-    private void parse(JSONObject response, String season, String round, int mine) {
-        JSONObject data = response.optJSONObject("MRData");
-        JSONObject table = data == null ? null : data.optJSONObject("RaceTable");
-        JSONArray races = table == null ? null : table.optJSONArray("Races");
-
-        if (races == null || races.length() == 0) {
-            return;
-        }
-
-        JSONArray results = races.optJSONObject(0).optJSONArray("Results");
-
-        if (results == null) {
-            return;
-        }
-
+    private void parse(JSONArray results, String season, String round, int mine) {
         podiumEntry[] podium = new podiumEntry[3];
         String pole = null;
         String fastest = null;
