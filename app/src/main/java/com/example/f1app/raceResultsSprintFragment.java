@@ -80,9 +80,10 @@ public class raceResultsSprintFragment extends Fragment {
     }
 
     /**
-     * Our own database first (sprintResults). It is shown at once when every winner and every
-     * classified finisher has a finish time. Otherwise Jolpica is asked first, and our own answer
-     * is shown only when Jolpica has nothing or fails.
+     * Our own database first (sprintResults): it is shown at once, complete or not. When a finish
+     * time is missing there (the protocol is not COMPLETE) the time is drawn as a dash, Jolpica is
+     * asked in the background and replaces the list only when it has data. With nothing of ours
+     * Jolpica is the only source.
      */
     public void getSprintData(String circuitId, String season){
         raceSessionFirebase.loadForCircuit(season, circuitId, true, circuit -> {
@@ -90,16 +91,21 @@ public class raceResultsSprintFragment extends Fragment {
                 return;
             }
 
-            if (circuit != null && circuit.complete) {
-                show(circuit.races, season);
+            if (circuit == null) {
+                loadFromJolpica(circuitId, season, false);
                 return;
             }
 
-            loadFromJolpica(circuitId, season, circuit == null ? null : circuit.races);
+            show(circuit.races, season);
+
+            if (!circuit.complete) {
+                loadFromJolpica(circuitId, season, true);
+            }
         });
     }
 
-    private void loadFromJolpica(String circuitId, String season, @Nullable List<JSONArray> ours){
+    /** oursShown: our own list is already on the screen, Jolpica only refines it. */
+    private void loadFromJolpica(String circuitId, String season, boolean oursShown){
         RequestQueue queue = apiQueue.get();
         String url2 = "https://api.jolpi.ca/ergast/f1/" + season + "/circuits/" + circuitId + "/sprint/?format=json";
         JsonObjectRequest jsonObjectRequest2 = new cachedJsonRequest(
@@ -126,19 +132,27 @@ public class raceResultsSprintFragment extends Fragment {
                         theirs.clear();
                     }
 
-                    if (!theirs.isEmpty()) {
-                        show(theirs, season);
-                    } else if (ours != null) {
-                        show(ours, season);
+                    if (theirs.isEmpty()) {
+                        return;
+                    }
+
+                    if (oursShown) {
+                        datum.clear();
+                        adapter.notifyDataSetChanged();
+                    }
+
+                    show(theirs, season);
+
+                    if (oursShown) {
+                        adapter.notifyDataSetChanged();
                     }
                 }, error -> {
                     if (!isAdded() || getContext() == null) {
                         return;
                     }
 
-                    if (ours != null) {
-                        show(ours, season);
-                    } else {
+                    // our own list stays on the screen; without it there is nothing to show
+                    if (!oursShown) {
                         Toast.makeText(requireContext(), error.getMessage(), Toast.LENGTH_SHORT).show();
                     }
                 });

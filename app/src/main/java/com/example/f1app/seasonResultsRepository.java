@@ -11,10 +11,14 @@ import com.google.firebase.database.DatabaseError;
 import com.google.firebase.database.FirebaseDatabase;
 import com.google.firebase.database.ValueEventListener;
 
+import java.time.LocalDate;
+import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 
@@ -28,6 +32,10 @@ import java.util.concurrent.atomic.AtomicInteger;
  *
  * A season without a sprintResults node is normal (no sprints, or none yet). A failed read of
  * either node is not: then nothing is returned, so a half-read season is never summed.
+ *
+ * A season that is over (before the current year) does not change: once its protocols are seen
+ * to be whole (Data.gapFree: rounds 1..N all have rows) they are kept for the whole session.
+ * Any other season is kept for KEEP_MS.
  */
 final class seasonResultsRepository {
 
@@ -63,6 +71,46 @@ final class seasonResultsRepository {
             return last;
         }
 
+        /**
+         * True when the race protocols with rows are numbered 1..N without a gap and no sprint
+         * protocol belongs to a round after N. It cannot see a missing sprint or a missing last
+         * race: nothing says they should exist. The schedule does, but it is not read for a season
+         * that is over.
+         */
+        boolean gapFree() {
+            Set<Integer> have = new HashSet<>();
+
+            for (standingsCalculator.Round round : races) {
+                if (!round.rows.isEmpty()) {
+                    have.add(round.round);
+                }
+            }
+
+            if (have.isEmpty()) {
+                return false;
+            }
+
+            int last = 0;
+
+            for (int round : have) {
+                last = Math.max(last, round);
+            }
+
+            for (int round = 1; round <= last; round++) {
+                if (!have.contains(round)) {
+                    return false;
+                }
+            }
+
+            for (standingsCalculator.Round sprint : sprints) {
+                if (!sprint.rows.isEmpty() && sprint.round > last) {
+                    return false;
+                }
+            }
+
+            return true;
+        }
+
         standingsCalculator.Result calculate() {
             return standingsCalculator.compute(races, sprints);
         }
@@ -70,6 +118,9 @@ final class seasonResultsRepository {
 
     private static final long TIMEOUT_MS = 8000L;
     private static final long KEEP_MS = 5 * 60 * 1000L;
+
+    /** The stamp of a season that stays for the whole session. */
+    private static final long FOREVER = Long.MAX_VALUE;
 
     private static final Map<String, Data> CACHE = new HashMap<>();
     private static final Map<String, Long> STAMP = new HashMap<>();
@@ -91,6 +142,12 @@ final class seasonResultsRepository {
         }
 
         return Integer.parseInt(season) >= FIRST_SEASON;
+    }
+
+    /** True for a supported season before the current year: its protocols do not change. */
+    static boolean isFinished(String season) {
+        return supported(season)
+                && Integer.parseInt(season) < LocalDate.now(ZoneOffset.UTC).getYear();
     }
 
     // ---------- loading ----------
@@ -352,7 +409,7 @@ final class seasonResultsRepository {
     private static synchronized Data remembered(String season) {
         Long at = STAMP.get(season);
 
-        if (at == null || System.currentTimeMillis() - at > KEEP_MS) {
+        if (at == null || (at != FOREVER && System.currentTimeMillis() - at > KEEP_MS)) {
             CACHE.remove(season);
             STAMP.remove(season);
             return null;
@@ -361,9 +418,11 @@ final class seasonResultsRepository {
         return CACHE.get(season);
     }
 
+    /** A finished season with whole protocols stays for the session; anything else for KEEP_MS. */
     private static synchronized void remember(String season, Data data) {
         CACHE.put(season, data);
-        STAMP.put(season, System.currentTimeMillis());
+        STAMP.put(season, isFinished(season) && data.gapFree()
+                ? FOREVER : System.currentTimeMillis());
     }
 
     private static synchronized Handler handler() {

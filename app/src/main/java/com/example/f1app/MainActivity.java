@@ -62,7 +62,6 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.TimeZone;
-import java.util.concurrent.atomic.AtomicInteger;
 
 
 public class MainActivity extends AppCompatActivity {
@@ -800,99 +799,7 @@ public class MainActivity extends AppCompatActivity {
                     hideShimmer(rvDrivers, sfDrivers);
                     driversAdapter.notifyDataSetChanged();
                 } else{
-                    AtomicInteger driverCount = new AtomicInteger(0);
-                    final int MAX_DRIVERS = 3;
-                    DatabaseReference rootRef = database.getReference();
-                    rootRef.child("constructors").orderByChild("lastSeasonPos").limitToFirst(3).addValueEventListener(new ValueEventListener() {
-                        @Override
-                        public void onDataChange(@NonNull DataSnapshot snapshot) {
-                            datumDrivers.clear();
-                            for (DataSnapshot child: snapshot.getChildren()) {
-                                if (driverCount.get() >= MAX_DRIVERS) {
-                                    hideShimmer(rvDrivers, sfDrivers);
-                                    break;
-                                }
-
-                                String constructorId = child.child("constructorId").getValue(String.class);
-                                String constructorsName = child.child("name").getValue(String.class);
-                                String teamColor = teamColors.hex(child.child("darkColor").getValue(String.class));
-
-                                rootRef.child("driverLineUp/season/" + season + "/" + constructorId)
-                                        .addListenerForSingleValueEvent(new ValueEventListener() {
-                                            @Override
-                                            public void onDataChange(@NonNull DataSnapshot snapshot) {
-                                                if (!snapshot.hasChild("drivers")) return;
-
-                                                for (DataSnapshot driverDataSnapshot : snapshot.child("drivers").getChildren()) {
-                                                    if (driverCount.get() >= MAX_DRIVERS) {
-                                                        hideShimmer(rvDrivers, sfDrivers);
-                                                        return;
-                                                    }
-
-                                                    final String currentDriverFullname = driverDataSnapshot.getKey();
-                                                    final String finalConstructorsName = constructorsName;
-                                                    final String finalConstructorId = constructorId;
-
-                                                    DatabaseReference driversRef = rootRef.child("drivers");
-                                                    DatabaseReference driverRef = driversRef.child(currentDriverFullname);
-
-                                                    driverRef.addListenerForSingleValueEvent(new ValueEventListener() {
-                                                        @Override
-                                                        public void onDataChange(DataSnapshot dataSnapshot) {
-                                                            if (driverCount.get() >= MAX_DRIVERS) return;
-                                                            final int currentDriverPlace = driverCount.get() + 1;
-
-                                                            String[] parts = currentDriverFullname.split(" ");
-                                                            String driverName, driverFamilyName;
-                                                            if(currentDriverFullname.equals("Andrea Kimi Antonelli")){
-                                                                driverName = parts[0] + " " + parts[1];
-                                                                driverFamilyName = parts[2];
-                                                            } else {
-                                                                driverName = parts[0];
-                                                                driverFamilyName = parts[1];
-                                                            }
-                                                            String driverCode = dataSnapshot.child("driversCode").getValue(String.class);
-
-                                                            StorageReference mDriverImage = storageRef.child("drivers/" + driverCode.toLowerCase() + "_"  + currentSeason + ".png");
-
-                                                            driversList smth = new driversList(driverName, driverFamilyName, finalConstructorsName,
-                                                                    finalConstructorId, "", String.valueOf(currentDriverPlace), driverCode, true, season);
-                                                            smth.setImageUrl(mDriverImage);
-                                                            smth.setTeamColor(teamColor);
-                                                            datumDrivers.add(smth);
-                                                            driverCount.incrementAndGet();
-                                                            driversAdapter.notifyDataSetChanged();
-
-                                                            if (driverCount.get() >= MAX_DRIVERS) {
-                                                                hideShimmer(rvDrivers, sfDrivers);
-                                                            }
-                                                        }
-
-                                                        @Override
-                                                        public void onCancelled(@NonNull DatabaseError databaseError) {
-                                                            showError(databaseError.getMessage());
-                                                            Log.e("driverStandingsError", databaseError.getMessage());
-                                                        }
-                                                    });
-                                                }
-                                            }
-
-                                            @Override
-                                            public void onCancelled(@NonNull DatabaseError error) {
-                                                showError(error.getMessage());
-                                                Log.e("driverStandingsError", error.getMessage());
-                                            }
-                                        });
-                            }
-                        }
-
-                        @Override
-                        public void onCancelled(@NonNull DatabaseError error) {
-                            showError(error.getMessage());
-                            Log.e("driverStandingsError", error.getMessage());
-                        }
-                    });
-
+                    showPreseasonDrivers(season);
                 }
             } catch (JSONException e) {
                 showError(e.getMessage());
@@ -901,145 +808,342 @@ public class MainActivity extends AppCompatActivity {
         });
     }
 
-    private void getTeamStanding(String season){
-        standingsRepository.load(standingsRepository.Kind.CONSTRUCTORS, season, null, table -> {
-            if (isFinishing() || isDestroyed()) return;
+    /**
+     * Before the first race there is no table: the first three drivers of the line-up, in the order
+     * of the teams of the last season. The teams and the line-ups are read once, at the same time;
+     * then the (at most three) drivers are read at the same time. No permanent listener.
+     */
+    private void showPreseasonDrivers(String season) {
+        final DatabaseReference preseasonRef = FirebaseDatabase.getInstance().getReference();
+        final DataSnapshot[] teams = new DataSnapshot[1];
+        final DataSnapshot[] lineUp = new DataSnapshot[1];
+        final int[] pending = {2};
 
-            if (table == null) {
+        final Runnable oneDone = () -> {
+            pending[0]--;
+
+            if (pending[0] > 0 || isFinishing() || isDestroyed()) {
+                return;
+            }
+
+            loadPreseasonDrivers(season, teams[0], lineUp[0]);
+        };
+
+        preseasonRef.child("constructors").orderByChild("lastSeasonPos").addListenerForSingleValueEvent(new ValueEventListener() {
+            @Override
+            public void onDataChange(@NonNull DataSnapshot snapshot) {
+                teams[0] = snapshot;
+                oneDone.run();
+            }
+
+            @Override
+            public void onCancelled(@NonNull DatabaseError error) {
+                showError(error.getMessage());
+                Log.e("driverStandingsError", error.getMessage());
+                oneDone.run();
+            }
+        });
+
+        preseasonRef.child("driverLineUp/season/" + season).addListenerForSingleValueEvent(new ValueEventListener() {
+            @Override
+            public void onDataChange(@NonNull DataSnapshot snapshot) {
+                lineUp[0] = snapshot;
+                oneDone.run();
+            }
+
+            @Override
+            public void onCancelled(@NonNull DatabaseError error) {
+                showError(error.getMessage());
+                Log.e("driverStandingsError", error.getMessage());
+                oneDone.run();
+            }
+        });
+    }
+
+    private void loadPreseasonDrivers(String season, DataSnapshot teams, DataSnapshot lineUp) {
+        if (teams == null || lineUp == null) {
+            return;
+        }
+
+        // the first three drivers: {full name, constructorId, team name, team colour}
+        final List<String[]> picked = new ArrayList<>();
+        int teamsRead = 0;
+
+        for (DataSnapshot team : teams.getChildren()) {
+            if (picked.size() >= 3 || teamsRead >= 3) {
+                break;
+            }
+
+            teamsRead++;
+
+            String constructorId = team.child("constructorId").getValue(String.class);
+
+            if (constructorId == null) {
+                constructorId = team.getKey();
+            }
+
+            if (constructorId == null) {
+                continue;
+            }
+
+            String constructorsName = team.child("name").getValue(String.class);
+            String teamColor = teamColors.hex(team.child("darkColor").getValue(String.class));
+
+            for (DataSnapshot lineUpDriver : lineUp.child(constructorId).child("drivers").getChildren()) {
+                if (picked.size() >= 3) {
+                    break;
+                }
+
+                String fullName = lineUpDriver.getKey();
+
+                if (fullName != null) {
+                    picked.add(new String[]{fullName, constructorId, constructorsName, teamColor});
+                }
+            }
+        }
+
+        if (picked.isEmpty()) {
+            return;
+        }
+
+        final DatabaseReference driversRef = FirebaseDatabase.getInstance().getReference().child("drivers");
+        final DataSnapshot[] driverNodes = new DataSnapshot[picked.size()];
+        final int[] pending = {picked.size()};
+
+        final Runnable oneDriverDone = () -> {
+            pending[0]--;
+
+            if (pending[0] > 0 || isFinishing() || isDestroyed()) {
+                return;
+            }
+
+            buildPreseasonDrivers(season, picked, driverNodes);
+        };
+
+        for (int i = 0; i < picked.size(); i++) {
+            final int index = i;
+
+            driversRef.child(picked.get(i)[0]).addListenerForSingleValueEvent(new ValueEventListener() {
+                @Override
+                public void onDataChange(@NonNull DataSnapshot snapshot) {
+                    driverNodes[index] = snapshot;
+                    oneDriverDone.run();
+                }
+
+                @Override
+                public void onCancelled(@NonNull DatabaseError error) {
+                    showError(error.getMessage());
+                    Log.e("driverStandingsError", error.getMessage());
+                    oneDriverDone.run();
+                }
+            });
+        }
+    }
+
+    private void buildPreseasonDrivers(String season, List<String[]> picked, DataSnapshot[] driverNodes) {
+        datumDrivers.clear();
+
+        for (int i = 0; i < picked.size(); i++) {
+            String[] pick = picked.get(i);
+            String currentDriverFullname = pick[0];
+            String[] parts = currentDriverFullname.split(" ");
+            String driverName;
+            String driverFamilyName;
+
+            if (currentDriverFullname.equals("Andrea Kimi Antonelli") && parts.length >= 3) {
+                driverName = parts[0] + " " + parts[1];
+                driverFamilyName = parts[2];
+            } else if (parts.length >= 2) {
+                driverName = parts[0];
+                driverFamilyName = parts[1];
+            } else {
+                driverName = currentDriverFullname;
+                driverFamilyName = "";
+            }
+
+            String driverCode = driverNodes[i] == null
+                    ? null
+                    : driverNodes[i].child("driversCode").getValue(String.class);
+
+            if (driverCode == null || driverCode.trim().isEmpty()) {
+                String letters = (driverFamilyName.isEmpty() ? driverName : driverFamilyName)
+                        .replaceAll("[^A-Za-z]", "").toUpperCase(Locale.ROOT);
+                driverCode = letters.substring(0, Math.min(3, letters.length()));
+            }
+
+            StorageReference mDriverImage = storageRef.child("drivers/" + driverCode.toLowerCase() + "_"  + currentSeason + ".png");
+
+            driversList smth = new driversList(driverName, driverFamilyName, pick[2],
+                    pick[1], "", String.valueOf(i + 1), driverCode, true, season);
+            smth.setImageUrl(mDriverImage);
+            smth.setTeamColor(pick[3]);
+            datumDrivers.add(smth);
+        }
+
+        hideShimmer(rvDrivers, sfDrivers);
+        driversAdapter.notifyDataSetChanged();
+    }
+
+    private void getTeamStanding(String season){
+        // the table, the line-ups and the teams are asked at the same time, not team after team
+        final DatabaseReference teamsRootRef = FirebaseDatabase.getInstance().getReference();
+        final standingsRepository.Table[] table = new standingsRepository.Table[1];
+        final DataSnapshot[] lineUp = new DataSnapshot[1];
+        final DataSnapshot[] teams = new DataSnapshot[1];
+        final int[] pending = {3};
+
+        final Runnable oneDone = () -> {
+            pending[0]--;
+
+            if (pending[0] > 0 || isFinishing() || isDestroyed()) {
+                return;
+            }
+
+            if (table[0] == null) {
                 Toast.makeText(MainActivity.this, getString(R.string.smth_wrong_text),
                         Toast.LENGTH_SHORT).show();
                 return;
             }
 
-            final JSONObject response = table.json;
+            showTeamCards(season, table[0].json, lineUp[0], teams[0]);
+        };
 
-            try {
-                JSONObject MRData = response.getJSONObject("MRData");
-                String total = MRData.getString("total");
-                if (!total.equals("0")){
-                    JSONObject StandingsTable = MRData.getJSONObject("StandingsTable");
-                    JSONArray StandingsLists = StandingsTable.getJSONArray("StandingsLists");
-                    for(int i = 0; i < StandingsLists.length(); i++){
-                        JSONArray ConstructorStandings = StandingsLists.getJSONObject(i)
-                                .getJSONArray("ConstructorStandings");
-                        for(int j = 0; j < Math.min(3, ConstructorStandings.length()); j++){
-                            String constructorName = ConstructorStandings.getJSONObject(j)
-                                    .getJSONObject("Constructor").getString("name");
-                            String position = ConstructorStandings.getJSONObject(j).getString("positionText");
-                            String points = ConstructorStandings.getJSONObject(j).getString("points");
-                            String constructorId = ConstructorStandings.getJSONObject(j)
-                                    .getJSONObject("Constructor").getString("constructorId");
-                            DatabaseReference rootRef = FirebaseDatabase.getInstance().getReference();
+        standingsRepository.load(standingsRepository.Kind.CONSTRUCTORS, season, null, loaded -> {
+            table[0] = loaded;
+            oneDone.run();
+        });
 
-                            StorageReference mTeamCar = storageRef.child("teams/" + constructorId.toLowerCase() + "_"  + season + ".png");
+        teamsRootRef.child("driverLineUp/season/" + season).addListenerForSingleValueEvent(new ValueEventListener() {
+            @Override
+            public void onDataChange(@NonNull DataSnapshot snapshot) {
+                lineUp[0] = snapshot;
+                oneDone.run();
+            }
 
-                            rootRef.child("driverLineUp/season/" + season + "/" + constructorId).addListenerForSingleValueEvent(new ValueEventListener() {
-                                @Override
-                                public void onDataChange(@NonNull DataSnapshot snapshot) {
-                                    ArrayList<String> teamDrivers = new ArrayList<>();
-                                    for (DataSnapshot driverDataSnapshot : snapshot.child("drivers").getChildren()) {
-                                        String driverFullname = driverDataSnapshot.getKey();
-                                        teamDrivers.add(driverFullname);
-                                    }
-
-                                    rootRef.child("constructors").child(constructorId).addListenerForSingleValueEvent(new ValueEventListener() {
-                                        @Override
-                                        public void onDataChange(@NonNull DataSnapshot snapshot) {
-                                            String mTeamColor = teamColors.hex(snapshot.child("darkColor").getValue(String.class));
-
-                                            teamsList smth = new teamsList(constructorName, position, points, constructorId, false);
-                                            smth.setDrivers(teamDrivers);
-                                            smth.setSeason(season);
-                                            smth.setImageUrl(mTeamCar);
-                                            smth.setTeamColor(mTeamColor);
-                                            teamCardColors.ensure(smth, () -> {
-                                                if (!isFinishing() && !isDestroyed()) {
-                                                    teamsAdapter.notifyDataSetChanged();
-                                                }
-                                            });
-                                            datumTeams.add(smth);
-                                            hideShimmer(rvTeams, sfTeams);
-                                            teamsAdapter.notifyDataSetChanged();
-
-                                        }
-
-                                        @Override
-                                        public void onCancelled(@NonNull DatabaseError error) {
-                                            showError("Team color information getting error:" + error.getMessage());
-                                            Log.e(String.valueOf(MainActivity.this), "Team color information getting error:" + error.getMessage());
-                                        }
-                                    });
-                                }
-
-                                @Override
-                                public void onCancelled(@NonNull DatabaseError error) {
-                                    showError(error.getMessage());
-                                    Log.e("MainActivityTeams", error.getMessage());
-                                }
-                            });
-                        }
-                    }
-                } else{
-                    DatabaseReference rootRef = database.getReference();
-                    rootRef.child("constructors").orderByChild("lastSeasonPos").limitToFirst(3).addValueEventListener(new ValueEventListener() {
-                        @Override
-                        public void onDataChange(@NonNull DataSnapshot snapshot) {
-                            datumTeams.clear();
-                            int teamIndex = 0;
-                            for (DataSnapshot child: snapshot.getChildren()) {
-                                final int currentTeamPlace = teamIndex++;
-                                String constructorId = child.child("constructorId").getValue(String.class);
-                                String constructorsName = child.child("name").getValue(String.class);
-                                String teamColor = teamColors.hex(child.child("darkColor").getValue(String.class));
-
-                                StorageReference mTeamCar = storageRef.child("teams/" + constructorId.toLowerCase() + "_"  + season + ".png");
-
-                                DatabaseReference rootRef = database.getReference();
-                                rootRef.child("driverLineUp/season/" + season + "/" + constructorId).addListenerForSingleValueEvent(new ValueEventListener() {
-                                    @Override
-                                    public void onDataChange(@NonNull DataSnapshot snapshot) {
-                                        ArrayList<String> teamDrivers = new ArrayList<>();
-                                        for (DataSnapshot driverDataSnapshot : snapshot.child("drivers").getChildren()) {
-                                            String driverFullname = driverDataSnapshot.getKey();
-                                            teamDrivers.add(driverFullname);
-                                        }
-                                        teamsList smth = new teamsList(constructorsName, String.valueOf(currentTeamPlace + 1), "", constructorId, true);
-                                        smth.setDrivers(teamDrivers);
-                                        smth.setSeason(season);
-                                        smth.setImageUrl(mTeamCar);
-                                        smth.setTeamColor(teamColor);
-                                        hideShimmer(rvTeams, sfTeams);
-                                        teamCardColors.ensure(smth, () -> {
-                                            if (!isFinishing() && !isDestroyed()) {
-                                                teamsAdapter.notifyDataSetChanged();
-                                            }
-                                        });
-                                        datumTeams.add(smth);
-                                        teamsAdapter.notifyDataSetChanged();
-                                    }
-                                    @Override
-                                    public void onCancelled(@NonNull DatabaseError error) {
-                                        showError(error.getMessage());
-                                        Log.e("MainActivityTeams", error.getMessage());
-                                    }
-                                });
-                            }
-
-                        }
-
-                        @Override
-                        public void onCancelled(@NonNull DatabaseError error) {
-                            showError(error.getMessage());
-                            Log.e("MainActivityTeams", error.getMessage());
-                        }
-                    });
-
-                }
-            } catch (JSONException e) {
-                showError(e.getMessage());
-                Log.e("MainActivityTeams", " " + e.getMessage());
+            @Override
+            public void onCancelled(@NonNull DatabaseError error) {
+                showError(error.getMessage());
+                Log.e("MainActivityTeams", error.getMessage());
+                oneDone.run();
             }
         });
+
+        teamsRootRef.child("constructors").orderByChild("lastSeasonPos").addListenerForSingleValueEvent(new ValueEventListener() {
+            @Override
+            public void onDataChange(@NonNull DataSnapshot snapshot) {
+                teams[0] = snapshot;
+                oneDone.run();
+            }
+
+            @Override
+            public void onCancelled(@NonNull DatabaseError error) {
+                showError("Team color information getting error:" + error.getMessage());
+                Log.e(String.valueOf(MainActivity.this), "Team color information getting error:" + error.getMessage());
+                oneDone.run();
+            }
+        });
+    }
+
+    /** All three answers are in: the top three teams of the table, or the teams of the last season before the start. */
+    private void showTeamCards(String season, JSONObject response, DataSnapshot lineUp, DataSnapshot teams) {
+        try {
+            JSONObject MRData = response.getJSONObject("MRData");
+            String total = MRData.getString("total");
+
+            if (!total.equals("0")){
+                JSONObject StandingsTable = MRData.getJSONObject("StandingsTable");
+                JSONArray StandingsLists = StandingsTable.getJSONArray("StandingsLists");
+                for(int i = 0; i < StandingsLists.length(); i++){
+                    JSONArray ConstructorStandings = StandingsLists.getJSONObject(i)
+                            .getJSONArray("ConstructorStandings");
+                    for(int j = 0; j < Math.min(3, ConstructorStandings.length()); j++){
+                        String constructorName = ConstructorStandings.getJSONObject(j)
+                                .getJSONObject("Constructor").getString("name");
+                        String position = ConstructorStandings.getJSONObject(j).getString("positionText");
+                        String points = ConstructorStandings.getJSONObject(j).getString("points");
+                        String constructorId = ConstructorStandings.getJSONObject(j)
+                                .getJSONObject("Constructor").getString("constructorId");
+
+                        StorageReference mTeamCar = storageRef.child("teams/" + constructorId.toLowerCase() + "_"  + season + ".png");
+
+                        String mTeamColor = teamColors.hex(teams == null ? null
+                                : teams.child(constructorId).child("darkColor").getValue(String.class));
+
+                        teamsList smth = new teamsList(constructorName, position, points, constructorId, false);
+                        smth.setDrivers(teamDriversOf(lineUp, constructorId));
+                        smth.setSeason(season);
+                        smth.setImageUrl(mTeamCar);
+                        smth.setTeamColor(mTeamColor);
+                        teamCardColors.ensure(smth, () -> {
+                            if (!isFinishing() && !isDestroyed()) {
+                                teamsAdapter.notifyDataSetChanged();
+                            }
+                        });
+                        datumTeams.add(smth);
+                    }
+                }
+            } else {
+                if (teams == null) {
+                    return;
+                }
+
+                datumTeams.clear();
+                int teamIndex = 0;
+
+                for (DataSnapshot child: teams.getChildren()) {
+                    if (teamIndex >= 3) {
+                        break;
+                    }
+
+                    String constructorId = child.child("constructorId").getValue(String.class);
+
+                    if (constructorId == null) {
+                        constructorId = child.getKey();
+                    }
+
+                    if (constructorId == null) {
+                        continue;
+                    }
+
+                    final int currentTeamPlace = teamIndex++;
+                    String constructorsName = child.child("name").getValue(String.class);
+                    String teamColor = teamColors.hex(child.child("darkColor").getValue(String.class));
+
+                    StorageReference mTeamCar = storageRef.child("teams/" + constructorId.toLowerCase() + "_"  + season + ".png");
+
+                    teamsList smth = new teamsList(constructorsName, String.valueOf(currentTeamPlace + 1), "", constructorId, true);
+                    smth.setDrivers(teamDriversOf(lineUp, constructorId));
+                    smth.setSeason(season);
+                    smth.setImageUrl(mTeamCar);
+                    smth.setTeamColor(teamColor);
+                    teamCardColors.ensure(smth, () -> {
+                        if (!isFinishing() && !isDestroyed()) {
+                            teamsAdapter.notifyDataSetChanged();
+                        }
+                    });
+                    datumTeams.add(smth);
+                }
+            }
+
+            hideShimmer(rvTeams, sfTeams);
+            teamsAdapter.notifyDataSetChanged();
+        } catch (JSONException e) {
+            showError(e.getMessage());
+            Log.e("MainActivityTeams", " " + e.getMessage());
+        }
+    }
+
+    private static ArrayList<String> teamDriversOf(DataSnapshot lineUp, String constructorId) {
+        ArrayList<String> teamDrivers = new ArrayList<>();
+
+        if (lineUp != null) {
+            for (DataSnapshot driverDataSnapshot : lineUp.child(constructorId).child("drivers").getChildren()) {
+                String driverFullname = driverDataSnapshot.getKey();
+                teamDrivers.add(driverFullname);
+            }
+        }
+
+        return teamDrivers;
     }
 
     private void removeScheduleListener() {
@@ -1069,6 +1173,7 @@ public class MainActivity extends AppCompatActivity {
         ArrayList<String> futureRaceRoundNumber = new ArrayList<>();
         ArrayList<String> raceNames = new ArrayList<>();
         ArrayList<String> circuitsId = new ArrayList<>();
+        ArrayList<DataSnapshot> raceNodes = new ArrayList<>();
         DatabaseReference rootRef = database.getReference();
         removeScheduleListener();
         scheduleQuery = rootRef.child("schedule/season/" + year).orderByChild("round");
@@ -1080,6 +1185,7 @@ public class MainActivity extends AppCompatActivity {
                 futureRaceRoundNumber.clear();
                 raceNames.clear();
                 circuitsId.clear();
+                raceNodes.clear();
 
                 for (DataSnapshot ds : snapshot.getChildren()) {
                     Integer round = ds.child("round").getValue(Integer.class);
@@ -1097,13 +1203,13 @@ public class MainActivity extends AppCompatActivity {
                         case FUTURE:
                             if (!isCanceled) {
                                 futureRaceRoundNumber.add(round.toString());
-                                addForReminders(ds, raceNames, circuitsId);
+                                addForReminders(ds, raceNames, circuitsId, raceNodes);
                             }
                             break;
                         case ONGOING:
                         case AWAITING_RESULTS:
                             futureRaceRoundNumber.add(round.toString());
-                            addForReminders(ds, raceNames, circuitsId);
+                            addForReminders(ds, raceNames, circuitsId, raceNodes);
                             break;
                     }
                 }
@@ -1126,7 +1232,7 @@ public class MainActivity extends AppCompatActivity {
                 boolean notificationsEnabled = mPrefs.getBoolean(KEY_NOTIFICATIONS_ENABLED, false);
 
                 if(notificationsEnabled){
-                    getRaceSchedule(raceNames, year, circuitsId);
+                    getRaceSchedule(raceNames, year, circuitsId, raceNodes);
                 }
             }
 
@@ -1140,13 +1246,15 @@ public class MainActivity extends AppCompatActivity {
 
     private void addForReminders(DataSnapshot race,
                                  ArrayList<String> raceNames,
-                                 ArrayList<String> circuitsId) {
+                                 ArrayList<String> circuitsId,
+                                 ArrayList<DataSnapshot> raceNodes) {
         String key = race.getKey();
         String circuit = race.child("Circuit/circuitId").getValue(String.class);
 
         if (key != null && circuit != null) {
             raceNames.add(key);
             circuitsId.add(circuit);
+            raceNodes.add(race);
         }
     }
 
@@ -1265,12 +1373,14 @@ public class MainActivity extends AppCompatActivity {
                 });
     }
 
+    /** The events come from the schedule snapshot the caller already holds: no read per race. */
     private void getRaceSchedule(ArrayList<String> raceNames, String currentYear,
-                                 ArrayList<String> circuitsId) {
+                                 ArrayList<String> circuitsId,
+                                 ArrayList<DataSnapshot> raceNodes) {
         final int total = raceNames.size();
         Log.d("Reminders", "getRaceSchedule races=" + total);
 
-        if (total == 0) {
+        if (total == 0 || raceNodes.size() != total) {
             return;
         }
 
@@ -1278,42 +1388,17 @@ public class MainActivity extends AppCompatActivity {
         final ArrayList<String> circuits = new ArrayList<>(circuitsId);
         final ArrayList<LinkedHashMap<String, String>> eventsPerRace = new ArrayList<>();
 
-        for (int i = 0; i < total; i++) {
-            eventsPerRace.add(new LinkedHashMap<>());
+        for (DataSnapshot node : raceNodes) {
+            LinkedHashMap<String, String> events = new LinkedHashMap<>();
+
+            if (node.exists()) {
+                fillEvents(node, events);
+            }
+
+            eventsPerRace.add(events);
         }
 
-        final int[] answered = {0};
-        DatabaseReference rootRef = database.getReference();
-
-        for (int i = 0; i < total; i++) {
-            final int index = i;
-
-            rootRef.child("schedule").child("season").child(currentYear).child(names.get(i))
-                    .addListenerForSingleValueEvent(new ValueEventListener() {
-                        @Override
-                        public void onDataChange(@NonNull DataSnapshot snapshot) {
-                            if (snapshot.exists()) {
-                                fillEvents(snapshot, eventsPerRace.get(index));
-                            }
-
-                            finishRace();
-                        }
-
-                        @Override
-                        public void onCancelled(@NonNull DatabaseError error) {
-                            Log.w("Reminders", "Race read failed: " + error.getMessage());
-                            finishRace();
-                        }
-
-                        private void finishRace() {
-                            answered[0]++;
-
-                            if (answered[0] == total) {
-                                scheduleNotification(eventsPerRace, names, currentYear, circuits);
-                            }
-                        }
-                    });
-        }
+        scheduleNotification(eventsPerRace, names, currentYear, circuits);
     }
 
     private void fillEvents(DataSnapshot snapshot, LinkedHashMap<String, String> events) {
