@@ -1,9 +1,14 @@
 package com.example.f1app;
 
+import android.animation.AnimatorInflater;
 import android.app.Activity;
+import android.app.Dialog;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
+import android.content.res.ColorStateList;
+import android.graphics.Color;
+import android.graphics.drawable.ColorDrawable;
 import android.net.Uri;
 import android.text.Spannable;
 import android.text.SpannableString;
@@ -12,18 +17,17 @@ import android.text.TextPaint;
 import android.text.method.LinkMovementMethod;
 import android.text.style.ClickableSpan;
 import android.util.Log;
-import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.Window;
 import android.widget.Button;
 import android.widget.CheckBox;
-import android.widget.LinearLayout;
-import android.widget.ScrollView;
 import android.widget.TextView;
 
 import androidx.annotation.NonNull;
-import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.core.content.ContextCompat;
+import androidx.core.widget.CompoundButtonCompat;
 
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.auth.FirebaseUser;
@@ -32,13 +36,14 @@ import com.google.firebase.database.FirebaseDatabase;
 import com.google.firebase.database.ServerValue;
 
 import java.util.HashMap;
-import java.util.Locale;
 import java.util.Map;
 
 /**
  * The current terms of use and privacy policy must be accepted by every signed-in user, with the
  * same two confirmations as at registration: the age (14+) and the acceptance of both documents
  * together with the processing of personal data (see registrationConsentBlock).
+ *
+ * The dialog is the layout dialog_terms_update, shown like the other dialogs of the app.
  *
  * The acceptance lives in termsAcceptance/{uid} (version, acceptedAt), outside the profile, so the
  * profile migration cannot overwrite it and it does not touch the profile rules. The question is
@@ -47,14 +52,14 @@ import java.util.Map;
  *
  * Declining signs the user out and opens the app as a guest; nothing stored on the device is
  * cleared. The acceptance is kept on the device at once and sent to the database; a write that
- * did not reach the database is repeated at the next check. The record must be deleted together
- * with the account (the privacy policy, section 6).
+ * did not reach the database is repeated at the next check. The record is deleted together
+ * with the account (cleanupDeletedAccount, the privacy policy, section 6).
  */
 final class termsGate {
 
     /**
      * The date of the published edition of both documents (docs/privacy and docs/terms).
-     * Raise it, and the date in the two dialog texts below, when the documents change.
+     * Raise it, and the date in terms_gate_message (values and values-ru), when they change.
      */
     static final String TERMS_VERSION = "2026-12-04";
 
@@ -63,7 +68,7 @@ final class termsGate {
     private static final String NODE = "termsAcceptance";
 
     private static boolean checking;
-    private static AlertDialog dialog;
+    private static Dialog dialog;
     private static Activity owner;
 
     private termsGate() {
@@ -167,7 +172,7 @@ final class termsGate {
                                     return;
                                 }
 
-                                show((AppCompatActivity) activity, uid);
+                                show(activity, uid);
                             });
                 });
     }
@@ -184,93 +189,73 @@ final class termsGate {
         }
     }
 
-    private static void show(AppCompatActivity host, String uid) {
-        boolean ru = "ru".equals(Locale.getDefault().getLanguage());
-        float density = host.getResources().getDisplayMetrics().density;
-
-        LinearLayout body = new LinearLayout(host);
-        body.setOrientation(LinearLayout.VERTICAL);
-        body.setPadding(Math.round(20 * density), Math.round(8 * density),
-                Math.round(20 * density), 0);
-
-        TextView intro = new TextView(host);
-        intro.setText(ru
-                ? "Мы обновили Политику конфиденциальности и Пользовательское соглашение (редакция от 4 декабря 2026 г.). Чтобы продолжить пользоваться аккаунтом, подтвердите возраст и примите документы."
-                : "We have updated the Privacy Policy and the Terms of Use (edition of December 4, 2026). To keep using your account, please confirm your age and accept the documents.");
-        body.addView(intro);
-
-        CheckBox ageBox = new CheckBox(host);
-        CheckBox termsBox = new CheckBox(host);
-        body.addView(row(host, ageBox, host.getString(R.string.reg_consent_age),
-                Math.round(16 * density)));
-        body.addView(row(host, termsBox, termsText(host), Math.round(8 * density)));
-
-        TextView note = new TextView(host);
-        note.setTextSize(13);
-        note.setPadding(0, Math.round(16 * density), 0, Math.round(8 * density));
-        note.setText(ru
-                ? "Если вы не согласны, нажмите «Выйти из аккаунта»: приложение останется доступным без аккаунта, а ваши данные сохранятся в аккаунте до его удаления. Удалить их можно, войдя в аккаунт (Настройки → «Удалить аккаунт»), или написав на f1.app@mail.ru."
-                : "If you do not agree, tap \"Sign out\": the app stays available without an account, and your data stays in the account until it is deleted. You can delete it by signing in (Settings → Delete account) or by writing to f1.app@mail.ru.");
-        body.addView(note);
-
-        ScrollView scroll = new ScrollView(host);
-        scroll.addView(body);
-
-        AlertDialog built = new AlertDialog.Builder(host)
-                .setTitle(ru ? "Обновлённое соглашение" : "Updated terms")
-                .setView(scroll)
-                .setCancelable(false)
-                .setPositiveButton(ru ? "Принять" : "Accept",
-                        (d, which) -> accept(host.getApplicationContext(), uid))
-                .setNegativeButton(ru ? "Выйти из аккаунта" : "Sign out",
-                        (d, which) -> decline(host))
-                .create();
-
+    private static void show(Activity host, String uid) {
+        Dialog built = new Dialog(host);
+        built.setContentView(R.layout.dialog_terms_update);
+        built.setCancelable(false);
         built.setCanceledOnTouchOutside(false);
 
-        // "Accept" works only with both confirmations, like the register button
-        built.setOnShowListener(shown -> {
-            Button accept = built.getButton(AlertDialog.BUTTON_POSITIVE);
-            accept.setEnabled(false);
+        Window window = built.getWindow();
+        if (window != null) {
+            window.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
+        }
 
-            Runnable sync = () -> accept.setEnabled(ageBox.isChecked() && termsBox.isChecked());
-            ageBox.setOnCheckedChangeListener((button, checked) -> sync.run());
-            termsBox.setOnCheckedChangeListener((button, checked) -> sync.run());
+        CheckBox ageBox = built.findViewById(R.id.termsGateAgeBox);
+        CheckBox termsBox = built.findViewById(R.id.termsGateTermsBox);
+        TextView ageLabel = built.findViewById(R.id.termsGateAgeLabel);
+        TextView termsLabel = built.findViewById(R.id.termsGateTermsLabel);
+        Button accept = built.findViewById(R.id.termsGateAcceptButton);
+        Button decline = built.findViewById(R.id.termsGateDeclineButton);
+
+        tint(host, ageBox);
+        tint(host, termsBox);
+
+        // the label text is a tap target too; the links inside the second one open the documents
+        ageLabel.setOnClickListener(view -> ageBox.toggle());
+        termsLabel.setText(termsText(host));
+        termsLabel.setLinkTextColor(ContextCompat.getColor(host, R.color.text_color_main));
+        termsLabel.setMovementMethod(LinkMovementMethod.getInstance());
+        termsLabel.setOnClickListener(view -> termsBox.toggle());
+
+        // "Accept" works only with both confirmations, like the register button (dimmed when off)
+        accept.setStateListAnimator(
+                AnimatorInflater.loadStateListAnimator(host, R.animator.register_button_state));
+        accept.setEnabled(false);
+
+        Runnable sync = () -> accept.setEnabled(ageBox.isChecked() && termsBox.isChecked());
+        ageBox.setOnCheckedChangeListener((button, checked) -> sync.run());
+        termsBox.setOnCheckedChangeListener((button, checked) -> sync.run());
+
+        Context app = host.getApplicationContext();
+
+        accept.setOnClickListener(view -> {
+            built.dismiss();
+            accept(app, uid);
+        });
+
+        decline.setOnClickListener(view -> {
+            built.dismiss();
+            decline(host);
         });
 
         dialog = built;
         owner = host;
         built.show();
+
+        if (window != null) {
+            int width = (int) (host.getResources().getDisplayMetrics().widthPixels * 0.92f);
+            window.setLayout(width, ViewGroup.LayoutParams.WRAP_CONTENT);
+        }
     }
 
-    /** A checkbox and a separate label, so the box stays level with the first line of the label. */
-    private static View row(Activity activity, CheckBox box, CharSequence text, int topMargin) {
-        float density = activity.getResources().getDisplayMetrics().density;
+    private static void tint(Activity activity, CheckBox box) {
+        int main = ContextCompat.getColor(activity, R.color.text_color_main);
+        int grey = ContextCompat.getColor(activity, R.color.grey);
 
-        LinearLayout row = new LinearLayout(activity);
-        row.setOrientation(LinearLayout.HORIZONTAL);
-        row.setGravity(Gravity.TOP);
-
-        LinearLayout.LayoutParams rowParams = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        rowParams.topMargin = topMargin;
-        row.setLayoutParams(rowParams);
-
-        row.addView(box, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-
-        TextView label = new TextView(activity);
-        label.setText(text);
-        label.setMovementMethod(LinkMovementMethod.getInstance());
-        label.setPadding(0, Math.round(6 * density), 0, 0);
-        label.setOnClickListener(view -> box.toggle());
-
-        LinearLayout.LayoutParams labelParams = new LinearLayout.LayoutParams(
-                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-        labelParams.setMarginStart(Math.round(8 * density));
-        row.addView(label, labelParams);
-
-        return row;
+        CompoundButtonCompat.setButtonTintList(box, new ColorStateList(
+                new int[][]{{android.R.attr.state_checked}, {}},
+                new int[]{main, grey}
+        ));
     }
 
     /** The same text and links as the second checkbox of the registration. */
