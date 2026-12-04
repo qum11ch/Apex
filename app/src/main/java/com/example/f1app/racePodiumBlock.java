@@ -7,14 +7,30 @@ import android.graphics.Color;
 import android.text.SpannableStringBuilder;
 import android.text.style.ForegroundColorSpan;
 import android.text.style.RelativeSizeSpan;
+import android.view.LayoutInflater;
 import android.view.View;
+import android.view.ViewGroup;
+import android.widget.LinearLayout;
 import android.widget.TextView;
 
-/** The podium of the race page: dark-glass cards plus the facts of the race. */
+import com.facebook.shimmer.ShimmerFrameLayout;
+
+/**
+ * The podium of the race page: dark-glass cards plus the facts of the race.
+ *
+ * While the podium, the pole, the fastest lap and the other facts are loading, one shimmer takes
+ * the place of the whole block. It starts with showBasics (the race is not canceled) and stops when
+ * the summary has arrived, when it has not (the cards then keep the photos and the codes), or
+ * after LOADING_LIMIT_MS.
+ */
 final class racePodiumBlock {
+
+    private static final long LOADING_LIMIT_MS = 8000L;
 
     private final Context context;
     private final podiumCards cards;
+    private final LinearLayout podiumRow;
+    private final ShimmerFrameLayout shimmer;
     private final View facts, tilePole, tileFastest, tileClimber, tileRetired;
     private final TextView factPole, factFastest, factClimber, factRetired, subtitle;
     private final View tileWeather;
@@ -23,13 +39,20 @@ final class racePodiumBlock {
 
     private String boundKey = "";
     private int token = 0;
+    private loadingGate gate;
 
     private String circuit = "";
     private int laps;
 
     racePodiumBlock(View root) {
         context = root.getContext();
-        cards = new podiumCards(root.findViewById(R.id.podiumRow), false, true);
+        podiumRow = root.findViewById(R.id.podiumRow);
+        cards = new podiumCards(podiumRow, false, true);
+
+        ViewGroup parent = (ViewGroup) podiumRow.getParent();
+        shimmer = (ShimmerFrameLayout) LayoutInflater.from(context)
+                .inflate(R.layout.shimmer_race_podium, parent, false);
+        parent.addView(shimmer, parent.indexOfChild(podiumRow));
 
         subtitle = root.findViewById(R.id.podiumSubtitle);
         facts = root.findViewById(R.id.raceFacts);
@@ -85,6 +108,33 @@ final class racePodiumBlock {
 
     void showBasics(String season, String... codes) {
         cards.showBasics(season, codes);
+        startLoading();
+    }
+
+    // ---------- the shimmer of the block ----------
+
+    private void startLoading() {
+        if (gate != null) {
+            return;
+        }
+
+        podiumRow.setVisibility(View.GONE);
+        shimmer.setVisibility(View.VISIBLE);
+        shimmer.startShimmer();
+        gate = new loadingGate(1, LOADING_LIMIT_MS, this::stopLoading);
+    }
+
+    private void stopLoading() {
+        shimmer.stopShimmer();
+        shimmer.setVisibility(View.GONE);
+        podiumRow.setVisibility(View.VISIBLE);
+    }
+
+    /** The answer of the summary is in (or it is not coming): the shimmer gives way to the block. */
+    private void finishLoading() {
+        if (gate != null) {
+            gate.part();
+        }
     }
 
     void bind(String season, String round, String first, String second, String third) {
@@ -103,7 +153,13 @@ final class racePodiumBlock {
         refreshSubtitle();
 
         raceSummary.load(season, round, summary -> {
-            if (mine == token && summary != null) {
+            if (mine != token) {
+                return;
+            }
+
+            finishLoading();
+
+            if (summary != null) {
                 apply(summary);
             }
         });

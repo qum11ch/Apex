@@ -40,6 +40,9 @@ public class ApexApp extends Application {
                     // the championship button follows the standings
                     wdcMainButton.refresh(activity);
                 }
+
+                // a signed-in user accepts the current terms and privacy policy (see termsGate)
+                termsGate.check(activity);
             }
 
             @Override
@@ -52,6 +55,7 @@ public class ApexApp extends Application {
 
             @Override
             public void onActivityPaused(@NonNull Activity activity) {
+                termsGate.release(activity);
             }
 
             @Override

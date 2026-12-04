@@ -595,59 +595,61 @@ public class driverResultsFragment extends Fragment {
         summaryCard.setVisibility(results.isEmpty() ? View.GONE : View.VISIBLE);
     }
 
-    /** Season points and the place in the drivers' standings (the same source as the tables). */
+    /**
+     * Season points and the place in the drivers' standings. The table comes through
+     * jolpicaSeasons, the same way as for the chart: one load of one table, not two.
+     */
     private void loadSeasonPoints(int season) {
         String[] seenPoints = cachedList.getExtra("driver_points|" + driverFullName + "|" + season);
         pointsValue.setText(seenPoints != null ? seenPoints[0] : "\u2013");
         positionValue.setText(seenPoints != null ? seenPoints[1] : "\u2013");
 
-        standingsRepository.load(standingsRepository.Kind.DRIVERS, String.valueOf(season), null,
-                table -> {
-                    if (!isAdded() || selectedSeason == null || selectedSeason != season) {
-                        return;
-                    }
+        jolpicaSeasons.driverStandings(season, standings -> {
+            if (!isAdded() || selectedSeason == null || selectedSeason != season) {
+                return;
+            }
+
+            if (standings == null) {
+                Log.w("DriverResults", "Driver points are not available");
+                return;
+            }
+
+            try {
+                JSONArray lists = standings
+                        .getJSONObject("MRData")
+                        .getJSONObject("StandingsTable")
+                        .optJSONArray("StandingsLists");
+
+                if (lists == null) {
+                    return;
+                }
+
+                for (int i = 0; i < lists.length(); i++) {
+                    JSONArray table = lists.getJSONObject(i)
+                            .optJSONArray("DriverStandings");
 
                     if (table == null) {
-                        Log.w("DriverResults", "Driver points are not available");
-                        return;
+                        continue;
                     }
 
-                    try {
-                        JSONArray lists = table.json
-                                .getJSONObject("MRData")
-                                .getJSONObject("StandingsTable")
-                                .optJSONArray("StandingsLists");
+                    for (int j = 0; j < table.length(); j++) {
+                        JSONObject standing = table.getJSONObject(j);
+                        JSONObject driver = standing.optJSONObject("Driver");
 
-                        if (lists == null) {
+                        if (driver != null && isThisDriver(driver)) {
+                            pointsValue.setText(standing.optString("points", "\u2013"));
+                            positionValue.setText(
+                                    standing.optString("positionText", "\u2013"));
+                            cachedList.putExtra("driver_points|" + driverFullName + "|" + season,
+                                    pointsValue.getText().toString(), positionValue.getText().toString());
                             return;
                         }
-
-                        for (int i = 0; i < lists.length(); i++) {
-                            JSONArray standings = lists.getJSONObject(i)
-                                    .optJSONArray("DriverStandings");
-
-                            if (standings == null) {
-                                continue;
-                            }
-
-                            for (int j = 0; j < standings.length(); j++) {
-                                JSONObject standing = standings.getJSONObject(j);
-                                JSONObject driver = standing.optJSONObject("Driver");
-
-                                if (driver != null && isThisDriver(driver)) {
-                                    pointsValue.setText(standing.optString("points", "\u2013"));
-                                    positionValue.setText(
-                                            standing.optString("positionText", "\u2013"));
-                                    cachedList.putExtra("driver_points|" + driverFullName + "|" + season,
-                                            pointsValue.getText().toString(), positionValue.getText().toString());
-                                    return;
-                                }
-                            }
-                        }
-                    } catch (JSONException error) {
-                        Log.w("DriverResults", "Unexpected standings response", error);
                     }
-                });
+                }
+            } catch (JSONException error) {
+                Log.w("DriverResults", "Unexpected standings response", error);
+            }
+        });
     }
 
     private boolean isThisDriver(JSONObject driver) {

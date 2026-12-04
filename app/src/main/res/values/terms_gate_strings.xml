@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The edition date in terms_gate_message must match termsGate.TERMS_VERSION and the legal documents. -->
+    <string name="terms_gate_title">Updated terms</string>
+    <string name="terms_gate_message">We have updated the Privacy Policy and the Terms of Use (edition of December 4, 2026). To keep using your account, please confirm your age and accept the documents.</string>
+    <string name="terms_gate_note">If you do not agree, tap “Sign out”: the app stays available without an account, and your data stays in the account until it is deleted. You can delete it by signing in (Settings → Delete account) or by writing to f1.app@mail.ru.</string>
+    <string name="terms_gate_decline">Sign out</string>
+    <string name="terms_gate_accept">Accept</string>
+</resources>

@@ -35,6 +35,8 @@ import org.json.JSONException;
 import org.json.JSONObject;
 
 public class raceResultsActivity extends AppCompatActivity {
+    private static final String TAG = "raceResultsActivity";
+
     private ViewPager2 myViewPager2;
     private viewPagerAdapter adapter ;
 
@@ -50,129 +52,148 @@ public class raceResultsActivity extends AppCompatActivity {
 
         networkNotice.showIfOffline(raceResultsActivity.this);
 
-        if(getIntent().getExtras() != null && !getIntent().getExtras().isEmpty()){
-            Bundle bundle = getIntent().getExtras();
+        ImageButton backButton = findViewById(R.id.backButton);
+        backButton.setOnClickListener(v -> finish());
 
-            String mCircuitId = bundle.getString("circuitId");
-            String mSeason = bundle.getString("season");
-            String mRaceName = bundle.getString("raceName");
+        Bundle bundle = getIntent().getExtras();
 
-            Bundle resultsBundle = new Bundle();
-            resultsBundle.putString("circuitId", mCircuitId);
-            resultsBundle.putString("raceName", mRaceName);
-            resultsBundle.putString("season", mSeason);
-
-            String localeRaceName = mRaceName.toLowerCase().replaceAll("\\s+", "_");
-            String pastRaceName = this.getString(getStringByName(localeRaceName + "_text")) + " " + mSeason;
-
-            raceTitle.setText(pastRaceName);
-
-            ImageButton backButton = findViewById(R.id.backButton);
-            backButton.setOnClickListener(v -> finish());
-
-            WindowInsetsControllerCompat windowInsetsController =
-                    WindowCompat.getInsetsController(getWindow(), getWindow().getDecorView());
-            windowInsetsController.setAppearanceLightStatusBars(false);
-
-            DatabaseReference rootRef = FirebaseDatabase.getInstance().getReference();
-
-            int year = Integer.parseInt(mSeason);
-
-            if (year < 2024){
-                RequestQueue queue = apiQueue.get();
-                String url2 = "https://api.jolpi.ca/ergast/f1/" + mSeason + "/circuits/" + mCircuitId + "/sprint/?format=json";
-                JsonObjectRequest jsonObjectRequest2 = new cachedJsonRequest(
-                        Request.Method.GET,
-                        url2,
-                        null,
-                        response -> {
-                            try {
-                                JSONObject MRData = response.getJSONObject("MRData");
-                                String total = MRData.getString("total");
-                                if (!total.equals("0")){
-                                    myViewPager2 = findViewById(R.id.viewPager2);
-                                    adapter = new viewPagerAdapter(raceResultsActivity.this);
-                                    raceResultsRaceFragment raceFragment = new raceResultsRaceFragment();
-                                    raceFragment.setArguments(resultsBundle);
-                                    adapter.addFragment(raceFragment);
-                                    raceResultsQualiFragment qualiFragment = new raceResultsQualiFragment();
-                                    qualiFragment.setArguments(resultsBundle);
-                                    adapter.addFragment(qualiFragment);
-                                    raceResultsSprintFragment sprintFragment = new raceResultsSprintFragment();
-                                    sprintFragment.setArguments(resultsBundle);
-                                    adapter.addFragment(sprintFragment);
-                                    myViewPager2.setAdapter(adapter);
-                                    TabLayout tabLayout = findViewById(R.id.tab_layout);
-                                    TabLayoutMediator tabLayoutMediator= new TabLayoutMediator(tabLayout, myViewPager2, new TabLayoutMediator.TabConfigurationStrategy(){
-                                        @Override
-                                        public void onConfigureTab(TabLayout.Tab tab, int position) {
-                                            switch(position){
-                                                case 0:
-                                                    tab.setText(R.string.race_text);
-                                                    break;
-                                                case 1:
-                                                    tab.setText(R.string.quali_text);
-                                                    break;
-                                                case 2:
-                                                    tab.setText(R.string.sprint_text);
-                                                    break;
-                                            }
-                                        }
-                                    });
-                                    tabLayoutMediator.attach();
-                                }else{
-                                    init(resultsBundle);
-                                }
-                            } catch (JSONException e) {
-                                e.printStackTrace();
-                            }
-                        }, error -> Toast.makeText(raceResultsActivity.this, error.getMessage(), Toast.LENGTH_SHORT).show());
-                queue.add(jsonObjectRequest2);
-            }else{
-                rootRef.child("schedule/season/" + mSeason).child(mRaceName).addListenerForSingleValueEvent(new ValueEventListener() {
-                    @Override
-                    public void onDataChange(@NonNull DataSnapshot snapshot) {
-                        String sprintRaceDate = snapshot.child("Sprint").child("sprintRaceDate").getValue(String.class);
-                        if (!sprintRaceDate.equals("N/A")){
-                            myViewPager2 = findViewById(R.id.viewPager2);
-                            adapter = new viewPagerAdapter(raceResultsActivity.this);
-                            raceResultsRaceFragment raceFragment = new raceResultsRaceFragment();
-                            raceFragment.setArguments(resultsBundle);
-                            adapter.addFragment(raceFragment);
-                            raceResultsQualiFragment qualiFragment = new raceResultsQualiFragment();
-                            qualiFragment.setArguments(resultsBundle);
-                            adapter.addFragment(qualiFragment);
-                            raceResultsSprintFragment sprintFragment = new raceResultsSprintFragment();
-                            sprintFragment.setArguments(resultsBundle);
-                            adapter.addFragment(sprintFragment);
-                            myViewPager2.setAdapter(adapter);
-                            TabLayout tabLayout = findViewById(R.id.tab_layout);
-                            TabLayoutMediator tabLayoutMediator= new TabLayoutMediator(tabLayout, myViewPager2, (tab, position) -> {
-                                switch(position){
-                                    case 0:
-                                        tab.setText(R.string.race_text);
-                                        break;
-                                    case 1:
-                                        tab.setText(R.string.quali_text);
-                                        break;
-                                    case 2:
-                                        tab.setText(R.string.sprint_text);
-                                        break;
-                                }
-                            });
-                            tabLayoutMediator.attach();
-                        }else{
-                            init(resultsBundle);
-                        }
-                    }
-
-                    @Override
-                    public void onCancelled(@NonNull DatabaseError error) {
-                        Log.e("raceResultsQualiAdapter: Fatal error in Firebase getting team color", " " + error.getMessage());
-                    }
-                });
-            }
+        if (bundle == null || bundle.isEmpty()) {
+            return;
         }
+
+        String mCircuitId = bundle.getString("circuitId");
+        String mSeason = bundle.getString("season");
+        String mRaceName = bundle.getString("raceName");
+
+        final int year;
+
+        try {
+            year = Integer.parseInt(mSeason);
+        } catch (NumberFormatException error) {
+            Log.e(TAG, "No season in the intent: " + mSeason);
+            finish();
+            return;
+        }
+
+        if (mRaceName == null || mRaceName.isEmpty()) {
+            Log.e(TAG, "No race name in the intent");
+            finish();
+            return;
+        }
+
+        Bundle resultsBundle = new Bundle();
+        resultsBundle.putString("circuitId", mCircuitId);
+        resultsBundle.putString("raceName", mRaceName);
+        resultsBundle.putString("season", mSeason);
+
+        String localeRaceName = mRaceName.toLowerCase().replaceAll("\\s+", "_");
+        int nameRes = getStringByName(localeRaceName + "_text");
+        String pastRaceName = (nameRes != 0 ? getString(nameRes) : mRaceName) + " " + mSeason;
+
+        raceTitle.setText(pastRaceName);
+
+        WindowInsetsControllerCompat windowInsetsController =
+                WindowCompat.getInsetsController(getWindow(), getWindow().getDecorView());
+        windowInsetsController.setAppearanceLightStatusBars(false);
+
+        DatabaseReference rootRef = FirebaseDatabase.getInstance().getReference();
+
+        if (year < 2024){
+            RequestQueue queue = apiQueue.get();
+            String url2 = "https://api.jolpi.ca/ergast/f1/" + mSeason + "/circuits/" + mCircuitId + "/sprint/?format=json";
+            JsonObjectRequest jsonObjectRequest2 = new cachedJsonRequest(
+                    Request.Method.GET,
+                    url2,
+                    null,
+                    response -> {
+                        boolean sprint = false;
+
+                        try {
+                            JSONObject MRData = response.getJSONObject("MRData");
+                            sprint = !"0".equals(MRData.optString("total", "0"));
+                        } catch (JSONException e) {
+                            Log.w(TAG, "Unexpected sprint answer", e);
+                        }
+
+                        showTabs(resultsBundle, sprint);
+                    }, error -> {
+                        String message = error.getMessage();
+
+                        if (message == null || message.isEmpty()) {
+                            message = getString(R.string.smth_wrong_text);
+                        }
+
+                        if (!isFinishing() && !isDestroyed()) {
+                            Toast.makeText(raceResultsActivity.this, message, Toast.LENGTH_SHORT).show();
+                        }
+
+                        // the sprint is only a guess now: the race and the qualifying are still shown
+                        showTabs(resultsBundle, false);
+                    });
+            queue.add(jsonObjectRequest2);
+        }else{
+            rootRef.child("schedule/season/" + mSeason).child(mRaceName).addListenerForSingleValueEvent(new ValueEventListener() {
+                @Override
+                public void onDataChange(@NonNull DataSnapshot snapshot) {
+                    String sprintRaceDate = snapshot.child("Sprint").child("sprintRaceDate").getValue(String.class);
+                    boolean sprint = sprintRaceDate != null && !"N/A".equals(sprintRaceDate);
+
+                    showTabs(resultsBundle, sprint);
+                }
+
+                @Override
+                public void onCancelled(@NonNull DatabaseError error) {
+                    Log.e(TAG, "Schedule of the race was not read: " + error.getMessage());
+                    showTabs(resultsBundle, false);
+                }
+            });
+        }
+    }
+
+    /** The tabs of the screen: race and qualifying, and the sprint when the weekend had one. */
+    private void showTabs(Bundle bundle, boolean withSprint) {
+        if (isFinishing() || isDestroyed()) {
+            return;
+        }
+
+        myViewPager2 = findViewById(R.id.viewPager2);
+        adapter = new viewPagerAdapter(this);
+
+        raceResultsRaceFragment raceFragment = new raceResultsRaceFragment();
+        raceFragment.setArguments(bundle);
+        adapter.addFragment(raceFragment);
+
+        raceResultsQualiFragment qualiFragment = new raceResultsQualiFragment();
+        qualiFragment.setArguments(bundle);
+        adapter.addFragment(qualiFragment);
+
+        if (withSprint) {
+            raceResultsSprintFragment sprintFragment = new raceResultsSprintFragment();
+            sprintFragment.setArguments(bundle);
+            adapter.addFragment(sprintFragment);
+        }
+
+        myViewPager2.setAdapter(adapter);
+
+        View child = myViewPager2.getChildAt(0);
+        if (child instanceof RecyclerView) {
+            child.setOverScrollMode(View.OVER_SCROLL_NEVER);
+        }
+
+        TabLayout tabLayout = findViewById(R.id.tab_layout);
+        new TabLayoutMediator(tabLayout, myViewPager2, (tab, position) -> {
+            switch (position) {
+                case 0:
+                    tab.setText(R.string.race_text);
+                    break;
+                case 1:
+                    tab.setText(R.string.quali_text);
+                    break;
+                default:
+                    tab.setText(R.string.sprint_text);
+                    break;
+            }
+        }).attach();
     }
 
     private void setupRaceResultsInsets() {
@@ -213,34 +234,5 @@ public class raceResultsActivity extends AppCompatActivity {
         });
 
         ViewCompat.requestApplyInsets(root);
-    }
-
-
-    private void init(Bundle raceBundle) {
-        myViewPager2 = findViewById(R.id.viewPager2);
-        adapter = new viewPagerAdapter(this);
-        raceResultsRaceFragment raceFragment = new raceResultsRaceFragment();
-        raceFragment.setArguments(raceBundle);
-        adapter.addFragment(raceFragment);
-        raceResultsQualiFragment qualiFragment = new raceResultsQualiFragment();
-        qualiFragment.setArguments(raceBundle);
-        adapter.addFragment(qualiFragment);
-        myViewPager2.setAdapter(adapter);
-
-        View child = myViewPager2.getChildAt(0);
-        if (child instanceof RecyclerView) {
-            child.setOverScrollMode(View.OVER_SCROLL_NEVER);
-        }
-
-        TabLayout tabLayout = findViewById(R.id.tab_layout);
-        TabLayoutMediator tabLayoutMediator= new TabLayoutMediator(tabLayout, myViewPager2, (tab, position) -> {
-            if (position == 0){
-                tab.setText(R.string.race_text);
-            }
-            else{
-                tab.setText(R.string.quali_text);
-            }
-        });
-        tabLayoutMediator.attach();
     }
 }

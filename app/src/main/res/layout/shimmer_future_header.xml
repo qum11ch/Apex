@@ -1,0 +1,79 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The placeholder of the countdown, of last year's winner and pole and of the forecast
+     (futureHeaderInfo). It lies over the timer and the cards of the countdown block. -->
+<com.facebook.shimmer.ShimmerFrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/futureHeaderShimmer"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_alignTop="@id/timer_numbers"
+    android:layout_marginStart="7dp"
+    android:layout_marginEnd="7dp">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:baselineAligned="false"
+            android:orientation="horizontal">
+
+            <View
+                style="@style/ShimmerStyle"
+                android:layout_width="0dp"
+                android:layout_height="44dp"
+                android:layout_marginStart="14dp"
+                android:layout_marginTop="4dp"
+                android:layout_marginEnd="14dp"
+                android:layout_weight="1" />
+
+            <View
+                style="@style/ShimmerStyle"
+                android:layout_width="0dp"
+                android:layout_height="44dp"
+                android:layout_marginStart="14dp"
+                android:layout_marginTop="4dp"
+                android:layout_marginEnd="14dp"
+                android:layout_weight="1" />
+
+            <View
+                style="@style/ShimmerStyle"
+                android:layout_width="0dp"
+                android:layout_height="44dp"
+                android:layout_marginStart="14dp"
+                android:layout_marginTop="4dp"
+                android:layout_marginEnd="14dp"
+                android:layout_weight="1" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="28dp"
+            android:baselineAligned="false"
+            android:orientation="horizontal">
+
+            <View
+                style="@style/ShimmerStyle"
+                android:layout_width="0dp"
+                android:layout_height="72dp"
+                android:layout_margin="3dp"
+                android:layout_weight="1" />
+
+            <View
+                style="@style/ShimmerStyle"
+                android:layout_width="0dp"
+                android:layout_height="72dp"
+                android:layout_margin="3dp"
+                android:layout_weight="1" />
+        </LinearLayout>
+
+        <View
+            style="@style/ShimmerStyle"
+            android:layout_width="match_parent"
+            android:layout_height="56dp"
+            android:layout_margin="3dp" />
+    </LinearLayout>
+</com.facebook.shimmer.ShimmerFrameLayout>

@@ -24,18 +24,38 @@ import java.util.PriorityQueue;
 /**
  * Standings of one season from Jolpica: the API allows bursts of 4 requests per second and 500 per hour,
  * and answers 429 above that. Network requests go one by one with a pause; what is already in the disk
- * cache goes out at once; a failed request is repeated. Constructors' standings (priority 0) go before
+ * cache goes out at once; a failed request is repeated, except after a client error (4xx, but not
+ * 408 and 429): the same request would fail again. Constructors' standings (priority 0) go before
  * drivers' standings (priority 1). Everything runs on the main thread.
  *
  * The two points tables of a season (driverStandings, constructorStandings) are not asked from Jolpica
  * directly: standingsRepository answers them from our own protocols (RTDB) and goes to Jolpica only
  * when the protocols are not complete. Only a COMPLETE table is remembered for the session.
+ *
+ * The race results and the sprints of one driver or one team (driverResults, constructorResults,
+ * driverSprint, constructorSprint) follow the table: when the table of the season was COMPLETE,
+ * the rows come from our own protocols too (the season read once, see seasonRacesFirebase and
+ * seasonSprintsFirebase, cut by seasonRacesCut); in any other case, or when our database has
+ * nothing of this driver or team, they are asked from Jolpica as before.
+ *
+ * There were no sprints before the season 2021: for the earlier seasons the sprint answer is an
+ * empty list at once, no request goes to Jolpica (the hourly limit is not wasted).
  */
 final class jolpicaSeasons {
 
     interface Callback {
         /** The answer, or null when it could not be loaded. */
         void onResult(JSONObject response);
+    }
+
+    private interface Cutter {
+        /** The answer for one driver or team from the races of the season, or null. */
+        JSONObject cut(JSONArray races);
+    }
+
+    /** Where the races of a whole season are read from: the races or the sprints of our database. */
+    private interface Source {
+        void load(String season, seasonRacesFirebase.Callback callback);
     }
 
     private static final class Job {
@@ -55,6 +75,9 @@ final class jolpicaSeasons {
     private static final String REQUEST_TAG = "jolpicaSeasons";
     private static final long GAP_MS = 300L;
     private static final int MAX_ATTEMPTS = 3;
+
+    /** The first season with sprint races. */
+    private static final int FIRST_SPRINT_SEASON = 2021;
 
     private static final Handler HANDLER = new Handler(Looper.getMainLooper());
     private static final Map<String, JSONObject> MEMORY = new HashMap<>();
@@ -171,6 +194,15 @@ final class jolpicaSeasons {
         }, wait);
     }
 
+    /**
+     * Whether a failed request is worth repeating. No answer at all (0), a server error, a timeout
+     * (408) and the rate limit (429) may pass; any other 4xx will fail again, so the caller gets
+     * its null at once instead of after the pauses of all attempts.
+     */
+    static boolean retryable(int status) {
+        return status < 400 || status >= 500 || status == 408 || status == 429;
+    }
+
     private static void send(Job job) {
         RequestQueue queue = apiQueue.get();
 
@@ -180,11 +212,14 @@ final class jolpicaSeasons {
                 null,
                 response -> finish(job.url, response),
                 error -> {
-                    Log.w(TAG, "Attempt " + (job.attempt + 1) + " failed: " + job.url, error);
+                    int status = error.networkResponse == null ? 0 : error.networkResponse.statusCode;
+
+                    Log.w(TAG, "Attempt " + (job.attempt + 1) + " failed ("
+                            + (status == 0 ? "no answer" : status) + "): " + job.url, error);
 
                     job.attempt++;
 
-                    if (job.attempt < MAX_ATTEMPTS) {
+                    if (job.attempt < MAX_ATTEMPTS && retryable(status)) {
                         HANDLER.postDelayed(() -> {
                             QUEUE.add(job);
                             pump();
@@ -238,9 +273,50 @@ final class jolpicaSeasons {
         return a.isEmpty() || b.isEmpty() || a.contains(b) || b.contains(a);
     }
 
+    /**
+     * The races (or the sprints) of one season from our own protocols, cut by the given rule. Only
+     * when the table of the season was COMPLETE (it is then in MEMORY: a partial table is not
+     * remembered), so the protocols are known to be whole. Otherwise, or when nothing of this driver
+     * or team is found there, the Jolpica request runs. The source is written to the log.
+     */
+    private static void fromOurDatabase(int year, standingsRepository.Kind kind, String what,
+                                        Source source, Cutter cutter, Callback callback,
+                                        Runnable jolpica) {
+        if (!MEMORY.containsKey("standings/" + kind + "/" + year)) {
+            Log.i(TAG, what + " " + year + " " + kind + ": the table is not complete, Jolpica");
+            jolpica.run();
+            return;
+        }
+
+        source.load(String.valueOf(year), races -> {
+            JSONObject answer = null;
+
+            if (races != null) {
+                try {
+                    answer = cutter.cut(races);
+                } catch (RuntimeException error) {
+                    Log.w(TAG, "Cannot cut the season races", error);
+                }
+            }
+
+            if (answer != null) {
+                Log.i(TAG, what + " " + year + " " + kind + ": from our database");
+                callback.onResult(answer);
+            } else {
+                Log.i(TAG, what + " " + year + " " + kind
+                        + ": nothing in our database, Jolpica");
+                jolpica.run();
+            }
+        });
+    }
+
     static void driverResults(int year, String driverId, Callback callback) {
-        get("https://api.jolpi.ca/ergast/f1/" + year + "/drivers/" + driverId
-                + "/results/?format=json&limit=100", 1, callback);
+        fromOurDatabase(year, standingsRepository.Kind.DRIVERS, "Results",
+                seasonRacesFirebase::load,
+                races -> seasonRacesCut.driver(races, year, driverId),
+                callback,
+                () -> get("https://api.jolpi.ca/ergast/f1/" + year + "/drivers/" + driverId
+                        + "/results/?format=json&limit=100", 1, callback));
     }
 
     static void driverQualifying(int year, String driverId, Callback callback) {
@@ -249,8 +325,12 @@ final class jolpicaSeasons {
     }
 
     static void constructorResults(int year, String constructorId, Callback callback) {
-        get("https://api.jolpi.ca/ergast/f1/" + year + "/constructors/" + constructorId
-                + "/results/?format=json&limit=100", 1, callback);
+        fromOurDatabase(year, standingsRepository.Kind.CONSTRUCTORS, "Results",
+                seasonRacesFirebase::load,
+                races -> seasonRacesCut.team(races, year, constructorId),
+                callback,
+                () -> get("https://api.jolpi.ca/ergast/f1/" + year + "/constructors/" + constructorId
+                        + "/results/?format=json&limit=100", 1, callback));
     }
 
     static void constructorQualifying(int year, String constructorId, Callback callback) {
@@ -258,14 +338,52 @@ final class jolpicaSeasons {
                 + "/qualifying/?format=json&limit=100", 1, callback);
     }
 
+    /**
+     * The sprints of one season in the shape of the Jolpica answer, with no races: there were no
+     * sprints before FIRST_SPRINT_SEASON. Null only when the object cannot be built.
+     */
+    private static JSONObject noSprints(int year) {
+        try {
+            JSONObject table = new JSONObject()
+                    .put("season", String.valueOf(year))
+                    .put("Races", new JSONArray());
+            JSONObject data = new JSONObject()
+                    .put("total", "0")
+                    .put("RaceTable", table);
+
+            return new JSONObject().put("MRData", data);
+        } catch (JSONException error) {
+            Log.w(TAG, "Cannot build the empty sprint answer", error);
+            return null;
+        }
+    }
+
     static void driverSprint(int year, String driverId, Callback callback) {
-        get("https://api.jolpi.ca/ergast/f1/" + year + "/drivers/" + driverId
-                + "/sprint/?format=json&limit=100", 1, callback);
+        if (year < FIRST_SPRINT_SEASON) {
+            callback.onResult(noSprints(year));
+            return;
+        }
+
+        fromOurDatabase(year, standingsRepository.Kind.DRIVERS, "Sprints",
+                seasonSprintsFirebase::load,
+                sprints -> seasonRacesCut.driverSprint(sprints, year, driverId),
+                callback,
+                () -> get("https://api.jolpi.ca/ergast/f1/" + year + "/drivers/" + driverId
+                        + "/sprint/?format=json&limit=100", 1, callback));
     }
 
     static void constructorSprint(int year, String constructorId, Callback callback) {
-        get("https://api.jolpi.ca/ergast/f1/" + year + "/constructors/" + constructorId
-                + "/sprint/?format=json&limit=100", 1, callback);
+        if (year < FIRST_SPRINT_SEASON) {
+            callback.onResult(noSprints(year));
+            return;
+        }
+
+        fromOurDatabase(year, standingsRepository.Kind.CONSTRUCTORS, "Sprints",
+                seasonSprintsFirebase::load,
+                sprints -> seasonRacesCut.teamSprint(sprints, year, constructorId),
+                callback,
+                () -> get("https://api.jolpi.ca/ergast/f1/" + year + "/constructors/" + constructorId
+                        + "/sprint/?format=json&limit=100", 1, callback));
     }
 
     static void driverCircuits(String driverId, Callback callback) {

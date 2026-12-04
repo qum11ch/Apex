@@ -33,6 +33,8 @@ import java.util.concurrent.atomic.AtomicBoolean;
  * A round without rows is left out. The answer is null for a season before
  * seasonResultsRepository.FIRST_SEASON, a missing node, no rows at all, no network or after 8 s:
  * the caller then asks Jolpica.
+ *
+ * The sprints of a season have their own twin: seasonSprintsFirebase.
  */
 final class seasonRacesFirebase {
 
@@ -188,10 +190,11 @@ final class seasonRacesFirebase {
         STAMP.put(season, System.currentTimeMillis());
     }
 
-    /** Forget everything, so the next load reads the database again. */
+    /** Forget everything (races and sprints), so the next load reads the database again. */
     static synchronized void invalidate() {
         CACHE.clear();
         STAMP.clear();
+        seasonSprintsFirebase.invalidate();
     }
 
     private static synchronized Handler handler() {
