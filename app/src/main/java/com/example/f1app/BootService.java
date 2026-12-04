@@ -27,8 +27,11 @@ public class BootService extends Service {
 
     private static final String TAG = "BootService";
 
-    // The lead time has passed, the session has not started: the reminder goes out almost at once.
+    // A reminder whose time has passed but is still useful goes out almost at once.
     private static final long LATE_DELAY_MS = 3_000L;
+
+    // How long after its end a session still gets its "ended" reminder (reboot, app update, no network).
+    private static final long END_GRACE_MS = 30L * 60_000L;
 
     private final IBinder mBinder = new LocalBinder();
 
@@ -152,22 +155,33 @@ public class BootService extends Service {
         }
     }
 
+    /**
+     * The "ended" reminder is due at the deadline of the session (for a type we do not know: five
+     * minutes after its end). A reminder that is not yet due is armed as before; one that became
+     * due not more than END_GRACE_MS ago goes out almost at once; an older one is dropped.
+     */
     private static void scheduleEnd(Context app, String[] race, String circuitId,
                                     String eventKey, long start, long end, int leadMinutes,
                                     long afterEndMillis, long now, int iterator) {
         sessionEndPolicy.Policy policy = sessionEndPolicy.of(eventKey);
+        long dueAt = policy == null ? end + afterEndMillis : start + policy.deadlineMs;
 
-        if (policy == null) {
-            // a session type we do not know: the old timing
-            if (end + afterEndMillis - now >= -100) {
-                pushNotification(app, race[0], race[1], circuitId,
-                        end + afterEndMillis, eventKey, false, start,
-                        leadMinutes, iterator + 1);
-            }
-        } else if (start + policy.deadlineMs - now >= -100) {
-            // the early alarm; NotifyReceiver checks the results and re-arms itself
-            pushNotification(app, race[0], race[1], circuitId,
-                    sessionEndPolicy.firstAlarmAt(now, start, policy),
+        if (dueAt - now >= -100) {
+            // a session type we do not know: the old timing; otherwise the early alarm,
+            // NotifyReceiver checks the results and re-arms itself
+            long at = policy == null ? dueAt : sessionEndPolicy.firstAlarmAt(now, start, policy);
+
+            pushNotification(app, race[0], race[1], circuitId, at,
+                    eventKey, false, start, leadMinutes, iterator + 1);
+            return;
+        }
+
+        long late = now - dueAt;
+
+        if (late <= END_GRACE_MS) {
+            Log.i(TAG, "End of " + race[1] + " " + eventKey + " was " + (late / 1000)
+                    + " s ago: the reminder goes out now");
+            pushNotification(app, race[0], race[1], circuitId, now + LATE_DELAY_MS,
                     eventKey, false, start, leadMinutes, iterator + 1);
         }
     }
