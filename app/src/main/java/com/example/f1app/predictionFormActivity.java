@@ -915,14 +915,9 @@ public class predictionFormActivity extends AppCompatActivity {
                         participantItems.clear();
 
                         for (DataSnapshot child : snapshot.getChildren()) {
-                            String status = child.child("status")
-                                    .getValue(String.class);
-
-                            String id = child.child("driversCode")
-                                    .getValue(String.class);
-
-                            String title = child.child("driverName")
-                                    .getValue(String.class);
+                            String status = safeValue.stringAt(child.child("status"));
+                            String id = safeValue.stringAt(child.child("driversCode"));
+                            String title = safeValue.stringAt(child.child("driverName"));
 
                             if (!"active".equals(status)
                                     || id == null
@@ -964,11 +959,8 @@ public class predictionFormActivity extends AppCompatActivity {
                         participantItems.clear();
 
                         for (DataSnapshot child : snapshot.getChildren()) {
-                            String id = child.child("constructorId")
-                                    .getValue(String.class);
-
-                            String title = child.child("name")
-                                    .getValue(String.class);
+                            String id = safeValue.stringAt(child.child("constructorId"));
+                            String title = safeValue.stringAt(child.child("name"));
 
                             if (id == null || title == null) {
                                 continue;
