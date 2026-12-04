@@ -32,10 +32,16 @@ public class pastSeasonDriversStandingsAdapter extends RecyclerView.Adapter<past
     Context context;
     List<driversList> dataList;
     private java.util.Set<String> linkableDrivers;
+    private long imageDelayMs = 0L;
 
     /** Names, as stored in the drivers node, that have a profile page; null means "do not restrict". */
     public void setLinkableDrivers(java.util.Set<String> names) {
         this.linkableDrivers = names;
+    }
+
+    /** How long a photo waits before its download starts; > 0 while seasons are switched quickly. */
+    public void setImageDelay(long delayMs) {
+        this.imageDelayMs = Math.max(0L, delayMs);
     }
 
 
@@ -88,11 +94,36 @@ public class pastSeasonDriversStandingsAdapter extends RecyclerView.Adapter<past
 
         StorageReference mDriverImage = datum.getImageUrl();
 
-        GlideApp.with(context)
-                .load(mDriverImage)
-                .diskCacheStrategy(DiskCacheStrategy.ALL)
-                .error(R.drawable.placeholder_driver)
-                .into(holder.driverImage);
+        // the previous row's photo: a start that has not happened yet is dropped, a running request is cleared
+        if (holder.photoStart != null) {
+            holder.itemView.removeCallbacks(holder.photoStart);
+            holder.photoStart = null;
+        }
+
+        GlideApp.with(context).clear(holder.driverImage);
+        holder.driverImage.setImageDrawable(null); // the previous driver's face must not wait on screen
+
+        final Object photoToken = new Object();
+        holder.photoToken = photoToken;
+
+        final Runnable startPhoto = () -> {
+            if (holder.photoToken != photoToken) {
+                return; // the row was rebound or recycled while the start was waiting
+            }
+
+            GlideApp.with(context)
+                    .load(mDriverImage)
+                    .diskCacheStrategy(DiskCacheStrategy.ALL)
+                    .error(R.drawable.placeholder_driver)
+                    .into(holder.driverImage);
+        };
+
+        if (imageDelayMs > 0L) {
+            holder.photoStart = startPhoto;
+            holder.itemView.postDelayed(startPhoto, imageDelayMs);
+        } else {
+            startPhoto.run();
+        }
 
         holder.driver_placement.setText(datum.getDriverPlacement());
 
@@ -176,6 +207,19 @@ public class pastSeasonDriversStandingsAdapter extends RecyclerView.Adapter<past
         });
     }
 
+    @Override
+    public void onViewRecycled(@NonNull DataHolder holder) {
+        super.onViewRecycled(holder);
+
+        if (holder.photoStart != null) {
+            holder.itemView.removeCallbacks(holder.photoStart);
+            holder.photoStart = null;
+        }
+
+        holder.photoToken = null;
+        GlideApp.with(context).clear(holder.driverImage);
+    }
+
 
 
     private LayerDrawable createFrameWithLeftOffset(int colorWithAlphaLine, Context context) {
@@ -234,6 +278,8 @@ public class pastSeasonDriversStandingsAdapter extends RecyclerView.Adapter<past
     }
 
     public static class DataHolder extends RecyclerView.ViewHolder {
+        Runnable photoStart;
+        Object photoToken;
         TextView driverName, driverTeam, driver_placement, driver_points,
                 driverFamilyName, driverPointsText;
         ShapeableImageView driverImage, stripedLines;

@@ -52,6 +52,10 @@ public class pastSeasonDriversStandingsActivity extends AppCompatActivity {
     private static final String TAG = "pastDriversStandings";
     private static final String STATE_SEASON = "selectedSeason";
 
+    /** Seasons switched faster than this are "rapid": the photos wait a moment before they start. */
+    private static final long RAPID_SWITCH_MS = 700L;
+    private static final long RAPID_PHOTO_DELAY_MS = 250L;
+
     // One list instance for the whole life of the screen: the adapter keeps a reference to it.
     private final List<driversList> datum = new ArrayList<>();
     private final Map<String, String> databaseTeamColors = new HashMap<>();
@@ -76,6 +80,7 @@ public class pastSeasonDriversStandingsActivity extends AppCompatActivity {
     private boolean referenceLoaded = false;
     private boolean driversKnown = false;
     private boolean showingRemembered = false;
+    private long lastSeasonSwitch = 0L;
 
     @Override
     public void onCreate(Bundle savedInstanceState) {
@@ -137,6 +142,12 @@ public class pastSeasonDriversStandingsActivity extends AppCompatActivity {
                 seasonScroll,
                 findViewById(R.id.seasonButtonsLayout),
                 season -> {
+                    // seasons switched in quick succession: the photos of the skipped ones never start
+                    long now = android.os.SystemClock.uptimeMillis();
+                    adapter.setImageDelay(now - lastSeasonSwitch < RAPID_SWITCH_MS
+                            ? RAPID_PHOTO_DELAY_MS : 0L);
+                    lastSeasonSwitch = now;
+
                     selectedSeason = season;
                     loadStandings();
                 }
@@ -367,11 +378,13 @@ public class pastSeasonDriversStandingsActivity extends AppCompatActivity {
         }
 
         final int[] pending = {2};
+        final boolean[] allRead = {true};
         Runnable oneDone = () -> {
             pending[0]--;
 
             if (pending[0] == 0) {
-                referenceLoaded = true;
+                // a failed read is asked again on the next season switch: the colours must not stay lost
+                referenceLoaded = allRead[0];
                 done.run();
             }
         };
@@ -386,6 +399,7 @@ public class pastSeasonDriversStandingsActivity extends AppCompatActivity {
                     }
                 }
             } else {
+                allRead[0] = false;
                 Log.w(TAG, "Team colours are not available", task.getException());
             }
 
@@ -402,6 +416,7 @@ public class pastSeasonDriversStandingsActivity extends AppCompatActivity {
 
                 driversKnown = true;
             } else {
+                allRead[0] = false;
                 Log.w(TAG, "Driver list is not available", task.getException());
             }
 
