@@ -68,6 +68,18 @@ public final class jolpicaSessions {
     }
 
     /**
+     * Same as load(context, ...) for callers that have no Context at hand. The request queue is
+     * the one of the whole app (apiQueue), so the Context was never needed.
+     */
+    public static void load(
+            String season,
+            String round,
+            Session session,
+            Callback callback) {
+        load(null, season, round, session, callback);
+    }
+
+    /**
      * Qualifying is read from our own database first (qualifying/{season}/{round}): it holds
      * the real times, also the ones fixed by hand. Jolpica is asked only when the node is
      * missing, has no times (and no manualOverride), or Firebase did not answer in time.
