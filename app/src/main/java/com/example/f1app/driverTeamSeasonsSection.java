@@ -28,7 +28,6 @@ import com.google.firebase.database.DataSnapshot;
 import com.google.firebase.database.DatabaseError;
 import com.google.firebase.database.FirebaseDatabase;
 import com.google.firebase.database.ValueEventListener;
-import com.google.firebase.storage.FirebaseStorage;
 
 import org.json.JSONArray;
 import org.json.JSONException;
@@ -375,7 +374,7 @@ final class driverTeamSeasonsSection {
         String path = "teams/" + ids.get(index) + "_" + year + ".png";
         tried.add(path);
 
-        FirebaseStorage.getInstance().getReference().child(path).getDownloadUrl()
+        storageUrlCache.resolve(path)
                 .addOnSuccessListener(uri -> {
                     if (!host.isAdded()) {
                         return;

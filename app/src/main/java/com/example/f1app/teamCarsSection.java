@@ -23,7 +23,6 @@ import androidx.recyclerview.widget.RecyclerView;
 
 import com.bumptech.glide.load.engine.DiskCacheStrategy;
 import com.bumptech.glide.load.resource.drawable.DrawableTransitionOptions;
-import com.google.firebase.storage.FirebaseStorage;
 
 import org.json.JSONArray;
 import org.json.JSONException;
@@ -352,7 +351,7 @@ final class teamCarsSection {
 
         String path = "teams/" + ids.get(index) + "_" + photoYear + ".png";
         tried.add(path);
-        FirebaseStorage.getInstance().getReference().child(path).getDownloadUrl()
+        storageUrlCache.resolve(path)
                 .addOnSuccessListener(uri -> {
                     if (!host.isAdded()) {
                         return;
