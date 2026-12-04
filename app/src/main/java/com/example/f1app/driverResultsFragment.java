@@ -32,12 +32,17 @@ import org.json.JSONObject;
 
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 public class driverResultsFragment extends Fragment {
 
     private driverResultsAdapter adapter;
     private final List<driverResultsData> datum = new ArrayList<>();
+
+    /** The seasons of the driver that the season check has just read: the page takes each one once. */
+    private final Map<Integer, DataSnapshot> seasonNodes = new HashMap<>();
 
     private RecyclerView recyclerView;
     private ShimmerFrameLayout shimmerFrameLayout;
@@ -197,6 +202,7 @@ public class driverResultsFragment extends Fragment {
 
                             if (snapshot.exists()) {
                                 availableSeasons.add(season);
+                                seasonNodes.put(season, snapshot); // read once, the page takes it from here
                             }
 
                             completedChecks[0]++;
@@ -320,7 +326,24 @@ public class driverResultsFragment extends Fragment {
 
         loadSeasonPoints(season);
 
-        DatabaseReference root = FirebaseDatabase.getInstance().getReference();
+        // The schedule and the results of the driver are read at the same time. The results are the
+        // ones the season check has just read (taken once), so the node is not read twice in a row.
+        final DatabaseReference root = FirebaseDatabase.getInstance().getReference();
+        final DataSnapshot[] schedule = new DataSnapshot[1];
+        final DataSnapshot[] results = {seasonNodes.remove(season)};
+        final boolean[] failed = {false};
+
+        final Runnable showWhenBoth = () -> {
+            if (failed[0] || schedule[0] == null || results[0] == null) {
+                return;
+            }
+
+            if (!isAdded() || selectedSeason == null || selectedSeason != season) {
+                return;
+            }
+
+            showSeason(season, schedule[0], results[0]);
+        };
 
         root.child("schedule")
                 .child("season")
@@ -328,83 +351,86 @@ public class driverResultsFragment extends Fragment {
                 .orderByChild("round")
                 .addListenerForSingleValueEvent(new ValueEventListener() {
                     @Override
-                    public void onDataChange(@NonNull DataSnapshot scheduleSnapshot) {
-                        if (!isAdded() || selectedSeason == null || selectedSeason != season) {
-                            return;
-                        }
-
-                        if (!scheduleSnapshot.exists()) {
-                            showResultsError();
-                            return;
-                        }
-
-                        // One read for the whole season: the rows keep the schedule order.
-                        root.child("results")
-                                .child("season")
-                                .child(String.valueOf(season))
-                                .child(driverFullName)
-                                .addListenerForSingleValueEvent(new ValueEventListener() {
-                                    @Override
-                                    public void onDataChange(@NonNull DataSnapshot resultSnapshot) {
-                                        if (!isAdded() || selectedSeason == null
-                                                || selectedSeason != season) {
-                                            return;
-                                        }
-
-                                        ArrayList<driverResultsData> loaded = new ArrayList<>();
-
-                                        for (DataSnapshot race : scheduleSnapshot.getChildren()) {
-                                            String raceName = race.getKey();
-
-                                            if (raceName == null) {
-                                                continue;
-                                            }
-
-                                            String result = resultSnapshot
-                                                    .child(raceName)
-                                                    .child("Result")
-                                                    .getValue(String.class);
-
-                                            if (result == null || result.trim().isEmpty()) {
-                                                result = "NP";
-                                            }
-
-                                            loaded.add(new driverResultsData(
-                                                    raceName,
-                                                    result,
-                                                    driverFullName,
-                                                    season,
-                                                    readRound(race)));
-                                        }
-
-                                        showLoadedResults(loaded);
-                                    }
-
-                                    @Override
-                                    public void onCancelled(@NonNull DatabaseError error) {
-                                        if (!isAdded()) {
-                                            return;
-                                        }
-
-                                        Log.e("DriverResults", "Failed to load results",
-                                                error.toException());
-
-                                        showResultsError();
-                                    }
-                                });
+                    public void onDataChange(@NonNull DataSnapshot snapshot) {
+                        schedule[0] = snapshot;
+                        showWhenBoth.run();
                     }
 
                     @Override
                     public void onCancelled(@NonNull DatabaseError error) {
-                        if (!isAdded()) {
-                            return;
-                        }
-
-                        Log.e("DriverResults", "Failed to load schedule", error.toException());
-
-                        showResultsError();
+                        failSeason(failed, "Failed to load schedule", error);
                     }
                 });
+
+        if (results[0] == null) {
+            root.child("results")
+                    .child("season")
+                    .child(String.valueOf(season))
+                    .child(driverFullName)
+                    .addListenerForSingleValueEvent(new ValueEventListener() {
+                        @Override
+                        public void onDataChange(@NonNull DataSnapshot snapshot) {
+                            results[0] = snapshot;
+                            showWhenBoth.run();
+                        }
+
+                        @Override
+                        public void onCancelled(@NonNull DatabaseError error) {
+                            failSeason(failed, "Failed to load results", error);
+                        }
+                    });
+        }
+    }
+
+    private void failSeason(boolean[] failed, String what, DatabaseError error) {
+        if (!isAdded()) {
+            return;
+        }
+
+        Log.e("DriverResults", what, error.toException());
+
+        if (failed[0]) {
+            return;
+        }
+
+        failed[0] = true;
+        showResultsError();
+    }
+
+    /** Both reads are in: one row per race of the schedule, in the schedule order. */
+    private void showSeason(int season, DataSnapshot scheduleSnapshot, DataSnapshot resultSnapshot) {
+        if (!scheduleSnapshot.exists()) {
+            showResultsError();
+            return;
+        }
+
+        ArrayList<driverResultsData> loaded = new ArrayList<>();
+
+        for (DataSnapshot race : scheduleSnapshot.getChildren()) {
+            String raceName = race.getKey();
+
+            if (raceName == null) {
+                continue;
+            }
+
+            String result = resultSnapshot
+                    .child(raceName)
+                    .child("Result")
+                    .getValue(String.class);
+
+            if (result == null || result.trim().isEmpty()) {
+                result = "NP";
+            }
+
+            loaded.add(new driverResultsData(
+                    raceName,
+                    result,
+                    driverFullName,
+                    season,
+                    readRound(race)));
+        }
+
+        showLoadedResults(loaded);
     }
 
     private void loadSeasonChart(int season) {
