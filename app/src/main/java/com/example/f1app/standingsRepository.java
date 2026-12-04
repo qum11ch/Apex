@@ -36,6 +36,9 @@ import java.util.concurrent.atomic.AtomicBoolean;
  *    places are all a table shows, so a missing finish time (hasTimeGaps) does NOT make it
  *    partial: that check belongs to the screens of one race, which show times and gaps.
  *    A missing protocol, or a schedule that cannot be read, makes the answer PARTIAL.
+ *    The schedule is read at the same time as the protocols, not after them. For a season that is
+ *    over (before the current year) the schedule is not read at all: the table is COMPLETE when
+ *    the race protocols are numbered 1..N without a gap (seasonResultsRepository.Data.gapFree).
  * 2. Jolpica: the standings answer as it is. A COMPLETE answer ends the chain; a PARTIAL RTDB
  *    answer is kept only as the last resort, when Jolpica gives nothing.
  */
@@ -121,26 +124,82 @@ final class standingsRepository {
                 return;
             }
 
+            // a season that is over: the protocols alone say whether it is whole, no schedule
+            if (upTo == null && seasonResultsRepository.isFinished(season)) {
+                seasonResultsRepository.load(season, new seasonResultsRepository.Callback() {
+                    @Override
+                    public void onLoaded(@Nullable final seasonResultsRepository.Data data) {
+                        if (data == null) {
+                            android.util.Log.i(TAG, kind + " " + season
+                                    + ": no protocols of the season in our database");
+                            callback.onOutcome(dataChain.Outcome.<JSONObject>none(SOURCE_RTDB));
+                            return;
+                        }
+
+                        dataChain.Outcome<JSONObject> outcome = assembleFinished(kind, season, data);
+
+                        if (outcome != null && outcome.quality != dataChain.Quality.COMPLETE) {
+                            android.util.Log.i(TAG, kind + " " + season
+                                    + ": finished season, but the protocols have a gap: "
+                                    + outcome.quality);
+                        }
+
+                        callback.onOutcome(outcome);
+                    }
+                });
+                return;
+            }
+
+            // the schedule is read next to the protocols, not after them
+            final seasonResultsRepository.Data[] protocols = new seasonResultsRepository.Data[1];
+            final Object[] schedule = new Object[1];
+            final boolean[] got = new boolean[2]; // 0: the protocols, 1: the schedule
+            final boolean[] delivered = new boolean[1];
+
+            final Runnable assembleWhenBoth = new Runnable() {
+                @Override
+                public void run() {
+                    if (delivered[0] || !got[0] || !got[1]) {
+                        return;
+                    }
+
+                    delivered[0] = true;
+
+                    dataChain.Outcome<JSONObject> outcome =
+                            assemble(kind, season, upTo, protocols[0], schedule[0], today());
+
+                    explain(kind, season, upTo, protocols[0], schedule[0], outcome);
+                    callback.onOutcome(outcome);
+                }
+            };
+
+            readSchedule(season, new ScheduleCallback() {
+                @Override
+                public void onLoaded(@Nullable Object node) {
+                    schedule[0] = node;
+                    got[1] = true;
+                    assembleWhenBoth.run();
+                }
+            });
+
             seasonResultsRepository.load(season, new seasonResultsRepository.Callback() {
                 @Override
                 public void onLoaded(@Nullable final seasonResultsRepository.Data data) {
                     if (data == null) {
-                        android.util.Log.i(TAG, kind + " " + season
-                                + ": no protocols of the season in our database");
-                        callback.onOutcome(dataChain.Outcome.<JSONObject>none(SOURCE_RTDB));
+                        // no protocols: there is nothing to wait for the schedule for
+                        if (!delivered[0]) {
+                            delivered[0] = true;
+                            android.util.Log.i(TAG, kind + " " + season
+                                    + ": no protocols of the season in our database");
+                            callback.onOutcome(dataChain.Outcome.<JSONObject>none(SOURCE_RTDB));
+                        }
+
                         return;
                     }
 
-                    readSchedule(season, new ScheduleCallback() {
-                        @Override
-                        public void onLoaded(@Nullable Object node) {
-                            dataChain.Outcome<JSONObject> outcome =
-                                    assemble(kind, season, upTo, data, node, today());
-
-                            explain(kind, season, upTo, data, node, outcome);
-                            callback.onOutcome(outcome);
-                        }
-                    });
+                    protocols[0] = data;
+                    got[0] = true;
+                    assembleWhenBoth.run();
                 }
             });
         }
@@ -184,6 +243,32 @@ final class standingsRepository {
         boolean verified = expected != null && missingRounds(used, expected).isEmpty();
 
         if (verified) {
+            return dataChain.Outcome.complete(json, SOURCE_RTDB);
+        }
+
+        return result.isEmpty()
+                ? dataChain.Outcome.empty(json, SOURCE_RTDB)
+                : dataChain.Outcome.partial(json, SOURCE_RTDB);
+    }
+
+    /**
+     * The RTDB answer for the latest table of a season that is over. The schedule is not asked:
+     * the table is COMPLETE when the race protocols are numbered 1..N without a gap.
+     */
+    static dataChain.Outcome<JSONObject> assembleFinished(Kind kind, String season,
+                                                          seasonResultsRepository.Data data) {
+        standingsCalculator.Result result = data.calculate();
+        int round = data.lastRaceRound();
+
+        JSONObject json = kind == Kind.DRIVERS
+                ? jolpicaShape.driverStandings(result, season, round)
+                : jolpicaShape.constructorStandings(result, season, round);
+
+        if (json == null) {
+            return dataChain.Outcome.<JSONObject>none(SOURCE_RTDB);
+        }
+
+        if (data.gapFree()) {
             return dataChain.Outcome.complete(json, SOURCE_RTDB);
         }
 
