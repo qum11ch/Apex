@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The placeholder of the weather plate in the home race card (mainWeekendBlock). -->
+<com.facebook.shimmer.ShimmerFrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/weatherShimmer"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginTop="8dp"
+    android:visibility="gone">
+
+    <View
+        style="@style/ShimmerStyle"
+        android:layout_width="match_parent"
+        android:layout_height="60dp" />
+</com.facebook.shimmer.ShimmerFrameLayout>

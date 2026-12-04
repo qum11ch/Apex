@@ -10,6 +10,7 @@ import android.graphics.drawable.GradientDrawable;
 import android.os.Handler;
 import android.os.Looper;
 import android.view.Gravity;
+import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.ImageView;
@@ -17,6 +18,8 @@ import android.widget.LinearLayout;
 import android.widget.TextView;
 
 import androidx.core.content.ContextCompat;
+
+import com.facebook.shimmer.ShimmerFrameLayout;
 
 import java.time.Instant;
 import java.time.ZoneId;
@@ -26,21 +29,29 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 
-/** Countdown, the strip of sessions and the weather of the chosen session inside the home card. */
+/**
+ * Countdown, the strip of sessions and the weather of the chosen session inside the home card.
+ *
+ * While the weather is on its way, a shimmer stands in the place of the weather plate. If it does
+ * not come within WEATHER_LIMIT_MS, the plate shows that the weather is unavailable.
+ */
 final class mainWeekendBlock {
 
     private static final long HOUR = 3_600_000L;
     private static final int RAIN_WARNING = 50;
+    private static final long WEATHER_LIMIT_MS = 8_000L;
 
     private final Context context;
     private final Handler handler = new Handler(Looper.getMainLooper());
     private final weatherCard loader = new weatherCard();
     private final Runnable tick = this::onTick;
+    private final Runnable pendingTimeout = this::onWeatherTimeout;
 
     private final View block, countdownGroup, weatherBody, liveBadge, liveDot;
     private final TextView liveText, countdownLabel, weatherCaption, weatherTemp,
             weatherCondition, weatherRain, weatherWind, weatherHumidity, weatherMessage, weatherNote;
     private final ImageView weatherIcon;
+    private final ShimmerFrameLayout weatherShimmer;
     private final LinearLayout chipsRow;
     private final List<View> chips = new ArrayList<>();
 
@@ -87,6 +98,12 @@ final class mainWeekendBlock {
         capB = root.findViewById(R.id.capB);
         capC = root.findViewById(R.id.capC);
 
+        // the placeholder of the weather plate: in the same group, in the place of the plate
+        ViewGroup weatherGroup = (ViewGroup) weatherBody.getParent();
+        weatherShimmer = (ShimmerFrameLayout) LayoutInflater.from(context)
+                .inflate(R.layout.shimmer_main_weather, weatherGroup, false);
+        weatherGroup.addView(weatherShimmer, weatherGroup.indexOfChild(weatherBody));
+
         root.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener() {
             @Override
             public void onViewAttachedToWindow(View v) {
@@ -128,6 +145,8 @@ final class mainWeekendBlock {
             userPicked = false;
             shownState = "";
             weatherPending = true;
+            handler.removeCallbacks(pendingTimeout);
+            handler.postDelayed(pendingTimeout, WEATHER_LIMIT_MS);
             buildChips();
             block.setVisibility(View.VISIBLE);
             start();
@@ -145,6 +164,7 @@ final class mainWeekendBlock {
 
                 if (!map.isEmpty()) {
                     weatherPending = false;
+                    handler.removeCallbacks(pendingTimeout);
                     refresh();
                     return;
                 }
@@ -157,6 +177,7 @@ final class mainWeekendBlock {
 
                     result = current;
                     weatherPending = false;
+                    handler.removeCallbacks(pendingTimeout);
                     shownState = "";
                     refresh();
                 });
@@ -167,6 +188,7 @@ final class mainWeekendBlock {
     void hide() {
         loader.cancel();
         stop();
+        handler.removeCallbacks(pendingTimeout);
         boundKey = "";
         shownState = "";
         result = null;
@@ -174,6 +196,31 @@ final class mainWeekendBlock {
         block.setVisibility(View.GONE);
         liveBadge.setVisibility(View.GONE);
         weatherPending = false;
+        setWeatherLoading(false);
+    }
+
+    /** The weather did not come in time: the plate says so instead of a shimmer for ever. */
+    private void onWeatherTimeout() {
+        if (!weatherPending || sessions == null || result == null) {
+            return;
+        }
+
+        weatherPending = false;
+        shownState = "";
+        refresh();
+    }
+
+    private void setWeatherLoading(boolean loading) {
+        if (loading) {
+            if (weatherShimmer.getVisibility() != View.VISIBLE) {
+                weatherShimmer.setVisibility(View.VISIBLE);
+            }
+
+            weatherShimmer.startShimmer();
+        } else {
+            weatherShimmer.stopShimmer();
+            weatherShimmer.setVisibility(View.GONE);
+        }
     }
 
     // ---------- timer ----------
@@ -186,6 +233,7 @@ final class mainWeekendBlock {
     private void stop() {
         handler.removeCallbacks(tick);
         stopPulse();
+        weatherShimmer.stopShimmer();
         shownState = "";
     }
 
@@ -422,6 +470,9 @@ final class mainWeekendBlock {
         }
 
         String note = !byKey.isEmpty() ? sourceNote : weatherCard.note(context, result);
+
+        // the weather is still on its way: the shimmer takes the place of the plate
+        setWeatherLoading(sw == null && current == null && weatherPending);
 
         if (sw == null && current == null && weatherPending) {
             weatherCaption.setText(R.string.weather_title);
