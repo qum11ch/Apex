@@ -15,7 +15,6 @@ import android.widget.RelativeLayout;
 import android.widget.Toast;
 
 import androidx.activity.EdgeToEdge;
-import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
@@ -30,10 +29,8 @@ import com.facebook.shimmer.ShimmerFrameLayout;
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.auth.FirebaseUser;
 import com.google.firebase.database.DataSnapshot;
-import com.google.firebase.database.DatabaseError;
 import com.google.firebase.database.DatabaseReference;
 import com.google.firebase.database.FirebaseDatabase;
-import com.google.firebase.database.ValueEventListener;
 import com.google.firebase.storage.FirebaseStorage;
 import com.google.firebase.storage.StorageReference;
 
@@ -364,167 +361,224 @@ public class teamsStandingsActivity extends AppCompatActivity {
 
     private void getTeamStanding(String currentYear, boolean silent){
         final int token = ++loadToken;
-        final int[] expected = {Integer.MAX_VALUE};
 
         if (silent) {
             cachedList.beginReload(datum);
         }
+
+        // the table, the line-ups and the teams are asked at once, not team after team
+        final Load load = new Load(currentYear, silent, token);
+
         standingsRepository.load(standingsRepository.Kind.CONSTRUCTORS, currentYear, null,
                 table -> {
-                    if (table == null) {
-                        if (token != loadToken) return;
-                        swipeLayout.setRefreshing(false);
-                        if (!datum.isEmpty()) {
-                            hideShimmer(recyclerView, shimmerFrameLayout); // bring the old list back
-                        }
-                        Toast.makeText(teamsStandingsActivity.this,
-                                getString(R.string.smth_wrong_text), Toast.LENGTH_SHORT).show();
-                        return;
+                    load.table = table;
+                    load.oneDone();
+                });
+
+        rootRef.child("driverLineUp").child("season").child(currentYear).get()
+                .addOnCompleteListener(task -> {
+                    if (task.isSuccessful()) {
+                        load.lineUp = task.getResult();
+                    } else {
+                        Log.w("teamStandingsError", "Line-up is not available", task.getException());
                     }
 
-                    if (isFinishing() || isDestroyed()) return;
+                    load.oneDone();
+                });
 
-                    final JSONObject response = table.json;
-
-                    try {
-                        JSONObject MRData = response.getJSONObject("MRData");
-                        String total = MRData.getString("total");
-                        if (!total.equals("0")){
-                            JSONObject StandingsTable = MRData.getJSONObject("StandingsTable");
-                            JSONArray StandingsLists = StandingsTable.getJSONArray("StandingsLists");
-
-                            int teamCount = 0;
-                            for (int k = 0; k < StandingsLists.length(); k++) {
-                                JSONArray part = StandingsLists.getJSONObject(k).optJSONArray("ConstructorStandings");
-                                if (part != null) teamCount += part.length();
-                            }
-                            expected[0] = teamCount;
-                            for(int i = 0; i < StandingsLists.length(); i++){
-                                JSONArray ConstructorStandings = StandingsLists.getJSONObject(i)
-                                        .getJSONArray("ConstructorStandings");
-                                for(int j = 0; j < ConstructorStandings.length(); j++){
-                                    String constructorName = ConstructorStandings.getJSONObject(j)
-                                            .getJSONObject("Constructor").getString("name");
-                                    String position = ConstructorStandings.getJSONObject(j).getString("positionText");
-                                    String points = ConstructorStandings.getJSONObject(j).getString("points");
-                                    String constructorId = ConstructorStandings.getJSONObject(j)
-                                            .getJSONObject("Constructor").getString("constructorId");
-
-                                    //if(currentYear.equals("2024")){
-                                    //    if (constructorName.equals("Sauber")){
-                                    //        constructorName = "Kick Sauber";
-                                    //    }
-                                    //}
-
-                                    StorageReference mTeamCar = storageRef.child("teams/" + constructorId.toLowerCase() + "_"  + currentYear + ".png");
-
-                                    rootRef.child("driverLineUp/season/" + currentYear + "/" + constructorId).addListenerForSingleValueEvent(new ValueEventListener() {
-                                        @Override
-                                        public void onDataChange(@NonNull DataSnapshot snapshot) {
-                                            ArrayList<String> teamDrivers = new ArrayList<>();
-                                            for (DataSnapshot driverDataSnapshot : snapshot.child("drivers").getChildren()) {
-                                                String driverFullname = driverDataSnapshot.getKey();
-                                                teamDrivers.add(driverFullname);
-                                            }
-
-                                            rootRef.child("constructors").child(constructorId).addListenerForSingleValueEvent(new ValueEventListener() {
-                                                @Override
-                                                public void onDataChange(@NonNull DataSnapshot snapshot) {
-                                                    teamsList smth = new teamsList(constructorName, position, points, constructorId, false);
-                                                    smth.setDrivers(teamDrivers);
-                                                    smth.setSeason(mCurrentSeason);
-                                                    smth.setImageUrl(mTeamCar);
-                                                    smth.setTeamColor(colorOrDefault(snapshot.child("darkColor").getValue(String.class)));
-                                                    deliverTeam(smth, expected[0], silent, token);
-                                                }
-
-                                                @Override
-                                                public void onCancelled(@NonNull DatabaseError error) {
-                                                    Log.e(String.valueOf(teamsStandingsActivity.this), "Team color information getting error:" + error.getMessage());
-                                                }
-                                            });
-                                        }
-
-                                        @Override
-                                        public void onCancelled(@NonNull DatabaseError error) {
-                                            Log.e("teamStandingsError", error.getMessage());
-                                        }
-                                    });
-                                }
-                            }
-
-                        }
-                        else{
-                            DatabaseReference rootRef = FirebaseDatabase.getInstance().getReference();
-                            rootRef.child("constructors").orderByChild("lastSeasonPos").addListenerForSingleValueEvent(new ValueEventListener() {
-                                @Override
-                                public void onDataChange(@NonNull DataSnapshot snapshot) {
-                                    expected[0] = (int) snapshot.getChildrenCount() + 1;
-                                    ArrayList<String> firstTeam = new ArrayList<>();
-                                    firstTeam.add("");
-                                    firstTeam.add("");
-                                    teamsList first = new teamsList("","","","", true);
-                                    first.setDrivers(firstTeam);
-                                    if (token != loadToken) return;
-                                    datum.add(first);
-
-                                    for (DataSnapshot child: snapshot.getChildren()) {
-                                        String constructorId = child.child("constructorId").getValue(String.class);
-                                        String constructorsName = child.child("name").getValue(String.class);
-
-                                        final String constructorColor = teamColors.put(
-                                                constructorId,
-                                                child.child("darkColor").getValue(String.class)
-                                        );
-
-                                        StorageReference mTeamCar = storageRef.child("teams/" + constructorId.toLowerCase() + "_"  + currentYear + ".png");
-
-                                        DatabaseReference rootRef = FirebaseDatabase.getInstance().getReference();
-                                        rootRef.child("driverLineUp/season/" + currentYear + "/" + constructorId).addListenerForSingleValueEvent(new ValueEventListener() {
-                                            @Override
-                                            public void onDataChange(@NonNull DataSnapshot snapshot) {
-                                                ArrayList<String> teamDrivers = new ArrayList<>();
-                                                for (DataSnapshot driverDataSnapshot : snapshot.child("drivers").getChildren()) {
-                                                    String driverFullname = driverDataSnapshot.getKey();
-                                                    teamDrivers.add(driverFullname);
-                                                }
-                                                teamsList smth = new teamsList(constructorsName, "", "", constructorId, true);
-                                                smth.setSeason(currentYear);
-                                                smth.setDrivers(teamDrivers);
-                                                smth.setImageUrl(mTeamCar);
-                                                smth.setTeamColor(teamColors.hex(constructorColor));
-                                                deliverTeam(smth, expected[0], silent, token);
-                                            }
-                                            @Override
-                                            public void onCancelled(@NonNull DatabaseError error) {
-                                                Log.e("teamStandingsError", error.getMessage());
-                                            }
-                                        });
-                                    }
-
-                                }
-
-                                @Override
-                                public void onCancelled(@NonNull DatabaseError error) {
-                                    Log.e("teamStandingsError", error.getMessage());
-                                }
-                            });
-
-                        }
-                    } catch (JSONException e) {
-                        e.printStackTrace();
+        rootRef.child("constructors").orderByChild("lastSeasonPos").get()
+                .addOnCompleteListener(task -> {
+                    if (task.isSuccessful()) {
+                        load.constructors = task.getResult();
+                    } else {
+                        Log.w("teamStandingsError", "Teams are not available", task.getException());
                     }
+
+                    load.oneDone();
                 });
     }
 
-    private void deliverTeam(teamsList item, int expected, boolean silent, int token) {
+    /**
+     * What one load of the screen waits for: the table of the season, the line-ups of all teams
+     * (driverLineUp/season/{year}) and all teams (constructors, in the order of lastSeasonPos).
+     * The list is built from the three when the last of them has answered, and handed over once.
+     */
+    private final class Load {
+        final String season;
+        final boolean silent;
+        final int token;
+        int pending = 3;
+
+        /** Null when no source had the table. */
+        standingsRepository.Table table;
+
+        /** Null when the line-ups could not be read: the teams are shown without drivers. */
+        DataSnapshot lineUp;
+
+        /** Null when the teams could not be read: the default colour is used. */
+        DataSnapshot constructors;
+
+        Load(String season, boolean silent, int token) {
+            this.season = season;
+            this.silent = silent;
+            this.token = token;
+        }
+
+        void oneDone() {
+            if (--pending > 0) {
+                return;
+            }
+
+            if (table == null) {
+                showLoadFailed(token);
+                return;
+            }
+
+            if (isFinishing() || isDestroyed() || token != loadToken) {
+                return;
+            }
+
+            try {
+                JSONObject MRData = table.json.getJSONObject("MRData");
+                List<teamsList> items;
+
+                if (!MRData.getString("total").equals("0")) {
+                    items = teamsFromStandings(season, MRData, lineUp, constructors);
+                } else if (constructors != null) {
+                    // the season has not started: the teams of the last season, in their order
+                    items = teamsBeforeTheSeason(season, constructors, lineUp);
+                } else {
+                    showLoadFailed(token);
+                    return;
+                }
+
+                if (items.isEmpty()) {
+                    showLoadFailed(token);
+                    return;
+                }
+
+                deliverTeams(items, silent, token);
+            } catch (JSONException error) {
+                Log.e("teamStandingsError", String.valueOf(error.getMessage()));
+                showLoadFailed(token);
+            }
+        }
+    }
+
+    private void showLoadFailed(int token) {
+        if (token != loadToken) return;
+
+        swipeLayout.setRefreshing(false);
+        if (!datum.isEmpty()) {
+            hideShimmer(recyclerView, shimmerFrameLayout); // bring the old list back
+        }
+        Toast.makeText(teamsStandingsActivity.this,
+                getString(R.string.smth_wrong_text), Toast.LENGTH_SHORT).show();
+    }
+
+    /** The teams of the table: the drivers from the line-up, the colour from the team itself. */
+    private List<teamsList> teamsFromStandings(String currentYear, JSONObject MRData,
+                                               DataSnapshot lineUp, DataSnapshot constructors)
+            throws JSONException {
+        List<teamsList> items = new ArrayList<>();
+        JSONObject StandingsTable = MRData.getJSONObject("StandingsTable");
+        JSONArray StandingsLists = StandingsTable.getJSONArray("StandingsLists");
+
+        for (int i = 0; i < StandingsLists.length(); i++) {
+            JSONArray ConstructorStandings = StandingsLists.getJSONObject(i)
+                    .getJSONArray("ConstructorStandings");
+
+            for (int j = 0; j < ConstructorStandings.length(); j++) {
+                JSONObject standing = ConstructorStandings.getJSONObject(j);
+                String constructorName = standing.getJSONObject("Constructor").getString("name");
+                String position = standing.getString("positionText");
+                String points = standing.getString("points");
+                String constructorId = standing.getJSONObject("Constructor").getString("constructorId");
+
+                StorageReference mTeamCar = storageRef.child("teams/" + constructorId.toLowerCase() + "_"  + currentYear + ".png");
+
+                teamsList smth = new teamsList(constructorName, position, points, constructorId, false);
+                smth.setDrivers(driversOf(lineUp, constructorId));
+                smth.setSeason(mCurrentSeason);
+                smth.setImageUrl(mTeamCar);
+                smth.setTeamColor(colorOrDefault(constructors == null ? null
+                        : constructors.child(constructorId).child("darkColor").getValue(String.class)));
+                items.add(smth);
+            }
+        }
+
+        return items;
+    }
+
+    /** The first row is the empty header of the list, then the teams in the order of lastSeasonPos. */
+    private List<teamsList> teamsBeforeTheSeason(String currentYear, DataSnapshot constructors,
+                                                 DataSnapshot lineUp) {
+        List<teamsList> items = new ArrayList<>();
+
+        ArrayList<String> firstTeam = new ArrayList<>();
+        firstTeam.add("");
+        firstTeam.add("");
+        teamsList first = new teamsList("","","","", true);
+        first.setDrivers(firstTeam);
+        items.add(first);
+
+        for (DataSnapshot child : constructors.getChildren()) {
+            String constructorId = child.child("constructorId").getValue(String.class);
+
+            if (constructorId == null) {
+                constructorId = child.getKey();
+            }
+
+            if (constructorId == null) {
+                continue;
+            }
+
+            String constructorsName = child.child("name").getValue(String.class);
+
+            final String constructorColor = teamColors.put(
+                    constructorId,
+                    child.child("darkColor").getValue(String.class)
+            );
+
+            StorageReference mTeamCar = storageRef.child("teams/" + constructorId.toLowerCase() + "_"  + currentYear + ".png");
+
+            teamsList smth = new teamsList(constructorsName, "", "", constructorId, true);
+            smth.setSeason(currentYear);
+            smth.setDrivers(driversOf(lineUp, constructorId));
+            smth.setImageUrl(mTeamCar);
+            smth.setTeamColor(teamColors.hex(constructorColor));
+            items.add(smth);
+        }
+
+        return items;
+    }
+
+    private static ArrayList<String> driversOf(DataSnapshot lineUp, String constructorId) {
+        ArrayList<String> teamDrivers = new ArrayList<>();
+
+        if (lineUp != null) {
+            for (DataSnapshot driverDataSnapshot : lineUp.child(constructorId).child("drivers").getChildren()) {
+                String driverFullname = driverDataSnapshot.getKey();
+                teamDrivers.add(driverFullname);
+            }
+        }
+
+        return teamDrivers;
+    }
+
+    /** All the teams at once: one sort and one refresh of the list instead of one per team. */
+    private void deliverTeams(List<teamsList> items, boolean silent, int token) {
         if (token != loadToken) {
             return;
         }
 
         // while a remembered list is on screen the new items are collected on the side
-        cachedList.expect(datum, expected);
-        datum.add(item);
+        cachedList.expect(datum, items.size());
+
+        for (teamsList item : items) {
+            datum.add(item);
+        }
+
         sortStandings();
         adapter.notifyDataSetChanged();
 
