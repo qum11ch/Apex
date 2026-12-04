@@ -24,7 +24,8 @@ import java.util.PriorityQueue;
 /**
  * Standings of one season from Jolpica: the API allows bursts of 4 requests per second and 500 per hour,
  * and answers 429 above that. Network requests go one by one with a pause; what is already in the disk
- * cache goes out at once; a failed request is repeated. Constructors' standings (priority 0) go before
+ * cache goes out at once; a failed request is repeated, except after a client error (4xx, but not
+ * 408 and 429): the same request would fail again. Constructors' standings (priority 0) go before
  * drivers' standings (priority 1). Everything runs on the main thread.
  *
  * The two points tables of a season (driverStandings, constructorStandings) are not asked from Jolpica
@@ -181,6 +182,15 @@ final class jolpicaSeasons {
         }, wait);
     }
 
+    /**
+     * Whether a failed request is worth repeating. No answer at all (0), a server error, a timeout
+     * (408) and the rate limit (429) may pass; any other 4xx will fail again, so the caller gets
+     * its null at once instead of after the pauses of all attempts.
+     */
+    static boolean retryable(int status) {
+        return status < 400 || status >= 500 || status == 408 || status == 429;
+    }
+
     private static void send(Job job) {
         RequestQueue queue = apiQueue.get();
 
@@ -190,11 +200,14 @@ final class jolpicaSeasons {
                 null,
                 response -> finish(job.url, response),
                 error -> {
-                    Log.w(TAG, "Attempt " + (job.attempt + 1) + " failed: " + job.url, error);
+                    int status = error.networkResponse == null ? 0 : error.networkResponse.statusCode;
+
+                    Log.w(TAG, "Attempt " + (job.attempt + 1) + " failed ("
+                            + (status == 0 ? "no answer" : status) + "): " + job.url, error);
 
                     job.attempt++;
 
-                    if (job.attempt < MAX_ATTEMPTS) {
+                    if (job.attempt < MAX_ATTEMPTS && retryable(status)) {
                         HANDLER.postDelayed(() -> {
                             QUEUE.add(job);
                             pump();
@@ -252,11 +265,12 @@ final class jolpicaSeasons {
      * The races of one season from our own protocols, cut by the given rule. Only when the table of
      * the season was COMPLETE (it is then in MEMORY: a partial table is not remembered), so the
      * protocols are known to be whole. Otherwise, or when nothing of this driver or team is found
-     * there, the Jolpica request runs.
+     * there, the Jolpica request runs. The source is written to the log.
      */
     private static void fromOurDatabase(int year, standingsRepository.Kind kind, Cutter cutter,
                                         Callback callback, Runnable jolpica) {
         if (!MEMORY.containsKey("standings/" + kind + "/" + year)) {
+            Log.i(TAG, "Results " + year + " " + kind + ": the table is not complete, Jolpica");
             jolpica.run();
             return;
         }
@@ -273,8 +287,11 @@ final class jolpicaSeasons {
             }
 
             if (answer != null) {
+                Log.i(TAG, "Results " + year + " " + kind + ": from our database");
                 callback.onResult(answer);
             } else {
+                Log.i(TAG, "Results " + year + " " + kind
+                        + ": nothing in our database, Jolpica");
                 jolpica.run();
             }
         });

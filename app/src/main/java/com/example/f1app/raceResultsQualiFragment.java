@@ -52,12 +52,14 @@ public class raceResultsQualiFragment extends Fragment {
         super.onViewCreated(view, savedInstanceState);
         EdgeInsets.applyBottom(view.findViewById(R.id.quali_results));
 
+        Bundle args = getArguments() == null ? Bundle.EMPTY : getArguments();
+
         recyclerView = view.findViewById(R.id.quali_results);
         sessionStrip = view.findViewById(R.id.sessionStrip);
         LinearLayoutManager mLayoutManager = new LinearLayoutManager(requireContext());
         recyclerView.setLayoutManager(mLayoutManager);
 
-        datum = new cachedList<>(cachedList.key("quali_results", getArguments(), "circuitId", "season"));
+        datum = new cachedList<>(cachedList.key("quali_results", args, "circuitId", "season"));
         adapter = new raceResultsQualiAdapter(getActivity(), datum);
         recyclerView.setAdapter(adapter);
 
@@ -65,23 +67,42 @@ public class raceResultsQualiFragment extends Fragment {
         shimmerFrameLayout.startShimmer();
         cachedList.restore(datum, adapter, recyclerView, shimmerFrameLayout);
 
-        if (!getArguments().isEmpty()){
-            String mCircuitId = getArguments().getString("circuitId");
-            //String mRaceName = getArguments().getString("raceName");
-            String mSeason = getArguments().getString("season");
+        String mCircuitId = args.getString("circuitId");
+        String mSeason = args.getString("season");
 
-            //datum = new ArrayList<>();
-            //adapter.notifyDataSetChanged();
+        if (mCircuitId != null && !mCircuitId.isEmpty() && mSeason != null && !mSeason.isEmpty()) {
             getQualiData(mCircuitId, mSeason);
+        } else {
+            // nothing to ask for: the shimmer must not run for ever
+            finishList();
         }
 
         sessionWeatherBinder.bind(this, view.findViewById(R.id.sessionWeather), "quali_event");
     }
 
+    @Override
+    public void onDestroyView() {
+        if (shimmerFrameLayout != null) {
+            shimmerFrameLayout.stopShimmer();
+        }
+
+        // late answers find no view and leave
+        recyclerView = null;
+        shimmerFrameLayout = null;
+        sessionStrip = null;
+
+        super.onDestroyView();
+    }
+
+    /** The fragment is attached and its view exists: a late answer may touch the screen. */
+    private boolean alive() {
+        return isAdded() && getView() != null && recyclerView != null;
+    }
+
     /** Our own database first (it has the real times), Jolpica only when it has nothing usable. */
     public void getQualiData(String circuitId, String season){
         qualifyingFirebase.loadForCircuit(season, circuitId, races -> {
-            if (!isAdded()) {
+            if (!alive()) {
                 return;
             }
 
@@ -105,7 +126,7 @@ public class raceResultsQualiFragment extends Fragment {
                 url2,
                 null,
                 response -> {
-                    if (!isAdded()) {
+                    if (!alive()) {
                         return;
                     }
 
@@ -130,12 +151,18 @@ public class raceResultsQualiFragment extends Fragment {
                     // the shimmer goes off even when the list is empty or broken
                     finishList();
                 }, error -> {
-                    if (!isAdded()) {
+                    if (!alive()) {
                         return;
                     }
 
                     if (getContext() != null) {
-                        Toast.makeText(requireContext(), error.getMessage(), Toast.LENGTH_SHORT).show();
+                        String message = error.getMessage();
+
+                        if (message == null || message.isEmpty()) {
+                            message = getString(R.string.smth_wrong_text);
+                        }
+
+                        Toast.makeText(requireContext(), message, Toast.LENGTH_SHORT).show();
                     }
 
                     finishList();
@@ -179,14 +206,14 @@ public class raceResultsQualiFragment extends Fragment {
             ));
         }
 
-        if (isAdded() && getContext() != null) {
+        if (alive() && getContext() != null && sessionStrip != null) {
             sessionStripBinder.bind(this, sessionStrip,
                     sessionAnalytics.forQuali(requireContext(), analyticsEntries));
         }
     }
 
     private void finishList() {
-        if (!isAdded() || recyclerView == null) {
+        if (!alive()) {
             return;
         }
 
