@@ -4,32 +4,133 @@ import static com.example.f1app.MainActivity.getStringByName;
 
 import android.content.Context;
 import android.graphics.Color;
+import android.text.Editable;
+import android.text.TextWatcher;
+import android.view.LayoutInflater;
 import android.view.View;
+import android.view.ViewGroup;
 import android.widget.ImageView;
 import android.widget.TextView;
 
 import com.android.volley.Request;
+import com.facebook.shimmer.ShimmerFrameLayout;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
 
 import java.util.List;
 
-/** Under the countdown: last year's winner and pole, the circuit with laps, the race forecast. */
+/**
+ * Under the countdown: last year's winner and pole, the circuit with laps, the race forecast.
+ *
+ * Until the timer has its first number and the winner, the pole and the forecast have answered
+ * (an answer without data counts too), one shimmer lies over the timer and the cards. After
+ * SHIMMER_LIMIT_MS it goes away whatever is still missing.
+ */
 final class futureHeaderInfo {
 
     private static final String DASH = "\u2014";
     private static final String BASE = "https://api.jolpi.ca/ergast/f1/";
+    private static final long SHIMMER_LIMIT_MS = 6000L;
 
     private futureHeaderInfo() {
     }
 
+    /** One answer of the block; it counts once, however often it is reported. */
+    private static final class Part {
+        private final loadingGate gate;
+        private boolean fired;
+
+        Part(loadingGate gate) {
+            this.gate = gate;
+        }
+
+        void fire() {
+            if (fired) {
+                return;
+            }
+
+            fired = true;
+
+            if (gate != null) {
+                gate.part();
+            }
+        }
+    }
+
+    /** The placeholder over the timer and the cards; null when the layout has no such block. */
+    private static loadingGate startShimmer(View root) {
+        View timers = root.findViewById(R.id.timer_numbers);
+        View info = root.findViewById(R.id.weekendInfo);
+
+        if (timers == null || info == null || !(timers.getParent() instanceof ViewGroup)) {
+            return null;
+        }
+
+        final ViewGroup parent = (ViewGroup) timers.getParent();
+        final ShimmerFrameLayout shimmer = (ShimmerFrameLayout) LayoutInflater
+                .from(root.getContext()).inflate(R.layout.shimmer_future_header, parent, false);
+
+        parent.addView(shimmer);
+        timers.setVisibility(View.INVISIBLE);
+        info.setVisibility(View.INVISIBLE);
+        shimmer.startShimmer();
+
+        // the winner, the pole, the first number of the timer, the forecast
+        return new loadingGate(4, SHIMMER_LIMIT_MS, () -> {
+            shimmer.stopShimmer();
+            parent.removeView(shimmer);
+            timers.setVisibility(View.VISIBLE);
+            info.setVisibility(View.VISIBLE);
+        });
+    }
+
+    /** The timer is set by the fragment: its first text counts as an answer. */
+    private static void watchCountdown(View root, Part part) {
+        final TextView days = root.findViewById(R.id.days_countdown);
+
+        if (days == null || days.length() > 0) {
+            part.fire();
+            return;
+        }
+
+        days.addTextChangedListener(new TextWatcher() {
+            @Override
+            public void beforeTextChanged(CharSequence s, int start, int count, int after) {
+            }
+
+            @Override
+            public void onTextChanged(CharSequence s, int start, int before, int count) {
+            }
+
+            @Override
+            public void afterTextChanged(Editable s) {
+                if (s.length() > 0) {
+                    days.removeTextChangedListener(this);
+                    part.fire();
+                }
+            }
+        });
+    }
+
+    private static void fireWeather(View root) {
+        Object tag = root.getTag(R.id.futureHeaderShimmer);
+
+        if (tag instanceof Part) {
+            ((Part) tag).fire();
+        }
+    }
+
     static void bindWeather(View root, sessionWeather weather) {
+        // the forecast may come before loadHistory has started the shimmer
+        root.setTag(R.id.infoForecast, Boolean.TRUE);
+
         View plate = root.findViewById(R.id.infoForecast);
 
         if (weather == null) {
             plate.setOnClickListener(null);
             plate.setVisibility(View.GONE);
+            fireWeather(root);
             return;
         }
 
@@ -50,10 +151,25 @@ final class futureHeaderInfo {
         plate.setOnClickListener(v -> weatherSheet.show(
                 context, context.getString(getStringByName("race_event_text")), weather));
         plate.setVisibility(View.VISIBLE);
+        fireWeather(root);
     }
 
     static void loadHistory(View root, String season, String circuitId) {
         Context context = root.getContext();
+
+        final loadingGate gate = startShimmer(root);
+        final Part winnerPart = new Part(gate);
+        final Part polePart = new Part(gate);
+        final Part weatherPart = new Part(gate);
+        final Part countdownPart = new Part(gate);
+
+        root.setTag(R.id.futureHeaderShimmer, weatherPart);
+
+        if (Boolean.TRUE.equals(root.getTag(R.id.infoForecast))) {
+            weatherPart.fire();
+        }
+
+        watchCountdown(root, countdownPart);
 
         int res = circuitId == null ? 0 : getStringByName(circuitId + "_text");
         final String circuit = res != 0 ? context.getString(res) : "";
@@ -67,10 +183,14 @@ final class futureHeaderInfo {
         try {
             previous = Integer.parseInt(season) - 1;
         } catch (RuntimeException error) {
+            winnerPart.fire();
+            polePart.fire();
             return;
         }
 
         if (circuitId == null) {
+            winnerPart.fire();
+            polePart.fire();
             return;
         }
 
@@ -88,6 +208,8 @@ final class futureHeaderInfo {
             showWinner(root, cached);
             showPole(root, cached);
             setSubtitle(context, root, circuit, cached.laps);
+            winnerPart.fire();
+            polePart.fire();
             return;
         }
 
@@ -102,8 +224,9 @@ final class futureHeaderInfo {
                 found.poleTime = pole.poleTime;
                 showPole(root, found);
                 prevYearSummary.store(app, previous, circuitId, found);
+                polePart.fire();
             } else {
-                loadPoleFromJolpica(root, base, found, app, previous, circuitId);
+                loadPoleFromJolpica(root, base, found, app, previous, circuitId, polePart);
             }
         });
 
@@ -112,8 +235,11 @@ final class futureHeaderInfo {
         raceSessionFirebase.loadForCircuit(String.valueOf(previous), circuitId, false, ours -> {
             JSONObject winner = ours == null ? null : firstWinner(ours.races);
 
-            if (!useWinner(winner, root, context, circuit, app, previous, circuitId, found)) {
-                loadWinnerFromJolpica(root, context, circuit, base, found, app, previous, circuitId);
+            if (useWinner(winner, root, context, circuit, app, previous, circuitId, found)) {
+                winnerPart.fire();
+            } else {
+                loadWinnerFromJolpica(root, context, circuit, base, found, app, previous,
+                        circuitId, winnerPart);
             }
         });
     }
@@ -155,17 +281,21 @@ final class futureHeaderInfo {
 
     private static void loadWinnerFromJolpica(View root, Context context, String circuit,
                                               String base, prevYearSummary.Summary found,
-                                              Context app, int previous, String circuitId) {
+                                              Context app, int previous, String circuitId,
+                                              Part part) {
         apiQueue.get().add(new cachedJsonRequest(Request.Method.GET,
                 base + "/results/1/?format=json", null,
-                response -> useWinner(firstOf(response, "Results"), root, context, circuit,
-                        app, previous, circuitId, found),
-                error -> {
-                }));
+                response -> {
+                    useWinner(firstOf(response, "Results"), root, context, circuit,
+                            app, previous, circuitId, found);
+                    part.fire();
+                },
+                error -> part.fire()));
     }
 
     private static void loadPoleFromJolpica(View root, String base, prevYearSummary.Summary found,
-                                            Context app, int previous, String circuitId) {
+                                            Context app, int previous, String circuitId,
+                                            Part part) {
         apiQueue.get().add(new cachedJsonRequest(Request.Method.GET,
                 base + "/qualifying/?format=json", null,
                 response -> {
@@ -173,6 +303,7 @@ final class futureHeaderInfo {
                     JSONObject driver = pole == null ? null : pole.optJSONObject("Driver");
 
                     if (driver == null) {
+                        part.fire();
                         return;
                     }
 
@@ -185,9 +316,9 @@ final class futureHeaderInfo {
 
                     showPole(root, found);
                     prevYearSummary.store(app, previous, circuitId, found);
+                    part.fire();
                 },
-                error -> {
-                }));
+                error -> part.fire()));
     }
 
     private static void showWinner(View root, prevYearSummary.Summary summary) {
