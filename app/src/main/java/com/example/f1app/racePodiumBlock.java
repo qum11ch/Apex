@@ -10,6 +10,7 @@ import android.text.style.RelativeSizeSpan;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.LinearLayout;
 import android.widget.TextView;
 
 import com.facebook.shimmer.ShimmerFrameLayout;
@@ -28,7 +29,7 @@ final class racePodiumBlock {
 
     private final Context context;
     private final podiumCards cards;
-    private final View podiumRow;
+    private final LinearLayout podiumRow;
     private final ShimmerFrameLayout shimmer;
     private final View facts, tilePole, tileFastest, tileClimber, tileRetired;
     private final TextView factPole, factFastest, factClimber, factRetired, subtitle;
