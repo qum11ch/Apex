@@ -23,6 +23,18 @@ final class podiumEntry {
                 driver == null ? "" : driver.optString("familyName"),
                 constructor == null ? "" : constructor.optString("constructorId"),
                 constructor == null ? "" : constructor.optString("name"),
-                time != null ? time.optString("time") : result.optString("status"));
+                gap(time, result.optString("status")));
+    }
+
+    /**
+     * The finish time when there is one; otherwise the status ("+1 Lap", "Engine"). A plain
+     * "Finished" says nothing about the gap, so it is shown as no gap at all.
+     */
+    static String gap(JSONObject time, String status) {
+        if (time != null) {
+            return time.optString("time");
+        }
+
+        return "Finished".equalsIgnoreCase(status.trim()) ? "" : status;
     }
 }
