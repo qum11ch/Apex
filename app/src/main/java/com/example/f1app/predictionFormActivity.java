@@ -1231,10 +1231,14 @@ public class predictionFormActivity extends AppCompatActivity {
                             statusLayout.setVisibility(View.GONE);
                             return;
                         }
+                        userPredictionAnswer answer;
 
-                        userPredictionAnswer answer = snapshot.getValue(
-                                userPredictionAnswer.class
-                        );
+                        try {
+                            answer = snapshot.getValue(userPredictionAnswer.class);
+                        } catch (RuntimeException error) {
+                            android.util.Log.w("PredictionForm", "Skipped saved answer " + predictionId, error);
+                            answer = null;
+                        }
 
                         if (answer == null) {
                             return;
