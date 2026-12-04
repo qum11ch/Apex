@@ -353,48 +353,69 @@ final class widgetDriverSeasonLoader {
 
         void loadQualifying() {
             if (fromRtdb && !seasonRounds.isEmpty()) {
-                countPoles(0, 0);
+                readQualifying();
             } else {
                 loadQualifyingFromJolpica();
             }
         }
 
-        /** Round after round from our database; one round without data sends the whole count to Jolpica. */
-        void countPoles(int index, int poles) {
-            if (finished) {
-                return;
+        /** Every round is read at once; the poles are counted when all the answers are in. */
+        void readQualifying() {
+            final int count = seasonRounds.size();
+            final JSONArray[] answers = new JSONArray[count];
+            final int[] waiting = {count};
+
+            for (int i = 0; i < count; i++) {
+                final int index = i;
+
+                qualifyingFirebase.load(String.valueOf(season),
+                        String.valueOf(seasonRounds.get(index)), results -> {
+                            if (finished) {
+                                return;
+                            }
+
+                            answers[index] = results;
+                            waiting[0]--;
+
+                            if (waiting[0] == 0) {
+                                countPoles(answers);
+                            }
+                        });
             }
-
-            if (index >= seasonRounds.size()) {
-                try {
-                    snapshot.put("poles", poles);
-                } catch (JSONException error) {
-                    fail();
-                    return;
-                }
-
-                android.util.Log.i(TAG, "Poles from our database: " + poles);
-                loadColor();
-                return;
-            }
-
-            qualifyingFirebase.load(String.valueOf(season),
-                    String.valueOf(seasonRounds.get(index)), results -> {
-                        if (finished) {
-                            return;
-                        }
-
-                        if (results == null) {
-                            android.util.Log.w(TAG, "No qualifying in our database for round "
-                                    + seasonRounds.get(index) + ": the poles come from Jolpica");
-                            loadQualifyingFromJolpica();
-                            return;
-                        }
-
-                        countPoles(index + 1, poles + (isMyPole(results) ? 1 : 0));
-                    });
         }
 
+        /** One round without data sends the whole count to Jolpica; all such rounds are logged. */
+        void countPoles(JSONArray[] answers) {
+            List<Integer> missing = new ArrayList<>();
+            int poles = 0;
+
+            for (int i = 0; i < answers.length; i++) {
+                if (answers[i] == null) {
+                    missing.add(seasonRounds.get(i));
+                } else if (isMyPole(answers[i])) {
+                    poles++;
+                }
+            }
+
+            if (!missing.isEmpty()) {
+                android.util.Log.w(TAG, "No qualifying in our database for rounds " + missing
+                        + ": the poles come from Jolpica");
+                loadQualifyingFromJolpica();
+                return;
+            }
+
+            try {
+                snapshot.put("poles", poles);
+            } catch (JSONException error) {
+                fail();
+                return;
+            }
+
+            android.util.Log.i(TAG, "Poles from our database: " + poles);
+            loadColor();
+        }
+
+        /** The driver of the first place: the same driverId, or the same code when the ids are written differently. */
         boolean isMyPole(JSONArray results) {
             for (int i = 0; i < results.length(); i++) {
                 JSONObject row = results.optJSONObject(i);
@@ -404,7 +425,17 @@ final class widgetDriverSeasonLoader {
                 }
 
                 JSONObject driver = row.optJSONObject("Driver");
-                return driver != null && driverId.equals(driver.optString("driverId"));
+
+                if (driver == null) {
+                    return false;
+                }
+
+                if (driverId.equals(driver.optString("driverId"))) {
+                    return true;
+                }
+
+                String code = snapshot.optString("code");
+                return !code.isEmpty() && code.equalsIgnoreCase(driver.optString("code"));
             }
 
             return false;
