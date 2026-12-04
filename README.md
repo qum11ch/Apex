@@ -41,7 +41,6 @@
 
 <p align="center">
   <img src="images/showcase_1.png" width="200"/>
-  <img src="images/showcase_2.png" width="200"/>
   <img src="images/schedule_page.png" width="200"/>
   <img src="images/standings_page.png" width="200"/>
   <img src="images/stats_page.png" width="200"/>
@@ -50,6 +49,7 @@
   <img src="images/awards_page.png" width="200"/>
   <img src="images/leaderboard_page.png" width="200"/>
   <img src="images/neuro_prediction.png" width="200"/>
+  <img src="images/widgets.png" width="200"/>
   <img src="images/dark_theme.png" width="200"/>
 </p>
 
