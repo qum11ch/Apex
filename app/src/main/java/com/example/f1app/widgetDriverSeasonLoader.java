@@ -100,6 +100,7 @@ final class widgetDriverSeasonLoader {
                     : System.currentTimeMillis() - old.optLong("updatedAt");
 
             if (!force && old != null && age >= 0 && age < TTL_MS) {
+                android.util.Log.i(TAG, season + " " + fullName + ": saved snapshot, no request");
                 finish(State.READY, old, false);
                 return;
             }
@@ -117,6 +118,9 @@ final class widgetDriverSeasonLoader {
                             fail();
                             return;
                         }
+
+                        android.util.Log.i(TAG, season + " " + fullName + ": standings from "
+                                + table.source + ", " + table.quality);
 
                         try {
                             fromRtdb = standingsRepository.SOURCE_RTDB.equals(table.source);
@@ -212,6 +216,7 @@ final class widgetDriverSeasonLoader {
 
         void loadResults() {
             if (!fromRtdb) {
+                android.util.Log.i(TAG, "The table is not ours: the results come from Jolpica");
                 loadResultsFromJolpica();
                 return;
             }
@@ -222,6 +227,7 @@ final class widgetDriverSeasonLoader {
                 }
 
                 if (races == null) {
+                    android.util.Log.w(TAG, "No season races in our database: the results come from Jolpica");
                     fromRtdb = false;
                     loadResultsFromJolpica();
                     return;
@@ -234,6 +240,7 @@ final class widgetDriverSeasonLoader {
                         seasonRounds.add(races.getJSONObject(i).getInt("round"));
                     }
 
+                    android.util.Log.i(TAG, "Season races from our database: " + seasonRounds);
                     useResults(mine(races));
                 } catch (JSONException | RuntimeException error) {
                     android.util.Log.w(TAG, "Invalid season races", error);
@@ -366,6 +373,7 @@ final class widgetDriverSeasonLoader {
                     return;
                 }
 
+                android.util.Log.i(TAG, "Poles from our database: " + poles);
                 loadColor();
                 return;
             }
@@ -377,6 +385,8 @@ final class widgetDriverSeasonLoader {
                         }
 
                         if (results == null) {
+                            android.util.Log.w(TAG, "No qualifying in our database for round "
+                                    + seasonRounds.get(index) + ": the poles come from Jolpica");
                             loadQualifyingFromJolpica();
                             return;
                         }
