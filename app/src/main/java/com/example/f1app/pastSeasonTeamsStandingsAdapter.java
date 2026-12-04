@@ -42,9 +42,15 @@ public class pastSeasonTeamsStandingsAdapter extends RecyclerView.Adapter<pastSe
     Context context;
     List<teamsList> dataList;
     private java.util.Set<String> linkableTeams;
+    private long imageDelayMs = 0L;
 
     public void setLinkableTeams(java.util.Set<String> ids) {
         this.linkableTeams = ids;
+    }
+
+    /** How long a photo waits before its download starts; > 0 while seasons are switched quickly. */
+    public void setImageDelay(long delayMs) {
+        this.imageDelayMs = Math.max(0L, delayMs);
     }
 
     public pastSeasonTeamsStandingsAdapter(Context context , List<teamsList> datum){
@@ -87,87 +93,110 @@ public class pastSeasonTeamsStandingsAdapter extends RecyclerView.Adapter<pastSe
 
         StorageReference mTeamCar = datum.getImageUrl();
 
+        // the previous row's photo: a start that has not happened yet is dropped, a running one is cleared
+        if (holder.carStart != null) {
+            holder.itemView.removeCallbacks(holder.carStart);
+            holder.carStart = null;
+        }
+
         if (holder.carTarget != null) {
             GlideApp.with(context).clear(holder.carTarget); // a late answer of the previous row is dropped
+            holder.carTarget = null;
         }
 
         final Object carToken = new Object();
         holder.carToken = carToken;
 
-        holder.carTarget = GlideApp.with(context)
-                .asBitmap()
-                .diskCacheStrategy(DiskCacheStrategy.ALL)
-                .error(R.drawable.placeholder_car)
-                .load(mTeamCar)
-                .into(new CustomTarget<Bitmap>() {
-                    @Override
-                    public void onResourceReady(@NonNull Bitmap resource,
-                                                @Nullable Transition<? super Bitmap> transition) {
-                        if (holder.carToken != carToken) {
-                            return; // the row now shows another team
-                        }
+        final CustomTarget<Bitmap> target = new CustomTarget<Bitmap>() {
+            @Override
+            public void onResourceReady(@NonNull Bitmap resource,
+                                        @Nullable Transition<? super Bitmap> transition) {
+                if (holder.carToken != carToken) {
+                    return; // the row now shows another team
+                }
 
 
-                        int width = resource.getWidth();
-                        int height = resource.getHeight();
+                int width = resource.getWidth();
+                int height = resource.getHeight();
 
-                        Bitmap leftHalf = Bitmap.createBitmap(
-                                resource,
-                                0,
-                                0,
-                                width /2,
-                                height
-                        );
+                Bitmap leftHalf = Bitmap.createBitmap(
+                        resource,
+                        0,
+                        0,
+                        width /2,
+                        height
+                );
 
-                        Bitmap rightHalf = Bitmap.createBitmap(
-                                resource,
-                                width /2,
-                                0,
-                                width /2,
-                                height
-                        );
+                Bitmap rightHalf = Bitmap.createBitmap(
+                        resource,
+                        width /2,
+                        0,
+                        width /2,
+                        height
+                );
 
-                        Bitmap displayBitmap = null;
-                        Matrix mirrorMatrix = new Matrix();
+                Bitmap displayBitmap = null;
+                Matrix mirrorMatrix = new Matrix();
 
-                        if (season.equals("2025")) {
-                            switch (datum.getTeamId()) {
-                                case "red_bull":
-                                case "alpine":
-                                    mirrorMatrix.preScale(-1f, 1f);
-                                    displayBitmap = Bitmap.createBitmap(
-                                            rightHalf, 0, 0,
-                                            rightHalf.getWidth(), rightHalf.getHeight(),
-                                            mirrorMatrix, true
-                                    );
-                                    break;
-                                default:
-                                    holder.team_car.setImageBitmap(leftHalf);
-                                    displayBitmap = leftHalf;
-                                    break;
-                            }
-                        } else {
+                if (season.equals("2025")) {
+                    switch (datum.getTeamId()) {
+                        case "red_bull":
+                        case "alpine":
+                            mirrorMatrix.preScale(-1f, 1f);
+                            displayBitmap = Bitmap.createBitmap(
+                                    rightHalf, 0, 0,
+                                    rightHalf.getWidth(), rightHalf.getHeight(),
+                                    mirrorMatrix, true
+                            );
+                            break;
+                        default:
                             holder.team_car.setImageBitmap(leftHalf);
                             displayBitmap = leftHalf;
-                        }
-
-                        holder.team_car.setImageBitmap(displayBitmap != null ? displayBitmap : leftHalf);
-                        holder.team_car.setScaleType(ImageView.ScaleType.CENTER_CROP);
-                        holder.team_car.setScaleX(1f);
+                            break;
                     }
+                } else {
+                    holder.team_car.setImageBitmap(leftHalf);
+                    displayBitmap = leftHalf;
+                }
 
-                    @Override
-                    public void onLoadFailed(@Nullable Drawable errorDrawable) {
-                        if (holder.carToken != carToken) {
-                            return;
-                        }
-                        holder.team_car.setImageResource(R.drawable.placeholder_car);
-                    }
+                holder.team_car.setImageBitmap(displayBitmap != null ? displayBitmap : leftHalf);
+                holder.team_car.setScaleType(ImageView.ScaleType.CENTER_CROP);
+                holder.team_car.setScaleX(1f);
+            }
 
-                    @Override
-                    public void onLoadCleared(@Nullable Drawable placeholder) {
-                    }
-                });
+            @Override
+            public void onLoadFailed(@Nullable Drawable errorDrawable) {
+                if (holder.carToken != carToken) {
+                    return;
+                }
+                holder.team_car.setImageResource(R.drawable.placeholder_car);
+            }
+
+            @Override
+            public void onLoadCleared(@Nullable Drawable placeholder) {
+            }
+        };
+
+        final Runnable startPhoto = () -> {
+            if (holder.carToken != carToken) {
+                return; // the row was rebound or recycled while the start was waiting
+            }
+
+            holder.carTarget = target;
+            GlideApp.with(context)
+                    .asBitmap()
+                    .diskCacheStrategy(DiskCacheStrategy.ALL)
+                    .error(R.drawable.placeholder_car)
+                    .load(mTeamCar)
+                    .into(target);
+        };
+
+        if (imageDelayMs > 0L) {
+            holder.carStart = startPhoto;
+            holder.itemView.postDelayed(startPhoto, imageDelayMs);
+        } else {
+            startPhoto.run();
+        }
 
         holder.teamPosition.setText(datum.getPosition());
         String teamPoints = datum.getPoints() + " " + context.getString(R.string.pts_header);
@@ -267,6 +296,11 @@ public class pastSeasonTeamsStandingsAdapter extends RecyclerView.Adapter<pastSe
     public void onViewRecycled(@NonNull DataHolder holder) {
         super.onViewRecycled(holder);
 
+        if (holder.carStart != null) {
+            holder.itemView.removeCallbacks(holder.carStart);
+            holder.carStart = null;
+        }
+
         if (holder.carTarget != null) {
             GlideApp.with(context).clear(holder.carTarget);
             holder.carTarget = null;
@@ -331,6 +365,7 @@ public class pastSeasonTeamsStandingsAdapter extends RecyclerView.Adapter<pastSe
 
     public static class DataHolder extends RecyclerView.ViewHolder{
         com.bumptech.glide.request.target.CustomTarget<android.graphics.Bitmap> carTarget;
+        Runnable carStart;
         Object carToken;
         TextView teamName, teamPoints, teamPosition,
                 teamDriverFirst, teamDriverSecond, teamPointsText;

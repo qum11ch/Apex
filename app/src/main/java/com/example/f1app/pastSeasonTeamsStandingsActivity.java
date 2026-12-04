@@ -53,6 +53,10 @@ public class pastSeasonTeamsStandingsActivity extends AppCompatActivity {
     private static final String TAG = "pastTeamsStandings";
     private static final String STATE_SEASON = "selectedSeason";
 
+    /** Seasons switched faster than this are "rapid": the photos wait a moment before they start. */
+    private static final long RAPID_SWITCH_MS = 700L;
+    private static final long RAPID_PHOTO_DELAY_MS = 250L;
+
     private static final class DriverEntry {
         final String name;
         final double points;
@@ -87,6 +91,7 @@ public class pastSeasonTeamsStandingsActivity extends AppCompatActivity {
     private boolean referenceLoaded = false;
     private boolean teamsKnown = false;
     private boolean showingRemembered = false;
+    private long lastSeasonSwitch = 0L;
 
     @Override
     public void onCreate(Bundle savedInstanceState) {
@@ -148,6 +153,12 @@ public class pastSeasonTeamsStandingsActivity extends AppCompatActivity {
                 seasonScroll,
                 findViewById(R.id.seasonButtonsLayout),
                 season -> {
+                    // seasons switched in quick succession: the photos of the skipped ones never start
+                    long now = android.os.SystemClock.uptimeMillis();
+                    adapter.setImageDelay(now - lastSeasonSwitch < RAPID_SWITCH_MS
+                            ? RAPID_PHOTO_DELAY_MS : 0L);
+                    lastSeasonSwitch = now;
+
                     selectedSeason = season;
                     loadStandings();
                 }
@@ -399,7 +410,8 @@ public class pastSeasonTeamsStandingsActivity extends AppCompatActivity {
                 Log.w(TAG, "Teams are not available", task.getException());
             }
 
-            referenceLoaded = true;
+            // a failed read is asked again on the next season switch: the colours must not stay lost
+            referenceLoaded = task.isSuccessful();
             done.run();
         });
     }
