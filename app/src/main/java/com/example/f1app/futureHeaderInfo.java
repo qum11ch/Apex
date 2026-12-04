@@ -13,6 +13,8 @@ import com.android.volley.Request;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
+import java.util.List;
+
 /** Under the countdown: last year's winner and pole, the circuit with laps, the race forecast. */
 final class futureHeaderInfo {
 
@@ -105,27 +107,59 @@ final class futureHeaderInfo {
             }
         });
 
-        // the winner (and the laps) are not in our database: Jolpica, once per circuit
+        // the winner and the laps: our own database first (the winner does not need a finish
+        // time, so a protocol with gaps is good enough here), Jolpica when it has nothing
+        raceSessionFirebase.loadForCircuit(String.valueOf(previous), circuitId, false, ours -> {
+            JSONObject winner = ours == null ? null : firstWinner(ours.races);
+
+            if (!useWinner(winner, root, context, circuit, app, previous, circuitId, found)) {
+                loadWinnerFromJolpica(root, context, circuit, base, found, app, previous, circuitId);
+            }
+        });
+    }
+
+    /** The first line (the winner) of the first race on the circuit; null when there is none. */
+    private static JSONObject firstWinner(List<JSONArray> races) {
+        for (JSONArray results : races) {
+            JSONObject winner = results == null ? null : results.optJSONObject(0);
+
+            if (winner != null) {
+                return winner;
+            }
+        }
+
+        return null;
+    }
+
+    /** Shows and saves the winner; false when the line has no driver (the caller asks Jolpica). */
+    private static boolean useWinner(JSONObject winner, View root, Context context, String circuit,
+                                     Context app, int previous, String circuitId,
+                                     prevYearSummary.Summary found) {
+        JSONObject driver = winner == null ? null : winner.optJSONObject("Driver");
+
+        if (driver == null) {
+            return false;
+        }
+
+        JSONObject constructor = winner.optJSONObject("Constructor");
+
+        found.winnerDriver = driver.optString("familyName", "");
+        found.winnerTeam = constructor == null ? "" : constructor.optString("name");
+        found.laps = winner.optInt("laps");
+
+        showWinner(root, found);
+        setSubtitle(context, root, circuit, found.laps);
+        prevYearSummary.store(app, previous, circuitId, found);
+        return true;
+    }
+
+    private static void loadWinnerFromJolpica(View root, Context context, String circuit,
+                                              String base, prevYearSummary.Summary found,
+                                              Context app, int previous, String circuitId) {
         apiQueue.get().add(new cachedJsonRequest(Request.Method.GET,
                 base + "/results/1/?format=json", null,
-                response -> {
-                    JSONObject winner = firstOf(response, "Results");
-                    JSONObject driver = winner == null ? null : winner.optJSONObject("Driver");
-
-                    if (driver == null) {
-                        return;
-                    }
-
-                    JSONObject constructor = winner.optJSONObject("Constructor");
-
-                    found.winnerDriver = driver.optString("familyName", "");
-                    found.winnerTeam = constructor == null ? "" : constructor.optString("name");
-                    found.laps = winner.optInt("laps");
-
-                    showWinner(root, found);
-                    setSubtitle(context, root, circuit, found.laps);
-                    prevYearSummary.store(app, previous, circuitId, found);
-                },
+                response -> useWinner(firstOf(response, "Results"), root, context, circuit,
+                        app, previous, circuitId, found),
                 error -> {
                 }));
     }
