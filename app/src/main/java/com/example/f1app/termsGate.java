@@ -54,6 +54,10 @@ import java.util.Map;
  * cleared. The acceptance is kept on the device at once and sent to the database; a write that
  * did not reach the database is repeated at the next check. The record is deleted together
  * with the account (cleanupDeletedAccount, the privacy policy, section 6).
+ *
+ * A link of the dialog opens a document in the browser over the screen. The screen then leaves the
+ * front, but the dialog must wait for the user with its ticks, so while a document is being opened
+ * (openingDocument) release() keeps it; the flag is dropped when the screen comes back.
  */
 final class termsGate {
 
@@ -70,6 +74,9 @@ final class termsGate {
     private static boolean checking;
     private static Dialog dialog;
     private static Activity owner;
+
+    /** A document of the dialog is being opened: the dialog stays under it, with its ticks. */
+    private static boolean openingDocument;
 
     private termsGate() {
     }
@@ -105,6 +112,11 @@ final class termsGate {
         if (!(activity instanceof AppCompatActivity) || excluded(activity)
                 || activity.isFinishing() || activity.isDestroyed()) {
             return;
+        }
+
+        // the screen is back from the document: the dialog is still there, as the user left it
+        if (owner == activity) {
+            openingDocument = false;
         }
 
         FirebaseUser user = FirebaseAuth.getInstance().getCurrentUser();
@@ -177,8 +189,15 @@ final class termsGate {
                 });
     }
 
-    /** The screen leaves the front: its dialog goes away and is asked again when it returns. */
+    /**
+     * The screen leaves the front: its dialog goes away and is asked again when it returns. Not
+     * when it leaves for a document of the dialog itself: the dialog waits under the browser.
+     */
     static void release(Activity activity) {
+        if (owner == activity && openingDocument) {
+            return;
+        }
+
         if (owner == activity && dialog != null) {
             dialog.dismiss();
         }
@@ -240,6 +259,7 @@ final class termsGate {
 
         dialog = built;
         owner = host;
+        openingDocument = false;
         built.show();
 
         if (window != null) {
@@ -281,10 +301,14 @@ final class termsGate {
         text.setSpan(new ClickableSpan() {
             @Override
             public void onClick(@NonNull View widget) {
+                // the screen goes to the background for the document: the dialog stays
+                openingDocument = true;
+
                 try {
                     activity.startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url)));
                 } catch (RuntimeException ignored) {
-                    // no browser installed
+                    // no browser installed: the screen does not leave
+                    openingDocument = false;
                 }
             }
 

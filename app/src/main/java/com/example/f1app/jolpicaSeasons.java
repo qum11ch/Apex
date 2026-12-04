@@ -36,6 +36,9 @@ import java.util.PriorityQueue;
  * when the table of the season was COMPLETE, the races come from our own protocols too (the season
  * read once, see seasonRacesFirebase, cut by seasonRacesCut); in any other case, or when our database
  * has nothing of this driver or team, they are asked from Jolpica as before.
+ *
+ * There were no sprints before the season 2021: for the earlier seasons the sprint answer is an
+ * empty list at once, no request goes to Jolpica (the hourly limit is not wasted).
  */
 final class jolpicaSeasons {
 
@@ -66,6 +69,9 @@ final class jolpicaSeasons {
     private static final String REQUEST_TAG = "jolpicaSeasons";
     private static final long GAP_MS = 300L;
     private static final int MAX_ATTEMPTS = 3;
+
+    /** The first season with sprint races. */
+    private static final int FIRST_SPRINT_SEASON = 2021;
 
     private static final Handler HANDLER = new Handler(Looper.getMainLooper());
     private static final Map<String, JSONObject> MEMORY = new HashMap<>();
@@ -323,12 +329,42 @@ final class jolpicaSeasons {
                 + "/qualifying/?format=json&limit=100", 1, callback);
     }
 
+    /**
+     * The sprints of one season in the shape of the Jolpica answer, with no races: there were no
+     * sprints before FIRST_SPRINT_SEASON. Null only when the object cannot be built.
+     */
+    private static JSONObject noSprints(int year) {
+        try {
+            JSONObject table = new JSONObject()
+                    .put("season", String.valueOf(year))
+                    .put("Races", new JSONArray());
+            JSONObject data = new JSONObject()
+                    .put("total", "0")
+                    .put("RaceTable", table);
+
+            return new JSONObject().put("MRData", data);
+        } catch (JSONException error) {
+            Log.w(TAG, "Cannot build the empty sprint answer", error);
+            return null;
+        }
+    }
+
     static void driverSprint(int year, String driverId, Callback callback) {
+        if (year < FIRST_SPRINT_SEASON) {
+            callback.onResult(noSprints(year));
+            return;
+        }
+
         get("https://api.jolpi.ca/ergast/f1/" + year + "/drivers/" + driverId
                 + "/sprint/?format=json&limit=100", 1, callback);
     }
 
     static void constructorSprint(int year, String constructorId, Callback callback) {
+        if (year < FIRST_SPRINT_SEASON) {
+            callback.onResult(noSprints(year));
+            return;
+        }
+
         get("https://api.jolpi.ca/ergast/f1/" + year + "/constructors/" + constructorId
                 + "/sprint/?format=json&limit=100", 1, callback);
     }
