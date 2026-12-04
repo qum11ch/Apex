@@ -52,8 +52,11 @@ import java.util.Map;
  */
 final class termsGate {
 
-    /** The date of the published edition of both documents. Raise it when they change. */
-    static final String TERMS_VERSION = "2026-12-02";
+    /**
+     * The date of the published edition of both documents (docs/privacy and docs/terms).
+     * Raise it, and the date in the two dialog texts below, when the documents change.
+     */
+    static final String TERMS_VERSION = "2026-12-04";
 
     private static final String TAG = "TermsGate";
     private static final String PREFS = "terms_gate";
@@ -192,8 +195,8 @@ final class termsGate {
 
         TextView intro = new TextView(host);
         intro.setText(ru
-                ? "Мы обновили Политику конфиденциальности и Пользовательское соглашение (редакция от 2 декабря 2026 г.). Чтобы продолжить пользоваться аккаунтом, подтвердите возраст и примите документы."
-                : "We have updated the Privacy Policy and the Terms of Use (edition of December 2, 2026). To keep using your account, please confirm your age and accept the documents.");
+                ? "Мы обновили Политику конфиденциальности и Пользовательское соглашение (редакция от 4 декабря 2026 г.). Чтобы продолжить пользоваться аккаунтом, подтвердите возраст и примите документы."
+                : "We have updated the Privacy Policy and the Terms of Use (edition of December 4, 2026). To keep using your account, please confirm your age and accept the documents.");
         body.addView(intro);
 
         CheckBox ageBox = new CheckBox(host);
