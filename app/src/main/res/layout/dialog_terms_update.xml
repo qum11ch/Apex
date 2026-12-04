@@ -64,10 +64,11 @@
                     android:layout_height="wrap_content"
                     android:layout_marginStart="8dp"
                     android:layout_weight="1"
-                    android:paddingTop="6dp"
+                    android:paddingTop="4dp"
                     android:text="@string/reg_consent_age"
                     android:textAppearance="@style/TextStyle.Gram.Regular.ForInfo"
                     android:textColor="@color/text_color_main"
+                    android:textSize="16sp"
                     android:textStyle="normal" />
             </LinearLayout>
 
@@ -92,9 +93,10 @@
                     android:layout_height="wrap_content"
                     android:layout_marginStart="8dp"
                     android:layout_weight="1"
-                    android:paddingTop="6dp"
+                    android:paddingTop="4dp"
                     android:textAppearance="@style/TextStyle.Gram.Regular.ForInfo"
                     android:textColor="@color/text_color_main"
+                    android:textSize="16sp"
                     android:textStyle="normal" />
             </LinearLayout>
 
