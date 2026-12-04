@@ -37,6 +37,9 @@ import org.json.JSONObject;
 public class raceResultsActivity extends AppCompatActivity {
     private static final String TAG = "raceResultsActivity";
 
+    /** From this season the schedule of every weekend has the Sprint node; before it Jolpica is the fallback. */
+    private static final int SCHEDULE_HAS_SPRINT_FROM = 2024;
+
     private ViewPager2 myViewPager2;
     private viewPagerAdapter adapter ;
     private boolean sprintTabAdded = false;
@@ -100,60 +103,73 @@ public class raceResultsActivity extends AppCompatActivity {
         // the race and the qualifying are shown at once: they do not depend on the sprint
         showTabs(resultsBundle);
 
+        // our own schedule first, for every season
         DatabaseReference rootRef = FirebaseDatabase.getInstance().getReference();
 
-        if (year < 2024){
-            RequestQueue queue = apiQueue.get();
-            String url2 = "https://api.jolpi.ca/ergast/f1/" + mSeason + "/circuits/" + mCircuitId + "/sprint/?format=json";
-            JsonObjectRequest jsonObjectRequest2 = new cachedJsonRequest(
-                    Request.Method.GET,
-                    url2,
-                    null,
-                    response -> {
-                        boolean sprint = false;
+        rootRef.child("schedule/season/" + mSeason).child(mRaceName).addListenerForSingleValueEvent(new ValueEventListener() {
+            @Override
+            public void onDataChange(@NonNull DataSnapshot snapshot) {
+                String sprintRaceDate = snapshot.child("Sprint").child("sprintRaceDate").getValue(String.class);
 
-                        try {
-                            JSONObject MRData = response.getJSONObject("MRData");
-                            sprint = !"0".equals(MRData.optString("total", "0"));
-                        } catch (JSONException e) {
-                            Log.w(TAG, "Unexpected sprint answer", e);
-                        }
+                if (sprintRaceDate == null && year < SCHEDULE_HAS_SPRINT_FROM) {
+                    // an old season without the Sprint node: Jolpica knows
+                    checkSprintInJolpica(resultsBundle, mSeason, mCircuitId);
+                    return;
+                }
 
-                        if (sprint) {
-                            addSprintTab(resultsBundle);
-                        }
-                    }, error -> {
-                        String message = error.getMessage();
+                boolean sprint = sprintRaceDate != null && !"N/A".equals(sprintRaceDate);
 
-                        if (message == null || message.isEmpty()) {
-                            message = getString(R.string.smth_wrong_text);
-                        }
+                if (sprint) {
+                    addSprintTab(resultsBundle);
+                }
+            }
 
-                        if (!isFinishing() && !isDestroyed()) {
-                            Toast.makeText(raceResultsActivity.this, message, Toast.LENGTH_SHORT).show();
-                        }
+            @Override
+            public void onCancelled(@NonNull DatabaseError error) {
+                Log.e(TAG, "Schedule of the race was not read: " + error.getMessage());
 
-                        // the sprint is only a guess: the race and the qualifying are already shown
-                    });
-            queue.add(jsonObjectRequest2);
-        }else{
-            rootRef.child("schedule/season/" + mSeason).child(mRaceName).addListenerForSingleValueEvent(new ValueEventListener() {
-                @Override
-                public void onDataChange(@NonNull DataSnapshot snapshot) {
-                    String sprintRaceDate = snapshot.child("Sprint").child("sprintRaceDate").getValue(String.class);
-                    boolean sprint = sprintRaceDate != null && !"N/A".equals(sprintRaceDate);
+                if (year < SCHEDULE_HAS_SPRINT_FROM) {
+                    checkSprintInJolpica(resultsBundle, mSeason, mCircuitId);
+                }
+            }
+        });
+    }
+
+    /** The fallback for the old seasons: does the circuit have a sprint in the season? */
+    private void checkSprintInJolpica(Bundle resultsBundle, String season, String circuitId) {
+        RequestQueue queue = apiQueue.get();
+        String url2 = "https://api.jolpi.ca/ergast/f1/" + season + "/circuits/" + circuitId + "/sprint/?format=json";
+        JsonObjectRequest jsonObjectRequest2 = new cachedJsonRequest(
+                Request.Method.GET,
+                url2,
+                null,
+                response -> {
+                    boolean sprint = false;
+
+                    try {
+                        JSONObject MRData = response.getJSONObject("MRData");
+                        sprint = !"0".equals(MRData.optString("total", "0"));
+                    } catch (JSONException e) {
+                        Log.w(TAG, "Unexpected sprint answer", e);
+                    }
 
                     if (sprint) {
                         addSprintTab(resultsBundle);
                     }
-                }
+                }, error -> {
+                    String message = error.getMessage();
 
-                @Override
-                public void onCancelled(@NonNull DatabaseError error) {
-                    Log.e(TAG, "Schedule of the race was not read: " + error.getMessage());
-                }
-            });
-        }
+                    if (message == null || message.isEmpty()) {
+                        message = getString(R.string.smth_wrong_text);
+                    }
+
+                    if (!isFinishing() && !isDestroyed()) {
+                        Toast.makeText(raceResultsActivity.this, message, Toast.LENGTH_SHORT).show();
+                    }
+
+                    // the sprint is only a guess: the race and the qualifying are already shown
+                });
+        queue.add(jsonObjectRequest2);
     }
 
     /** The tabs of the screen: the race and the qualifying; the sprint comes later, when it is known. */
