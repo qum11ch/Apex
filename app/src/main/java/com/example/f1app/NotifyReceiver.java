@@ -53,8 +53,13 @@ public class NotifyReceiver extends BroadcastReceiver {
     static final String CHANNEL_START = "session_start";
     static final String CHANNEL_END = "session_end";
     private static final String LEGACY_CHANNEL = "channelID2";
+    private static final String TAG = "NotifyReceiver";
+
+    // How long the optional details of a start reminder (circuit, predictions, picture) may take.
+    private static final long DETAILS_TIMEOUT_MS = 8_000L;
 
     // Read and written only in the :remote process, so the plain file is safe.
+    // The same file holds the flags of the start reminders (their key ends with "_start").
     private static final String STATE_PREFS = "session_end_state";
     private static final String NOTIFIED_PREFIX = "notified_end_";
     private static final Handler MAIN = new Handler(Looper.getMainLooper());
@@ -68,11 +73,14 @@ public class NotifyReceiver extends BroadcastReceiver {
         final long startMillis;
         final int leadMinutes, notificationId;
         final DatabaseReference root = FirebaseDatabase.getInstance().getReference();
+        final Runnable timeout = () -> finishJob(this);
 
         int round;
         String dateStart, dateEnd;
         String circuitName, country, location;
         int openPredictions;
+        boolean done;
+        boolean shown;
 
         Job(Context context, PendingResult result, Bundle extras) {
             this.context = context;
@@ -89,17 +97,28 @@ public class NotifyReceiver extends BroadcastReceiver {
         }
     }
 
+    /** The receiver is released once, whoever comes first: the end of the work or the timeout. */
+    private static void finishJob(Job job) {
+        if (job.done) {
+            return;
+        }
+
+        job.done = true;
+        MAIN.removeCallbacks(job.timeout);
+        job.result.finish();
+    }
+
     @SuppressLint("UnsafeProtectedBroadcastReceiver")
     @Override
     public void onReceive(Context context, Intent intent) {
-        Log.i("NotifyReceiver", "received " + intent.getAction());
+        Log.i(TAG, "received " + intent.getAction());
 
         if (Intent.ACTION_BOOT_COMPLETED.equals(intent.getAction())
                 || Intent.ACTION_MY_PACKAGE_REPLACED.equals(intent.getAction())) {
             try {
                 BootService.scheduleAll(context);
             } catch (RuntimeException error) {
-                Log.w("NotifyReceiver", "Cannot restart reminders", error);
+                Log.w(TAG, "Cannot restart reminders", error);
             }
             return;
         }
@@ -120,10 +139,39 @@ public class NotifyReceiver extends BroadcastReceiver {
         Job job = new Job(context, goAsync(), extras);
 
         if (job.start) {
-            loadRace(job);
+            handleStart(job);
         } else {
             handleEnd(job);
         }
+    }
+
+    // ---------- start of a session ----------
+
+    /**
+     * The reminder goes out at once from the data of the alarm (season, race, session, start time):
+     * it needs no network. The circuit, the open predictions and the picture complete it later, and
+     * only if they arrive in time. The same reminder is never shown twice.
+     */
+    private void handleStart(Job job) {
+        if (wasNotified(job)) {
+            Log.i(TAG, "start already shown: " + job.raceName + " " + job.eventKey);
+            finishJob(job);
+            return;
+        }
+
+        try {
+            post(job, null);
+        } catch (RuntimeException error) {
+            Log.w(TAG, "Cannot show the start reminder", error);
+        }
+
+        if (!isOnline(job.context)) {
+            finishJob(job);
+            return;
+        }
+
+        MAIN.postDelayed(job.timeout, DETAILS_TIMEOUT_MS);
+        loadRace(job);
     }
 
     // ---------- end of a session ----------
@@ -131,7 +179,7 @@ public class NotifyReceiver extends BroadcastReceiver {
     /** The first look at an end alarm: duplicates, sessions without results, no network. */
     private void handleEnd(Job job) {
         if (wasNotified(job)) {
-            job.result.finish();
+            finishJob(job);
             return;
         }
 
@@ -198,7 +246,7 @@ public class NotifyReceiver extends BroadcastReceiver {
 
         if (state == jolpicaResultsCheck.NOT_READY) {
             rearm(job, sessionEndPolicy.nextCheckAt(now, job.startMillis, policy));
-            job.result.finish();
+            finishJob(job);
             return;
         }
 
@@ -220,7 +268,7 @@ public class NotifyReceiver extends BroadcastReceiver {
         }
 
         rearm(job, at);
-        job.result.finish();
+        finishJob(job);
     }
 
     private void rearm(Job job, long when) {
@@ -260,7 +308,8 @@ public class NotifyReceiver extends BroadcastReceiver {
 
     /** The race name stands for the round: the round is not known without the network. */
     private static String stateKey(Job job) {
-        return NOTIFIED_PREFIX + job.season + "_" + job.raceName + "_" + job.eventKey;
+        return NOTIFIED_PREFIX + job.season + "_" + job.raceName + "_" + job.eventKey
+                + (job.start ? "_start" : "");
     }
 
     private static boolean wasNotified(Job job) {
@@ -288,16 +337,33 @@ public class NotifyReceiver extends BroadcastReceiver {
                 .addListenerForSingleValueEvent(new ValueEventListener() {
                     @Override
                     public void onDataChange(@NonNull DataSnapshot snapshot) {
-                        String first = snapshot.child("FirstPractice/firstPracticeDate")
-                                .getValue(String.class);
-                        String raceDate = snapshot.child("raceDate").getValue(String.class);
-                        Integer round = snapshot.child("round").getValue(Integer.class);
+                        if (job.done) {
+                            return;
+                        }
 
-                        boolean canceled = Boolean.TRUE.equals(
-                                snapshot.child("Canceled").getValue(Boolean.class));
+                        String first = safeValue.stringAt(
+                                snapshot.child("FirstPractice/firstPracticeDate"));
+                        String raceDate = safeValue.stringAt(snapshot.child("raceDate"));
+                        Integer round = safeValue.integerAt(snapshot.child("round"));
 
-                        if (first == null || raceDate == null || round == null || canceled) {
-                            job.result.finish();
+                        Object canceledValue = snapshot.child("Canceled").getValue();
+                        boolean canceled = Boolean.TRUE.equals(canceledValue)
+                                || "true".equalsIgnoreCase(String.valueOf(canceledValue));
+
+                        if (canceled) {
+                            // the race was cancelled after the reminder was armed: take it back
+                            if (job.start && job.shown) {
+                                job.context.getSystemService(NotificationManager.class)
+                                        .cancel(job.notificationId);
+                            }
+
+                            finishJob(job);
+                            return;
+                        }
+
+                        if (first == null || raceDate == null || round == null) {
+                            Log.w(TAG, "Incomplete schedule of " + job.raceName);
+                            finishJob(job);
                             return;
                         }
 
@@ -314,7 +380,7 @@ public class NotifyReceiver extends BroadcastReceiver {
 
                     @Override
                     public void onCancelled(@NonNull DatabaseError error) {
-                        job.result.finish();
+                        finishJob(job);
                     }
                 });
     }
@@ -324,22 +390,33 @@ public class NotifyReceiver extends BroadcastReceiver {
                 .addListenerForSingleValueEvent(new ValueEventListener() {
                     @Override
                     public void onDataChange(@NonNull DataSnapshot circuit) {
-                        job.circuitName = circuit.child("circuitName").getValue(String.class);
-                        job.country = circuit.child("country").getValue(String.class);
-                        job.location = circuit.child("location").getValue(String.class);
-
-                        if (job.start) {
-                            countPredictions(job);
-                        } else {
-                            loadImage(job);
+                        if (job.done) {
+                            return;
                         }
+
+                        job.circuitName = safeValue.stringAt(circuit.child("circuitName"));
+                        job.country = safeValue.stringAt(circuit.child("country"));
+                        job.location = safeValue.stringAt(circuit.child("location"));
+
+                        afterCircuit(job);
                     }
 
                     @Override
                     public void onCancelled(@NonNull DatabaseError error) {
-                        job.result.finish();
+                        // the circuit is only decoration: go on without it
+                        if (!job.done) {
+                            afterCircuit(job);
+                        }
                     }
                 });
+    }
+
+    private void afterCircuit(Job job) {
+        if (job.start) {
+            countPredictions(job);
+        } else {
+            loadImage(job);
+        }
     }
 
     /** Open predictions of this weekend that the user has not answered yet. */
@@ -347,30 +424,47 @@ public class NotifyReceiver extends BroadcastReceiver {
         job.root.child("userPredictions").addListenerForSingleValueEvent(new ValueEventListener() {
             @Override
             public void onDataChange(@NonNull DataSnapshot snapshot) {
-                long now = System.currentTimeMillis();
+                if (job.done) {
+                    return;
+                }
+
                 List<String> open = new ArrayList<>();
 
-                for (DataSnapshot child : snapshot.getChildren()) {
-                    predictionListItem item = child.getValue(predictionListItem.class);
+                try {
+                    long now = System.currentTimeMillis();
 
-                    if (item == null || !item.isWeekend() || child.getKey() == null) {
-                        continue;
+                    for (DataSnapshot child : snapshot.getChildren()) {
+                        predictionListItem item;
+
+                        try {
+                            item = child.getValue(predictionListItem.class);
+                        } catch (RuntimeException error) {
+                            // one prediction of an unexpected shape must not stop the reminder
+                            continue;
+                        }
+
+                        if (item == null || !item.isWeekend() || child.getKey() == null) {
+                            continue;
+                        }
+
+                        if (item.getStatus() != null && !"open".equals(item.getStatus())) {
+                            continue;
+                        }
+
+                        Long deadline = item.getDeadline();
+
+                        if (deadline == null || deadline <= now
+                                || item.getRaceRound() == null
+                                || item.getRaceRound() != job.round
+                                || !job.season.equals(item.getSeason())) {
+                            continue;
+                        }
+
+                        open.add(child.getKey());
                     }
-
-                    if (item.getStatus() != null && !"open".equals(item.getStatus())) {
-                        continue;
-                    }
-
-                    Long deadline = item.getDeadline();
-
-                    if (deadline == null || deadline <= now
-                            || item.getRaceRound() == null
-                            || item.getRaceRound() != job.round
-                            || !job.season.equals(item.getSeason())) {
-                        continue;
-                    }
-
-                    open.add(child.getKey());
+                } catch (RuntimeException error) {
+                    Log.w(TAG, "Cannot count the predictions", error);
+                    open.clear();
                 }
 
                 subtractAnswered(job, open);
@@ -378,7 +472,9 @@ public class NotifyReceiver extends BroadcastReceiver {
 
             @Override
             public void onCancelled(@NonNull DatabaseError error) {
-                loadImage(job);
+                if (!job.done) {
+                    loadImage(job);
+                }
             }
         });
     }
@@ -396,6 +492,10 @@ public class NotifyReceiver extends BroadcastReceiver {
                 .addListenerForSingleValueEvent(new ValueEventListener() {
                     @Override
                     public void onDataChange(@NonNull DataSnapshot answers) {
+                        if (job.done) {
+                            return;
+                        }
+
                         int left = 0;
 
                         for (String id : open) {
@@ -410,6 +510,10 @@ public class NotifyReceiver extends BroadcastReceiver {
 
                     @Override
                     public void onCancelled(@NonNull DatabaseError error) {
+                        if (job.done) {
+                            return;
+                        }
+
                         job.openPredictions = open.size();
                         loadImage(job);
                     }
@@ -417,6 +521,10 @@ public class NotifyReceiver extends BroadcastReceiver {
     }
 
     private void loadImage(Job job) {
+        if (job.done) {
+            return;
+        }
+
         GlideApp.with(job.context).asBitmap()
                 .load(FirebaseStorage.getInstance().getReference()
                         .child("circuits/" + job.circuitId + ".png"))
@@ -439,32 +547,62 @@ public class NotifyReceiver extends BroadcastReceiver {
                 });
     }
 
+    /** The reminder with all the details (for a start reminder: the second post of the same id). */
     private void finishWith(Job job, @Nullable Bitmap bitmap) {
+        if (job.done) {
+            return;
+        }
+
         try {
             post(job, bitmap);
         } catch (RuntimeException error) {
-            Log.w("NotifyReceiver", "Cannot show the notification", error);
+            Log.w(TAG, "Cannot show the notification", error);
         } finally {
-            job.result.finish();
+            finishJob(job);
         }
     }
 
     // ---------- notification ----------
 
+    /** A resource text by its name; the plain name when the resource does not exist. */
+    private static String named(Context context, String key, String fallback) {
+        try {
+            int id = getStringByName(key);
+
+            if (id != 0) {
+                return context.getString(id);
+            }
+        } catch (RuntimeException error) {
+            Log.w(TAG, "No text for " + key);
+        }
+
+        return fallback;
+    }
+
+    /** The minutes left to the start, counted now: the alarm may come late. At least one. */
+    private static int minutesLeft(Job job) {
+        long left = job.startMillis - System.currentTimeMillis();
+
+        return (int) Math.max(1L, (left + 59_999L) / 60_000L);
+    }
+
     private void post(Job job, @Nullable Bitmap bitmap) {
         Context context = job.context;
 
-        String session = context.getString(getStringByName(job.eventKey + "_text"));
-        String race = context.getString(getStringByName(
-                job.raceName.toLowerCase(Locale.ROOT).replaceAll("\\s+", "_") + "_text"))
+        String session = named(context, job.eventKey + "_text", job.eventKey);
+        String race = named(context,
+                job.raceName.toLowerCase(Locale.ROOT).replaceAll("\\s+", "_") + "_text",
+                job.raceName)
                 + " " + job.season;
 
         String line;
         String detail;
 
         if (job.start) {
+            int minutes = minutesLeft(job);
+
             line = context.getResources().getQuantityString(
-                    R.plurals.notify_start_line, job.leadMinutes, session, job.leadMinutes);
+                    R.plurals.notify_start_line, minutes, session, minutes);
             detail = line;
         } else {
             line = context.getString(R.string.notify_end_line, session);
@@ -491,6 +629,8 @@ public class NotifyReceiver extends BroadcastReceiver {
                 .setContentIntent(contentIntent(job))
                 .setAutoCancel(true)
                 .setCategory(NotificationCompat.CATEGORY_EVENT)
+                // the second post of the same id completes the first one without a new sound
+                .setOnlyAlertOnce(job.shown)
                 .setPriority(job.start
                         ? NotificationCompat.PRIORITY_HIGH
                         : NotificationCompat.PRIORITY_DEFAULT);
@@ -519,9 +659,8 @@ public class NotifyReceiver extends BroadcastReceiver {
         context.getSystemService(NotificationManager.class)
                 .notify(job.notificationId, builder.build());
 
-        if (!job.start) {
-            markNotified(job);
-        }
+        job.shown = true;
+        markNotified(job);
     }
 
     private RemoteViews sessionViews(Job job, int layout, boolean expanded, String race,
@@ -599,35 +738,44 @@ public class NotifyReceiver extends BroadcastReceiver {
     private PendingIntent contentIntent(Job job) {
         if (job.dateStart == null || job.dateEnd == null) {
             // shown without the network: the schedule was not read, open the app
-            Intent open = new Intent(job.context, MainActivity.class);
-            open.setFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
-
-            return PendingIntent.getActivity(job.context, job.notificationId * 10 + 1, open,
-                    PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
+            return openAppIntent(job);
         }
 
-        DateTimeFormatter format = DateTimeFormatter.ofPattern("yyyy-M-d");
-        LocalDate start = LocalDate.parse(job.dateStart, format);
-        LocalDate end = LocalDate.parse(job.dateEnd, format);
+        try {
+            DateTimeFormatter format = DateTimeFormatter.ofPattern("yyyy-M-d");
+            LocalDate start = LocalDate.parse(job.dateStart, format);
+            LocalDate end = LocalDate.parse(job.dateEnd, format);
 
-        Intent intent = new Intent(job.context, splashNotificationActivity.class);
-        Bundle bundle = new Bundle();
-        bundle.putString("raceName", job.raceName);
-        bundle.putString("futureRaceStartDay", start.format(DateTimeFormatter.ofPattern("dd")));
-        bundle.putString("futureRaceEndDay", end.format(DateTimeFormatter.ofPattern("dd")));
-        bundle.putString("futureRaceStartMonth", start.format(DateTimeFormatter.ofPattern("MMM")));
-        bundle.putString("futureRaceEndMonth", end.format(DateTimeFormatter.ofPattern("MMM")));
-        bundle.putString("roundCount", String.valueOf(job.round));
-        bundle.putString("raceCountry", job.country);
-        bundle.putString("circuitId", job.circuitId);
-        bundle.putString("dateStart", job.dateStart);
-        bundle.putString("dateEnd", job.dateEnd);
-        bundle.putBoolean("isCanceled", false);
-        bundle.putBoolean("fromNotify", true);
-        intent.putExtras(bundle);
-        intent.setFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+            Intent intent = new Intent(job.context, splashNotificationActivity.class);
+            Bundle bundle = new Bundle();
+            bundle.putString("raceName", job.raceName);
+            bundle.putString("futureRaceStartDay", start.format(DateTimeFormatter.ofPattern("dd")));
+            bundle.putString("futureRaceEndDay", end.format(DateTimeFormatter.ofPattern("dd")));
+            bundle.putString("futureRaceStartMonth", start.format(DateTimeFormatter.ofPattern("MMM")));
+            bundle.putString("futureRaceEndMonth", end.format(DateTimeFormatter.ofPattern("MMM")));
+            bundle.putString("roundCount", String.valueOf(job.round));
+            bundle.putString("raceCountry", job.country);
+            bundle.putString("circuitId", job.circuitId);
+            bundle.putString("dateStart", job.dateStart);
+            bundle.putString("dateEnd", job.dateEnd);
+            bundle.putBoolean("isCanceled", false);
+            bundle.putBoolean("fromNotify", true);
+            intent.putExtras(bundle);
+            intent.setFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
 
-        return PendingIntent.getActivity(job.context, job.notificationId * 10 + 1, intent,
+            return PendingIntent.getActivity(job.context, job.notificationId * 10 + 1, intent,
+                    PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
+        } catch (RuntimeException error) {
+            Log.w(TAG, "Cannot build the race intent", error);
+            return openAppIntent(job);
+        }
+    }
+
+    private PendingIntent openAppIntent(Job job) {
+        Intent open = new Intent(job.context, MainActivity.class);
+        open.setFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+
+        return PendingIntent.getActivity(job.context, job.notificationId * 10 + 1, open,
                 PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
     }
 
