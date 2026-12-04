@@ -900,58 +900,61 @@ public class teamResultsFragment extends Fragment {
         summaryCard.setVisibility(seasonRows.isEmpty() ? View.GONE : View.VISIBLE);
     }
 
+    /**
+     * Season points and the place in the constructors' standings. The table comes through
+     * jolpicaSeasons, the same way as for the chart: one load of one table, not two.
+     */
     private void loadSeasonPoints(int season) {
         pointsValue.setText("\u2013");
         positionValue.setText("\u2013");
 
-        standingsRepository.load(standingsRepository.Kind.CONSTRUCTORS, String.valueOf(season), null,
-                table -> {
-                    if (!isAdded() || season != selectedSeason) {
-                        return;
-                    }
+        jolpicaSeasons.constructorStandings(season, standings -> {
+            if (!isAdded() || season != selectedSeason) {
+                return;
+            }
+
+            if (standings == null) {
+                Log.w("TeamResults", "Team points are not available");
+                return;
+            }
+
+            try {
+                JSONArray lists = standings
+                        .getJSONObject("MRData")
+                        .getJSONObject("StandingsTable")
+                        .optJSONArray("StandingsLists");
+
+                if (lists == null) {
+                    return;
+                }
+
+                String wanted = normalizeTeamId(teamId);
+
+                for (int i = 0; i < lists.length(); i++) {
+                    JSONArray table = lists.getJSONObject(i)
+                            .optJSONArray("ConstructorStandings");
 
                     if (table == null) {
-                        Log.w("TeamResults", "Team points are not available");
-                        return;
+                        continue;
                     }
 
-                    try {
-                        JSONArray lists = table.json
-                                .getJSONObject("MRData")
-                                .getJSONObject("StandingsTable")
-                                .optJSONArray("StandingsLists");
+                    for (int j = 0; j < table.length(); j++) {
+                        JSONObject standing = table.getJSONObject(j);
+                        JSONObject constructor = standing.optJSONObject("Constructor");
 
-                        if (lists == null) {
+                        if (constructor != null && wanted.equals(
+                                normalizeTeamId(constructor.optString("constructorId")))) {
+
+                            pointsValue.setText(standing.optString("points", "\u2013"));
+                            positionValue.setText(standing.optString("positionText", "\u2013"));
                             return;
                         }
-
-                        String wanted = normalizeTeamId(teamId);
-
-                        for (int i = 0; i < lists.length(); i++) {
-                            JSONArray standings = lists.getJSONObject(i)
-                                    .optJSONArray("ConstructorStandings");
-
-                            if (standings == null) {
-                                continue;
-                            }
-
-                            for (int j = 0; j < standings.length(); j++) {
-                                JSONObject standing = standings.getJSONObject(j);
-                                JSONObject constructor = standing.optJSONObject("Constructor");
-
-                                if (constructor != null && wanted.equals(
-                                        normalizeTeamId(constructor.optString("constructorId")))) {
-
-                                    pointsValue.setText(standing.optString("points", "\u2013"));
-                                    positionValue.setText(standing.optString("positionText", "\u2013"));
-                                    return;
-                                }
-                            }
-                        }
-                    } catch (JSONException error) {
-                        Log.w("TeamResults", "Unexpected standings response", error);
                     }
-                });
+                }
+            } catch (JSONException error) {
+                Log.w("TeamResults", "Unexpected standings response", error);
+            }
+        });
     }
 
     /** "red_bull" (API) and "redbull" (database) become the same id. */
