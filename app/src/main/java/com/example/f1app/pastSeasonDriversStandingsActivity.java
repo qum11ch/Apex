@@ -43,6 +43,9 @@ import java.util.Set;
 /**
  * Driver standings of a past season. The newest past season opens first;
  * the season buttons under the header switch seasons without leaving the screen.
+ *
+ * The reference data (team colours, drivers that have a page) and the table are asked at the same
+ * time; the list is built when both have answered (see Load).
  */
 public class pastSeasonDriversStandingsActivity extends AppCompatActivity {
 
@@ -307,13 +310,53 @@ public class pastSeasonDriversStandingsActivity extends AppCompatActivity {
             showLoading();
         }
 
-        loadReferenceData(() -> {
+        // the reference data and the table are asked at once, not one after the other
+        final Load load = new Load(season, token);
+
+        loadReferenceData(load::oneDone);
+        requestStandings(season, token, load);
+    }
+
+    /**
+     * What one load of the screen waits for: the reference data and the table of the season. The
+     * list is built when both have answered, because the rows use the team colours and the
+     * list of drivers that have a page.
+     */
+    private final class Load {
+        final int season;
+        final int token;
+        int pending = 2;
+
+        /** The table of the season; null when it could not be loaded. */
+        standingsRepository.Table table;
+
+        Load(int season, int token) {
+            this.season = season;
+            this.token = token;
+        }
+
+        void oneDone() {
+            if (--pending > 0) {
+                return;
+            }
+
             if (isUnavailable() || token != requestToken) {
                 return;
             }
 
-            requestStandings(season, token);
-        });
+            if (table == null) {
+                Log.e(TAG, "Standings are not available");
+                showLoadError();
+                return;
+            }
+
+            try {
+                showStandings(parseStandings(table.json, season));
+            } catch (JSONException error) {
+                Log.e(TAG, "Unexpected standings response", error);
+                showLoadError();
+            }
+        }
     }
 
     /** Team colours and the list of drivers that have a profile page; read once per screen. */
@@ -366,25 +409,15 @@ public class pastSeasonDriversStandingsActivity extends AppCompatActivity {
         });
     }
 
-    private void requestStandings(int season, int token) {
+    private void requestStandings(int season, int token, Load load) {
         standingsRepository.load(standingsRepository.Kind.DRIVERS, String.valueOf(season), null,
                 table -> {
                     if (isUnavailable() || token != requestToken) {
                         return;
                     }
 
-                    if (table == null) {
-                        Log.e(TAG, "Standings are not available");
-                        showLoadError();
-                        return;
-                    }
-
-                    try {
-                        showStandings(parseStandings(table.json, season));
-                    } catch (JSONException error) {
-                        Log.e(TAG, "Unexpected standings response", error);
-                        showLoadError();
-                    }
+                    load.table = table;
+                    load.oneDone();
                 });
     }
 

@@ -44,6 +44,9 @@ import java.util.Set;
 /**
  * Constructor standings of a past season. The newest past season opens first;
  * the season buttons under the header switch seasons without leaving the screen.
+ *
+ * The team colours, the table and the line-up of the season are asked at the same time; the list
+ * is built when all three have answered (see Load).
  */
 public class pastSeasonTeamsStandingsActivity extends AppCompatActivity {
 
@@ -314,13 +317,58 @@ public class pastSeasonTeamsStandingsActivity extends AppCompatActivity {
             showLoading();
         }
 
-        loadReferenceData(() -> {
+        // the team colours, the table and the line-up are asked at once, not one after another
+        final Load load = new Load(season, token);
+
+        loadReferenceData(load::oneDone);
+        requestTeamStandings(season, token, load);
+        requestLineUp(season, token, load);
+    }
+
+    /**
+     * What one load of the screen waits for: the team colours, the table of the season and the
+     * line-up of the season. The list is built when the last of them has answered.
+     */
+    private final class Load {
+        final int season;
+        final int token;
+        int pending = 3;
+
+        /** The constructor entries of the table; null when the table could not be read. */
+        List<JSONObject> standings;
+        boolean standingsFailed = false;
+
+        /** The line-up of the season; null when there is none. */
+        DataSnapshot lineUp;
+
+        Load(int season, int token) {
+            this.season = season;
+            this.token = token;
+        }
+
+        void oneDone() {
+            if (--pending > 0) {
+                return;
+            }
+
             if (isUnavailable() || token != requestToken) {
                 return;
             }
 
-            requestTeamStandings(season, token);
-        });
+            if (standingsFailed || standings == null) {
+                showLoadError();
+                return;
+            }
+
+            if (standings.isEmpty()) {
+                showTeams(new ArrayList<>());
+            } else if (lineUp != null) {
+                showTeams(buildTeams(season, standings, lineUp, null));
+            } else {
+                // no line-up of the season: the drivers are taken from the drivers' table
+                requestDriversFromStandings(season, token, standings);
+            }
+        }
     }
 
     private void loadReferenceData(Runnable done) {
@@ -356,7 +404,7 @@ public class pastSeasonTeamsStandingsActivity extends AppCompatActivity {
         });
     }
 
-    private void requestTeamStandings(int season, int token) {
+    private void requestTeamStandings(int season, int token, Load load) {
         standingsRepository.load(standingsRepository.Kind.CONSTRUCTORS, String.valueOf(season), null,
                 table -> {
                     if (isUnavailable() || token != requestToken) {
@@ -365,22 +413,32 @@ public class pastSeasonTeamsStandingsActivity extends AppCompatActivity {
 
                     if (table == null) {
                         Log.e(TAG, "Standings are not available");
-                        showLoadError();
+                        load.standingsFailed = true;
+                    } else {
+                        try {
+                            load.standings = parseTeamStandings(table.json);
+                        } catch (JSONException error) {
+                            Log.e(TAG, "Unexpected standings response", error);
+                            load.standingsFailed = true;
+                        }
+                    }
+
+                    load.oneDone();
+                });
+    }
+
+    private void requestLineUp(int season, int token, Load load) {
+        rootRef.child("driverLineUp").child("season").child(String.valueOf(season)).get()
+                .addOnCompleteListener(task -> {
+                    if (isUnavailable() || token != requestToken) {
                         return;
                     }
 
-                    try {
-                        List<JSONObject> standings = parseTeamStandings(table.json);
-
-                        if (standings.isEmpty()) {
-                            showTeams(new ArrayList<>());
-                        } else {
-                            loadLineUp(season, token, standings);
-                        }
-                    } catch (JSONException error) {
-                        Log.e(TAG, "Unexpected standings response", error);
-                        showLoadError();
+                    if (task.isSuccessful() && task.getResult().exists()) {
+                        load.lineUp = task.getResult();
                     }
+
+                    load.oneDone();
                 });
     }
 
@@ -406,21 +464,6 @@ public class pastSeasonTeamsStandingsActivity extends AppCompatActivity {
         }
 
         return result;
-    }
-
-    private void loadLineUp(int season, int token, List<JSONObject> standings) {
-        rootRef.child("driverLineUp").child("season").child(String.valueOf(season)).get()
-                .addOnCompleteListener(task -> {
-                    if (isUnavailable() || token != requestToken) {
-                        return;
-                    }
-
-                    if (task.isSuccessful() && task.getResult().exists()) {
-                        showTeams(buildTeams(season, standings, task.getResult(), null));
-                    } else {
-                        requestDriversFromStandings(season, token, standings);
-                    }
-                });
     }
 
     private void requestDriversFromStandings(int season, int token, List<JSONObject> standings) {
