@@ -7,31 +7,46 @@ import org.json.JSONException;
 import org.json.JSONObject;
 
 /**
- * The races of a season (seasonRacesFirebase) cut to one driver or one team, in the shape of the
- * Jolpica answer of /{season}/drivers/{id}/results and /{season}/constructors/{id}/results:
- * MRData.RaceTable.Races[] with "round", "raceName" and the "Results" rows of that driver or team.
+ * The races of a season (seasonRacesFirebase) or its sprints (seasonSprintsFirebase) cut to one
+ * driver or one team, in the shape of the Jolpica answer of /{season}/drivers/{id}/results and
+ * /{season}/constructors/{id}/results (or .../sprint): MRData.RaceTable.Races[] with "round",
+ * "raceName" and the rows of that driver or team under "Results" (races) or "SprintResults"
+ * (sprints).
  *
  * The answer is null when the id is empty or no round has a row of it: the caller then asks
  * Jolpica, so a different way of writing an id never turns into an empty comparison.
  */
 final class seasonRacesCut {
 
+    private static final String RACE_ROWS = "Results";
+    private static final String SPRINT_ROWS = seasonSprintsFirebase.ROWS;
+
     private seasonRacesCut() {
     }
 
     @Nullable
     static JSONObject driver(@Nullable JSONArray races, int year, @Nullable String driverId) {
-        return cut(races, year, false, driverId);
+        return cut(races, year, false, driverId, RACE_ROWS);
     }
 
     @Nullable
     static JSONObject team(@Nullable JSONArray races, int year, @Nullable String constructorId) {
-        return cut(races, year, true, constructorId);
+        return cut(races, year, true, constructorId, RACE_ROWS);
+    }
+
+    @Nullable
+    static JSONObject driverSprint(@Nullable JSONArray sprints, int year, @Nullable String driverId) {
+        return cut(sprints, year, false, driverId, SPRINT_ROWS);
+    }
+
+    @Nullable
+    static JSONObject teamSprint(@Nullable JSONArray sprints, int year, @Nullable String constructorId) {
+        return cut(sprints, year, true, constructorId, SPRINT_ROWS);
     }
 
     @Nullable
     private static JSONObject cut(@Nullable JSONArray races, int year, boolean team,
-                                  @Nullable String wanted) {
+                                  @Nullable String wanted, String rowsKey) {
         if (races == null || wanted == null || wanted.isEmpty()) {
             return null;
         }
@@ -41,7 +56,7 @@ final class seasonRacesCut {
 
             for (int i = 0; i < races.length(); i++) {
                 JSONObject race = races.optJSONObject(i);
-                JSONArray rows = race == null ? null : race.optJSONArray("Results");
+                JSONArray rows = race == null ? null : race.optJSONArray(rowsKey);
 
                 if (rows == null) {
                     continue;
@@ -64,7 +79,7 @@ final class seasonRacesCut {
                 JSONObject one = new JSONObject();
                 one.put("round", race.optString("round"));
                 one.put("raceName", race.optString("raceName"));
-                one.put("Results", mine);
+                one.put(rowsKey, mine);
                 out.put(one);
             }
 

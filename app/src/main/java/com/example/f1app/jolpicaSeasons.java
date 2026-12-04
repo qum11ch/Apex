@@ -32,10 +32,11 @@ import java.util.PriorityQueue;
  * directly: standingsRepository answers them from our own protocols (RTDB) and goes to Jolpica only
  * when the protocols are not complete. Only a COMPLETE table is remembered for the session.
  *
- * The race results of one driver or one team (driverResults, constructorResults) follow the table:
- * when the table of the season was COMPLETE, the races come from our own protocols too (the season
- * read once, see seasonRacesFirebase, cut by seasonRacesCut); in any other case, or when our database
- * has nothing of this driver or team, they are asked from Jolpica as before.
+ * The race results and the sprints of one driver or one team (driverResults, constructorResults,
+ * driverSprint, constructorSprint) follow the table: when the table of the season was COMPLETE,
+ * the rows come from our own protocols too (the season read once, see seasonRacesFirebase and
+ * seasonSprintsFirebase, cut by seasonRacesCut); in any other case, or when our database has
+ * nothing of this driver or team, they are asked from Jolpica as before.
  *
  * There were no sprints before the season 2021: for the earlier seasons the sprint answer is an
  * empty list at once, no request goes to Jolpica (the hourly limit is not wasted).
@@ -50,6 +51,11 @@ final class jolpicaSeasons {
     private interface Cutter {
         /** The answer for one driver or team from the races of the season, or null. */
         JSONObject cut(JSONArray races);
+    }
+
+    /** Where the races of a whole season are read from: the races or the sprints of our database. */
+    private interface Source {
+        void load(String season, seasonRacesFirebase.Callback callback);
     }
 
     private static final class Job {
@@ -268,20 +274,21 @@ final class jolpicaSeasons {
     }
 
     /**
-     * The races of one season from our own protocols, cut by the given rule. Only when the table of
-     * the season was COMPLETE (it is then in MEMORY: a partial table is not remembered), so the
-     * protocols are known to be whole. Otherwise, or when nothing of this driver or team is found
-     * there, the Jolpica request runs. The source is written to the log.
+     * The races (or the sprints) of one season from our own protocols, cut by the given rule. Only
+     * when the table of the season was COMPLETE (it is then in MEMORY: a partial table is not
+     * remembered), so the protocols are known to be whole. Otherwise, or when nothing of this driver
+     * or team is found there, the Jolpica request runs. The source is written to the log.
      */
-    private static void fromOurDatabase(int year, standingsRepository.Kind kind, Cutter cutter,
-                                        Callback callback, Runnable jolpica) {
+    private static void fromOurDatabase(int year, standingsRepository.Kind kind, String what,
+                                        Source source, Cutter cutter, Callback callback,
+                                        Runnable jolpica) {
         if (!MEMORY.containsKey("standings/" + kind + "/" + year)) {
-            Log.i(TAG, "Results " + year + " " + kind + ": the table is not complete, Jolpica");
+            Log.i(TAG, what + " " + year + " " + kind + ": the table is not complete, Jolpica");
             jolpica.run();
             return;
         }
 
-        seasonRacesFirebase.load(String.valueOf(year), races -> {
+        source.load(String.valueOf(year), races -> {
             JSONObject answer = null;
 
             if (races != null) {
@@ -293,10 +300,10 @@ final class jolpicaSeasons {
             }
 
             if (answer != null) {
-                Log.i(TAG, "Results " + year + " " + kind + ": from our database");
+                Log.i(TAG, what + " " + year + " " + kind + ": from our database");
                 callback.onResult(answer);
             } else {
-                Log.i(TAG, "Results " + year + " " + kind
+                Log.i(TAG, what + " " + year + " " + kind
                         + ": nothing in our database, Jolpica");
                 jolpica.run();
             }
@@ -304,7 +311,8 @@ final class jolpicaSeasons {
     }
 
     static void driverResults(int year, String driverId, Callback callback) {
-        fromOurDatabase(year, standingsRepository.Kind.DRIVERS,
+        fromOurDatabase(year, standingsRepository.Kind.DRIVERS, "Results",
+                seasonRacesFirebase::load,
                 races -> seasonRacesCut.driver(races, year, driverId),
                 callback,
                 () -> get("https://api.jolpi.ca/ergast/f1/" + year + "/drivers/" + driverId
@@ -317,7 +325,8 @@ final class jolpicaSeasons {
     }
 
     static void constructorResults(int year, String constructorId, Callback callback) {
-        fromOurDatabase(year, standingsRepository.Kind.CONSTRUCTORS,
+        fromOurDatabase(year, standingsRepository.Kind.CONSTRUCTORS, "Results",
+                seasonRacesFirebase::load,
                 races -> seasonRacesCut.team(races, year, constructorId),
                 callback,
                 () -> get("https://api.jolpi.ca/ergast/f1/" + year + "/constructors/" + constructorId
@@ -355,8 +364,12 @@ final class jolpicaSeasons {
             return;
         }
 
-        get("https://api.jolpi.ca/ergast/f1/" + year + "/drivers/" + driverId
-                + "/sprint/?format=json&limit=100", 1, callback);
+        fromOurDatabase(year, standingsRepository.Kind.DRIVERS, "Sprints",
+                seasonSprintsFirebase::load,
+                sprints -> seasonRacesCut.driverSprint(sprints, year, driverId),
+                callback,
+                () -> get("https://api.jolpi.ca/ergast/f1/" + year + "/drivers/" + driverId
+                        + "/sprint/?format=json&limit=100", 1, callback));
     }
 
     static void constructorSprint(int year, String constructorId, Callback callback) {
@@ -365,8 +378,12 @@ final class jolpicaSeasons {
             return;
         }
 
-        get("https://api.jolpi.ca/ergast/f1/" + year + "/constructors/" + constructorId
-                + "/sprint/?format=json&limit=100", 1, callback);
+        fromOurDatabase(year, standingsRepository.Kind.CONSTRUCTORS, "Sprints",
+                seasonSprintsFirebase::load,
+                sprints -> seasonRacesCut.teamSprint(sprints, year, constructorId),
+                callback,
+                () -> get("https://api.jolpi.ca/ergast/f1/" + year + "/constructors/" + constructorId
+                        + "/sprint/?format=json&limit=100", 1, callback));
     }
 
     static void driverCircuits(String driverId, Callback callback) {
