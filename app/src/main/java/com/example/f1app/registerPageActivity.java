@@ -45,6 +45,7 @@ import com.google.firebase.database.DatabaseError;
 import com.google.firebase.database.DatabaseReference;
 import com.google.firebase.database.FirebaseDatabase;
 import com.google.firebase.database.MutableData;
+import com.google.firebase.database.ServerValue;
 import com.google.firebase.database.Transaction;
 import com.google.firebase.database.ValueEventListener;
 import com.google.firebase.storage.FirebaseStorage;
@@ -1518,6 +1519,11 @@ public class registerPageActivity extends AppCompatActivity {
         updates.put("/users/" + uid, profile);
         updates.put("/loginIndex/" + login.toLowerCase(Locale.ROOT), uid);
 
+        Map<String, Object> terms = new HashMap<>();
+        terms.put("version", termsGate.TERMS_VERSION);
+        terms.put("acceptedAt", ServerValue.TIMESTAMP);
+        updates.put("termsAcceptance/" + uid, terms);
+
         FirebaseDatabase.getInstance()
                 .getReference()
                 .updateChildren(updates)
@@ -1530,6 +1536,8 @@ public class registerPageActivity extends AppCompatActivity {
                             getString(R.string.reqistration_succ_text),
                             Toast.LENGTH_LONG
                     ).show();
+
+                    termsGate.rememberAccepted(getApplicationContext(), uid);
 
                     startActivity_seasonData(
                             this,
