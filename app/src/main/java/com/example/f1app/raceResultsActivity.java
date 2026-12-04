@@ -39,6 +39,7 @@ public class raceResultsActivity extends AppCompatActivity {
 
     private ViewPager2 myViewPager2;
     private viewPagerAdapter adapter ;
+    private boolean sprintTabAdded = false;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -96,6 +97,9 @@ public class raceResultsActivity extends AppCompatActivity {
                 WindowCompat.getInsetsController(getWindow(), getWindow().getDecorView());
         windowInsetsController.setAppearanceLightStatusBars(false);
 
+        // the race and the qualifying are shown at once: they do not depend on the sprint
+        showTabs(resultsBundle);
+
         DatabaseReference rootRef = FirebaseDatabase.getInstance().getReference();
 
         if (year < 2024){
@@ -115,7 +119,9 @@ public class raceResultsActivity extends AppCompatActivity {
                             Log.w(TAG, "Unexpected sprint answer", e);
                         }
 
-                        showTabs(resultsBundle, sprint);
+                        if (sprint) {
+                            addSprintTab(resultsBundle);
+                        }
                     }, error -> {
                         String message = error.getMessage();
 
@@ -127,8 +133,7 @@ public class raceResultsActivity extends AppCompatActivity {
                             Toast.makeText(raceResultsActivity.this, message, Toast.LENGTH_SHORT).show();
                         }
 
-                        // the sprint is only a guess now: the race and the qualifying are still shown
-                        showTabs(resultsBundle, false);
+                        // the sprint is only a guess: the race and the qualifying are already shown
                     });
             queue.add(jsonObjectRequest2);
         }else{
@@ -138,20 +143,21 @@ public class raceResultsActivity extends AppCompatActivity {
                     String sprintRaceDate = snapshot.child("Sprint").child("sprintRaceDate").getValue(String.class);
                     boolean sprint = sprintRaceDate != null && !"N/A".equals(sprintRaceDate);
 
-                    showTabs(resultsBundle, sprint);
+                    if (sprint) {
+                        addSprintTab(resultsBundle);
+                    }
                 }
 
                 @Override
                 public void onCancelled(@NonNull DatabaseError error) {
                     Log.e(TAG, "Schedule of the race was not read: " + error.getMessage());
-                    showTabs(resultsBundle, false);
                 }
             });
         }
     }
 
-    /** The tabs of the screen: race and qualifying, and the sprint when the weekend had one. */
-    private void showTabs(Bundle bundle, boolean withSprint) {
+    /** The tabs of the screen: the race and the qualifying; the sprint comes later, when it is known. */
+    private void showTabs(Bundle bundle) {
         if (isFinishing() || isDestroyed()) {
             return;
         }
@@ -166,12 +172,6 @@ public class raceResultsActivity extends AppCompatActivity {
         raceResultsQualiFragment qualiFragment = new raceResultsQualiFragment();
         qualiFragment.setArguments(bundle);
         adapter.addFragment(qualiFragment);
-
-        if (withSprint) {
-            raceResultsSprintFragment sprintFragment = new raceResultsSprintFragment();
-            sprintFragment.setArguments(bundle);
-            adapter.addFragment(sprintFragment);
-        }
 
         myViewPager2.setAdapter(adapter);
 
@@ -194,6 +194,20 @@ public class raceResultsActivity extends AppCompatActivity {
                     break;
             }
         }).attach();
+    }
+
+    /** The weekend had a sprint: its tab is put at the end, once. */
+    private void addSprintTab(Bundle bundle) {
+        if (isFinishing() || isDestroyed() || adapter == null || sprintTabAdded) {
+            return;
+        }
+
+        sprintTabAdded = true;
+
+        raceResultsSprintFragment sprintFragment = new raceResultsSprintFragment();
+        sprintFragment.setArguments(bundle);
+        adapter.addFragment(sprintFragment);
+        adapter.notifyItemInserted(adapter.getItemCount() - 1);
     }
 
     private void setupRaceResultsInsets() {
