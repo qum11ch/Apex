@@ -172,21 +172,32 @@ public class concludedRaceScheduleFragment extends Fragment {
             currentDate = LocalDate.now();
             FirebaseUser user = FirebaseAuth.getInstance().getCurrentUser();
 
-            if (user!=null){
+            if (user != null) {
                 isSavedRace(fullRaceName_key, saveRaceButton, getContext());
-                saveRaceButton.setOnClickListener(view2 -> {
-                    if(saveRaceButton.isChecked()){
-                        saveRace(currentDate,
-                                fullRaceName_key,
-                                mRaceName,
-                                mYear,
-                                saveRaceButton,
-                                getContext());
-                    }else{
-                        deleteRace(fullRaceName_key, saveRaceButton, getContext());
-                    }
-                });
+            } else {
+                saveRaceButton.setChecked(false);
             }
+
+            saveRaceButton.setOnClickListener(view2 -> {
+                FirebaseUser current = FirebaseAuth.getInstance().getCurrentUser();
+
+                if (current == null) {
+                    saveRaceButton.setChecked(false);
+                    showMessage(requireContext(), getString(R.string.race_save_error_login_text));
+                    return;
+                }
+
+                if (saveRaceButton.isChecked()) {
+                    saveRace(currentDate,
+                            fullRaceName_key,
+                            mRaceName,
+                            mYear,
+                            saveRaceButton,
+                            getContext());
+                } else {
+                    deleteRace(fullRaceName_key, saveRaceButton, getContext());
+                }
+            });
 
             infoRaceName.setText(pastRaceName);
 

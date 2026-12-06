@@ -5,6 +5,7 @@ import static com.example.f1app.MainActivity.getStringByName;
 import static com.example.f1app.concludedRaceScheduleFragment.deleteRace;
 import static com.example.f1app.concludedRaceScheduleFragment.isSavedRace;
 import static com.example.f1app.concludedRaceScheduleFragment.saveRace;
+import static com.example.f1app.teamPageActivity.showMessage;
 
 import android.annotation.SuppressLint;
 import android.os.Bundle;
@@ -167,21 +168,32 @@ public class futureRaceScheduleFragment extends Fragment {
 
             FirebaseUser user = FirebaseAuth.getInstance().getCurrentUser();
 
-            if (user!=null){
+            if (user != null) {
                 isSavedRace(fullRaceName_key, saveRaceButton, getContext());
-                saveRaceButton.setOnClickListener(view2 -> {
-                    if(saveRaceButton.isChecked()){
-                        saveRace(currentDate,
-                                fullRaceName_key,
-                                mRaceName,
-                                mYear,
-                                saveRaceButton,
-                                getContext());
-                    }else{
-                        deleteRace(fullRaceName_key, saveRaceButton, getContext());
-                    }
-                });
+            } else {
+                saveRaceButton.setChecked(false);
             }
+
+            saveRaceButton.setOnClickListener(view2 -> {
+                FirebaseUser current = FirebaseAuth.getInstance().getCurrentUser();
+
+                if (current == null) {
+                    saveRaceButton.setChecked(false);
+                    showMessage(requireContext(), getString(R.string.race_save_error_login_text));
+                    return;
+                }
+
+                if (saveRaceButton.isChecked()) {
+                    saveRace(currentDate,
+                            fullRaceName_key,
+                            mRaceName,
+                            mYear,
+                            saveRaceButton,
+                            getContext());
+                } else {
+                    deleteRace(fullRaceName_key, saveRaceButton, getContext());
+                }
+            });
 
             if(monthStartFull.equals(monthEndFull)){
                 month.setText(monthStartFull);
