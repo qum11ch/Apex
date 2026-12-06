@@ -304,7 +304,7 @@ final class raceSessionFirebase {
         row.grid = seasonResultsRepository.integer(map.get("grid"));
         row.laps = seasonResultsRepository.integer(map.get("laps"));
         row.fastestLapRank = seasonResultsRepository.integer(map.get("fastestLapRank"));
-        row.fastestLap = seasonResultsRepository.number(map.get("fastestLapTime"));
+        row.fastestLap = lapSeconds(map.get("fastestLapTime"));
         row.points = seasonResultsRepository.number(map.get("points"));
         rows.add(row);
     }
@@ -342,6 +342,32 @@ final class raceSessionFirebase {
             return new Loaded(array, !gaps);
         } catch (JSONException error) {
             return null;
+        }
+    }
+
+    /** "1:28.532" or 88.532 or "88.532" -> seconds; 0 when unreadable. */
+    static double lapSeconds(Object value) {
+        if (value instanceof Number) {
+            double number = ((Number) value).doubleValue();
+            return Double.isFinite(number) && number > 0 ? number : 0;
+        }
+
+        if (value == null) {
+            return 0;
+        }
+
+        String text = String.valueOf(value).trim();
+        int colon = text.indexOf(':');
+
+        try {
+            double seconds = colon < 0
+                    ? Double.parseDouble(text)
+                    : Double.parseDouble(text.substring(0, colon)) * 60
+                    + Double.parseDouble(text.substring(colon + 1));
+
+            return Double.isFinite(seconds) && seconds > 0 ? seconds : 0;
+        } catch (NumberFormatException error) {
+            return 0;
         }
     }
 
