@@ -23,6 +23,10 @@ import androidx.recyclerview.widget.RecyclerView;
 
 import com.bumptech.glide.load.engine.DiskCacheStrategy;
 import com.bumptech.glide.load.resource.drawable.DrawableTransitionOptions;
+import com.google.firebase.database.DataSnapshot;
+import com.google.firebase.database.DatabaseError;
+import com.google.firebase.database.FirebaseDatabase;
+import com.google.firebase.database.ValueEventListener;
 
 import org.json.JSONArray;
 import org.json.JSONException;
@@ -73,6 +77,8 @@ final class teamCarsSection {
 
     private int pageWidth;
     private int pendingSeasons;
+
+    private DataSnapshot constructorsNode;
 
     teamCarsSection(Fragment host, View root, String teamId, String teamName, String currentSeason) {
         this.host = host;
@@ -370,7 +376,7 @@ final class teamCarsSection {
                 });
     }
 
-    private void loadStanding(int year) {
+    private void loadStandingFromJolpica(int year) {
         jolpicaSeasons.constructorStandings(year, response -> {
             if (!host.isAdded()) {
                 return;
@@ -390,6 +396,82 @@ final class teamCarsSection {
 
             refresh(year);
         });
+    }
+
+    private void loadStanding(int year) {
+        String season = String.valueOf(year);
+
+        if (!seasonResultsRepository.supported(season)) {
+            loadStandingFromJolpica(year);
+            return;
+        }
+
+        if (constructorsNode != null) {
+            if (!applyOwnStanding(year, constructorsNode)) loadStandingFromJolpica(year);
+            return;
+        }
+
+        FirebaseDatabase.getInstance().getReference("constructors")
+                .addListenerForSingleValueEvent(new ValueEventListener() {
+                    @Override
+                    public void onDataChange(@NonNull DataSnapshot snapshot) {
+                        if (!host.isAdded()) return;
+                        constructorsNode = snapshot;
+                        if (!applyOwnStanding(year, snapshot)) loadStandingFromJolpica(year);
+                    }
+
+                    @Override
+                    public void onCancelled(@NonNull DatabaseError error) {
+                        if (host.isAdded()) loadStandingFromJolpica(year);
+                    }
+                });
+    }
+
+    private boolean applyOwnStanding(int year, DataSnapshot constructors) {
+        String season = String.valueOf(year);
+        String yearId = yearTeam.get(year);
+        String wanted = teamCarCatalog.normalize(yearId != null ? yearId : teamId);
+
+        List<Object[]> rows = new ArrayList<>(); // key, points, wins
+
+        for (DataSnapshot team : constructors.getChildren()) {
+            double points = number(team.child("seasonPoints").child(season).getValue());
+            if (Double.isNaN(points)) continue;
+            double wins = number(team.child("seasonStats").child(season).child("wins").getValue());
+            rows.add(new Object[]{team.getKey(), points, Double.isNaN(wins) ? 0 : wins});
+        }
+
+        Collections.sort(rows, (a, b) -> {
+            int byPoints = Double.compare((double) b[1], (double) a[1]);
+            return byPoints != 0 ? byPoints : Double.compare((double) b[2], (double) a[2]);
+        });
+
+        for (int i = 0; i < rows.size(); i++) {
+            if (wanted.equals(teamCarCatalog.normalize((String) rows.get(i)[0]))) {
+                standings.put(year, new String[]{
+                        String.valueOf(i + 1),
+                        plain((double) rows.get(i)[1]),
+                        plain((double) rows.get(i)[2])
+                });
+                refresh(year);
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private static double number(Object value) {
+        if (value instanceof Number) return ((Number) value).doubleValue();
+        try {
+            return value == null ? Double.NaN : Double.parseDouble(String.valueOf(value));
+        } catch (NumberFormatException error) {
+            return Double.NaN;
+        }
+    }
+
+    private static String plain(double value) {
+        return value == Math.rint(value) ? String.valueOf((long) value) : String.valueOf(value);
     }
 
     private void readStanding(int year, JSONObject response) throws JSONException {

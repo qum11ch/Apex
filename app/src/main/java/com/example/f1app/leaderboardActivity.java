@@ -64,6 +64,9 @@ public class leaderboardActivity extends AppCompatActivity {
 
         currentSeason = getIntent().getStringExtra("currentSeason");
 
+        if (currentSeason == null || currentSeason.trim().isEmpty()) {
+                        currentSeason = String.valueOf(java.time.LocalDate.now().getYear());}
+
         list = findViewById(R.id.leaderboardList);
         progress = findViewById(R.id.leaderboardProgress);
         errorText = findViewById(R.id.leaderboardError);
@@ -74,14 +77,7 @@ public class leaderboardActivity extends AppCompatActivity {
 
         setupScopeAppearance();
 
-        String season = currentSeason == null ? "" : currentSeason.trim();
-
-        if (season.isEmpty()) {
-            progress.setVisibility(View.GONE);
-            errorText.setText(R.string.lb_season_missing);
-            errorText.setVisibility(View.VISIBLE);
-            return;
-        }
+        String season = currentSeason.trim();
 
         screenController = new leaderboardScreenController(
                 this,

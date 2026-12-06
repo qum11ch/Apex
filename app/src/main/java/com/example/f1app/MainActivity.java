@@ -366,8 +366,18 @@ public class MainActivity extends AppCompatActivity {
 
                     @Override
                     public void openLeaderboard() {
+                        String season = predictionSeason;
+
+                        if (season == null || season.trim().isEmpty()) {
+                            season = currentSeason;
+                        }
+
+                        if (season == null || season.trim().isEmpty()) {
+                            season = String.valueOf(LocalDate.now().getYear());
+                        }
+
                         Intent intent = new Intent(MainActivity.this, leaderboardActivity.class);
-                        intent.putExtra("currentSeason", predictionSeason);
+                        intent.putExtra("currentSeason", season);
                         startActivity(intent);
                     }
 
@@ -409,6 +419,11 @@ public class MainActivity extends AppCompatActivity {
                                     showError("Сезон не найден в Firebase");
                                     return;
                                 }
+
+                                Object rawPredictionSeason = snapshot.child("predictionsseason").getValue();
+                                predictionSeason = rawPredictionSeason == null
+                                        ? null
+                                        : String.valueOf(rawPredictionSeason).trim();
 
                                 Boolean enabled = snapshot.child("enablePredicts").getValue(Boolean.class);
 
