@@ -275,10 +275,7 @@ public class concludedRaceScheduleFragment extends Fragment {
         FirebaseUser user = FirebaseAuth.getInstance().getCurrentUser();
 
         if (user == null) {
-            toggleButton.setOnClickListener(view -> {
-                toggleButton.setChecked(false);
-            });
-
+            toggleButton.setChecked(false);
             showMessage(context, context.getString(R.string.race_save_error_login_text));
             return;
         }
@@ -317,10 +314,7 @@ public class concludedRaceScheduleFragment extends Fragment {
         FirebaseUser user = FirebaseAuth.getInstance().getCurrentUser();
 
         if (user == null) {
-            toggleButton.setOnClickListener(view -> {
-                toggleButton.setChecked(false);
-            });
-
+            toggleButton.setChecked(false);
             showMessage(context, context.getString(R.string.race_save_error_login_text));
             return;
         }
@@ -409,7 +403,6 @@ public class concludedRaceScheduleFragment extends Fragment {
                 datum.add(firstPracticeEvent);
 
                 String sprintDate = snapshot.child("Sprint/sprintRaceDate").getValue(String.class);
-                Log.e("fatal", raceName + " " + raceQuali + " " + sprintDate);
                 if (sprintDate == null || sprintDate.equals("N/A")){
                     String secondPractice = snapshot.child("SecondPractice/secondPracticeDate").getValue(String.class) +
                             " " + snapshot.child("SecondPractice/secondPracticeTime").getValue(String.class);

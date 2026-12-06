@@ -401,7 +401,7 @@ final class teamCarsSection {
     private void loadStanding(int year) {
         String season = String.valueOf(year);
 
-        if (!seasonResultsRepository.supported(season)) {
+        if (!seasonResultsRepository.supported(season) || year != latest) {
             loadStandingFromJolpica(year);
             return;
         }

@@ -15,17 +15,10 @@ import android.widget.TextView;
 
 import androidx.activity.EdgeToEdge;
 import androidx.appcompat.app.AppCompatActivity;
-import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowCompat;
-import androidx.core.view.WindowInsetsCompat;
 import androidx.core.view.WindowInsetsControllerCompat;
 import androidx.recyclerview.widget.RecyclerView;
-
-import com.google.firebase.auth.FirebaseAuth;
-
-import java.util.ArrayList;
-import java.util.List;
 
 public class leaderboardActivity extends AppCompatActivity {
 
@@ -40,9 +33,6 @@ public class leaderboardActivity extends AppCompatActivity {
     private TextView errorText;
     private Button seasonButton;
     private Button globalButton;
-
-    private final leaderboardAdapter adapter = new leaderboardAdapter();
-    private final leaderboardLoader loader = new leaderboardLoader();
 
     private leaderboardScreenController screenController;
 
@@ -102,110 +92,6 @@ public class leaderboardActivity extends AppCompatActivity {
             screenController.destroy();
         }
         super.onDestroy();
-    }
-
-    private void setupLeaderboardInsets() {
-        View root = findViewById(R.id.leaderboardRoot);
-        View header = findViewById(R.id.header);
-        View scrollContent = findViewById(R.id.scrollContent);
-
-        final int rootLeft = root.getPaddingLeft();
-        final int rootTop = root.getPaddingTop();
-        final int rootRight = root.getPaddingRight();
-        final int rootBottom = root.getPaddingBottom();
-
-        final int headerLeft = header.getPaddingLeft();
-        final int headerTop = header.getPaddingTop();
-        final int headerRight = header.getPaddingRight();
-        final int headerBottom = header.getPaddingBottom();
-
-        final int contentLeft = scrollContent.getPaddingLeft();
-        final int contentTop = scrollContent.getPaddingTop();
-        final int contentRight = scrollContent.getPaddingRight();
-        final int contentBottom = scrollContent.getPaddingBottom();
-
-        ViewCompat.setOnApplyWindowInsetsListener(root, (view, insets) -> {
-            Insets safe = insets.getInsets(
-                    WindowInsetsCompat.Type.systemBars()
-                            | WindowInsetsCompat.Type.displayCutout()
-            );
-
-            view.setPadding(
-                    rootLeft + safe.left,
-                    rootTop,
-                    rootRight + safe.right,
-                    rootBottom
-            );
-
-            header.setPadding(
-                    headerLeft,
-                    headerTop + safe.top,
-                    headerRight,
-                    headerBottom
-            );
-
-            scrollContent.setPadding(
-                    contentLeft,
-                    contentTop,
-                    contentRight,
-                    contentBottom + safe.bottom
-            );
-
-            return WindowInsetsCompat.CONSUMED;
-        });
-
-        ViewCompat.requestApplyInsets(root);
-    }
-
-    private void setScope(String scope) {
-        currentScope = scope;
-
-        styleScopeButton(seasonButton, SCOPE_SEASON.equals(scope));
-        styleScopeButton(globalButton, SCOPE_GLOBAL.equals(scope));
-
-        load();
-    }
-
-    private void load() {
-        progress.setVisibility(View.VISIBLE);
-        errorText.setVisibility(View.GONE);
-        adapter.submit(new ArrayList<>());
-
-        String season = currentSeason != null ? currentSeason : String.valueOf(java.time.LocalDate.now().getYear());
-        String scope = SCOPE_SEASON.equals(currentScope) ? season : SCOPE_GLOBAL;
-
-        String uid = FirebaseAuth.getInstance().getUid();
-
-        loader.load(scope, uid, new leaderboardLoader.Callback() {
-            @Override
-            public void onLoaded(List<leaderboardEntry> top, leaderboardEntry me) {
-                if (isFinishing() || isDestroyed()) return;
-
-                progress.setVisibility(View.GONE);
-
-                List<leaderboardEntry> visible = new ArrayList<>(top);
-
-                if (me != null && !me.isMe) {
-                    visible.add(me);
-                }
-
-                adapter.submit(visible);
-
-                if (visible.isEmpty()) {
-                    errorText.setText(R.string.leaderboard_empty);
-                    errorText.setVisibility(View.VISIBLE);
-                }
-            }
-
-            @Override
-            public void onError() {
-                if (isFinishing() || isDestroyed()) return;
-
-                progress.setVisibility(View.GONE);
-                errorText.setText(R.string.leaderboard_error);
-                errorText.setVisibility(View.VISIBLE);
-            }
-        });
     }
 
     private int dp(float value) {
