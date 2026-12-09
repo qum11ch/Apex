@@ -1541,4 +1541,7 @@
     <string name="leaderboard_split_1">Сплит 1</string>
     <string name="leaderboard_split_2">Сплит 2</string>
     <string name="leaderboard_split_empty">В этом сплите пока нет результатов. Здесь считаются только прогнозы на гоночные уик-энды.</string>
+
+    <string name="awards_split_note_1">Медали топ-3 первой половины сезона, до летнего перерыва Формулы-1. Учитываются только прогнозы на гоночные уик-энды.</string>
+    <string name="awards_split_note_2">Медали топ-3 второй половины сезона, после летнего перерыва Формулы-1. Очки считаются с нуля, учитываются только прогнозы на гоночные уик-энды.</string>
 </resources>

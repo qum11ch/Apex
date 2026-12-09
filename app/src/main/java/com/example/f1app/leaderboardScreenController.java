@@ -317,10 +317,7 @@ public final class leaderboardScreenController {
 
         personalTitle.setText(activity.getString(
                 R.string.lb_personal_title,
-                "global".equals(scope)
-                        ? activity.getString(R.string.leaderboard_global)
-                        : activity.getString(R.string.leaderboard_season)
-                        + " " + season
+                scopeTitle()
         ));
 
         me = null;

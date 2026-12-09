@@ -537,6 +537,12 @@ public final class awardsCollectionActivity extends AppCompatActivity {
                             if (group >= 0 && group != lastGroup) {
                                 lastGroup = group;
                                 adapter.rows.add(new Row(groupTitle(group)));
+                                int part = group % 10;
+                                if (part == 1 || part == 2) {
+                                    adapter.rows.add(new Row(getString(
+                                            part == 1 ? R.string.awards_split_note_1
+                                                    : R.string.awards_split_note_2), true));
+                                }
                             }
                         }
 
@@ -642,22 +648,19 @@ public final class awardsCollectionActivity extends AppCompatActivity {
     }
 
     private static final class Row {
-
         final awardCatalogue.Entry entry;
         final int label;
-        /** Ready sub-heading text; null for a card or a category heading. */
         final String text;
+        final boolean note;
 
         Row(awardCatalogue.Entry e, int label) {
-            entry = e;
-            this.label = label;
-            text = null;
+            entry = e; this.label = label; text = null; note = false;
         }
-
         Row(String text) {
-            entry = null;
-            label = 0;
-            this.text = text;
+            entry = null; label = 0; this.text = text; note = false;
+        }
+        Row(String text, boolean note) {
+            entry = null; label = 0; this.text = text; this.note = note;
         }
     }
 
@@ -692,7 +695,7 @@ public final class awardsCollectionActivity extends AppCompatActivity {
         public int getItemViewType(int position) {
             Row row = rows.get(position);
 
-            return row.entry != null ? 1 : row.text != null ? 2 : 0;
+            return row.entry != null ? 1 : row.text != null ? (row.note ? 3 : 2) : 0;
         }
 
         @Override
@@ -732,6 +735,14 @@ public final class awardsCollectionActivity extends AppCompatActivity {
                 );
 
                 return new Holder(sub);
+            }
+
+            if (type == 3) {
+                TextView note = label(12, false);
+                note.setTextColor(color(R.color.grey));
+                note.setPadding(dp(4), 0, dp(4), dp(8));
+                note.setLayoutParams(new RecyclerView.LayoutParams(-1, -2));
+                return new Holder(note);
             }
 
             CardView root = new CardView(awardsCollectionActivity.this);

@@ -1558,4 +1558,7 @@
     <string name="leaderboard_split_1">Split 1</string>
     <string name="leaderboard_split_2">Split 2</string>
     <string name="leaderboard_split_empty">No results in this split yet. Only race weekend predictions count here.</string>
+
+    <string name="awards_split_note_1">Medals for the top 3 of the first half of the season, before the F1 summer break. Only race weekend predictions count.</string>
+    <string name="awards_split_note_2">Medals for the top 3 of the second half of the season, after the F1 summer break. Points start from zero; only race weekend predictions count.</string>
 </resources>
