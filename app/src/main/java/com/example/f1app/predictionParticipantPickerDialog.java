@@ -2,23 +2,21 @@ package com.example.f1app;
 
 import android.app.Dialog;
 import android.content.Context;
+import android.content.res.ColorStateList;
 import android.graphics.Color;
-import android.graphics.Typeface;
 import android.graphics.drawable.ColorDrawable;
-import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
 import android.text.Editable;
 import android.text.TextWatcher;
-import android.view.Gravity;
+import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.Window;
 import android.view.WindowManager;
 import android.widget.Button;
 import android.widget.EditText;
+import android.widget.FrameLayout;
 import android.widget.ImageView;
-import android.widget.LinearLayout;
-import android.widget.ScrollView;
 import android.widget.TextView;
 
 import androidx.annotation.NonNull;
@@ -27,7 +25,6 @@ import androidx.recyclerview.widget.RecyclerView;
 import androidx.viewpager2.widget.ViewPager2;
 
 import com.bumptech.glide.Glide;
-import com.google.firebase.storage.FirebaseStorage;
 
 import java.text.Normalizer;
 import java.util.ArrayList;
@@ -35,6 +32,10 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
 
+/**
+ * The answer picker of a prediction. It uses the same layouts as the favorite picker of the
+ * profile (dialog_favorite_picker, item_favorite_picker), so both windows look the same.
+ */
 public final class predictionParticipantPickerDialog extends Dialog {
     public interface OnItemSelected {
         void selected(favoriteItem item);
@@ -50,7 +51,6 @@ public final class predictionParticipantPickerDialog extends Dialog {
     private TextView empty;
     private ParticipantAdapter adapter;
     private ViewPager2.OnPageChangeCallback pageCallback;
-    private ScrollView scroll;
     private boolean selectionDelivered;
 
     public predictionParticipantPickerDialog(Context context, String title, List<favoriteItem> items,
@@ -84,54 +84,26 @@ public final class predictionParticipantPickerDialog extends Dialog {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         requestWindowFeature(Window.FEATURE_NO_TITLE);
+        setContentView(R.layout.dialog_favorite_picker);
 
-        Context context = getContext();
-        scroll = new ScrollView(context);
-        scroll.setFillViewport(false);
-        scroll.setClipToPadding(false);
+        TextView heading = findViewById(R.id.pickerTitle);
+        EditText search = findViewById(R.id.pickerSearch);
+        Button cancel = findViewById(R.id.cancelPicker);
 
-        LinearLayout content = new LinearLayout(context);
-        content.setOrientation(LinearLayout.VERTICAL);
-        content.setPadding(dp(20), dp(20), dp(20), dp(20));
-        content.setBackground(background(R.color.colorPrimary, 20, false));
-        scroll.addView(content);
-        setContentView(scroll);
+        pager = findViewById(R.id.favoritePager);
+        counter = findViewById(R.id.pageIndicator);
+        empty = findViewById(R.id.filterMessage);
 
-        TextView heading = text(18, R.color.text_color_main);
-        heading.setTypeface(null, Typeface.BOLD);
+        findViewById(R.id.toggleFiltersButton).setVisibility(View.GONE);
+        findViewById(R.id.driverFiltersScroll).setVisibility(View.GONE);
+
         heading.setText(team ? R.string.pp_choose_team : R.string.pp_choose_driver);
-        heading.setGravity(Gravity.CENTER);
-        content.addView(heading, params(-1, -2, 0));
-
-        EditText search = new EditText(context);
-        search.setSingleLine(true);
-        search.setTextSize(16);
-        search.setTextColor(color(R.color.text_color_main));
-        search.setHintTextColor(color(R.color.text_color_secondary));
         search.setHint(team ? R.string.pp_search_team : R.string.pp_search_driver);
-        search.setBackground(background(R.color.colorPrimary, 12, true));
-        search.setInputType(android.text.InputType.TYPE_CLASS_TEXT);
-        search.setImeOptions(android.view.inputmethod.EditorInfo.IME_ACTION_DONE);
-        search.setGravity(Gravity.CENTER_VERTICAL);
-        search.setPadding(dp(18), 0, dp(18), 0);
-        content.addView(search, params(-1, dp(68), 12));
-
-        empty = text(14, R.color.text_color_secondary);
         empty.setText(R.string.pp_empty);
-        empty.setGravity(Gravity.CENTER);
         empty.setVisibility(View.GONE);
-        content.addView(empty, params(-1, -2, 8));
-
-        pager = new ViewPager2(context);
-        content.addView(pager, params(-1, dp(360), 8));
 
         adapter = new ParticipantAdapter();
         pager.setAdapter(adapter);
-        pager.setOffscreenPageLimit(1);
-
-        counter = text(13, R.color.text_color_secondary);
-        counter.setGravity(Gravity.CENTER);
-        content.addView(counter, params(-1, -2, 8));
 
         pageCallback = new ViewPager2.OnPageChangeCallback() {
             @Override
@@ -141,17 +113,7 @@ public final class predictionParticipantPickerDialog extends Dialog {
         };
         pager.registerOnPageChangeCallback(pageCallback);
 
-        Button cancel = new androidx.appcompat.widget.AppCompatButton(context);
-        LinearLayout.LayoutParams cancelParams = params(-1, dp(48), 20);
-        cancelParams.setMarginStart(dp(5));
-        cancelParams.setMarginEnd(dp(5));
-        cancel.setText(R.string.pp_cancel);
-        cancel.setAllCaps(false);
-        cancel.setTextSize(15);
-        cancel.setTextColor(color(R.color.text_color_main));
-        cancel.setBackground(background(R.color.colorPrimary, 12, true));
         cancel.setOnClickListener(view -> dismiss());
-        content.addView(cancel, cancelParams);
 
         search.addTextChangedListener(new TextWatcher() {
             @Override
@@ -178,6 +140,7 @@ public final class predictionParticipantPickerDialog extends Dialog {
             window.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
             window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_HIDDEN
                     | WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
+            window.getDecorView().setPadding(0, 0, 0, 0);
         }
     }
 
@@ -242,41 +205,45 @@ public final class predictionParticipantPickerDialog extends Dialog {
         @NonNull
         @Override
         public ParticipantHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
-            LinearLayout card = new LinearLayout(parent.getContext());
-            card.setOrientation(LinearLayout.VERTICAL);
-            card.setGravity(Gravity.CENTER_HORIZONTAL);
-            card.setPadding(dp(12), dp(12), dp(12), dp(12));
-            card.setBackground(background(R.color.account_settings_input_color, 20, false));
-            RecyclerView.LayoutParams cardParams = new RecyclerView.LayoutParams(-1, -1);
-            cardParams.setMargins(dp(8), 0, dp(8), 0);
-            card.setLayoutParams(cardParams);
-            card.setFocusable(true);
-            card.setClickable(true);
+            View view = LayoutInflater.from(parent.getContext())
+                    .inflate(R.layout.item_favorite_picker, parent, false);
 
-            ImageView image = new ImageView(parent.getContext());
-            image.setScaleType(ImageView.ScaleType.FIT_CENTER);
-            image.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
-            card.addView(image, new LinearLayout.LayoutParams(-1, dp(230)));
-
-            TextView name = text(21, R.color.text_color_main);
-            name.setGravity(Gravity.CENTER);
-            name.setTypeface(null, Typeface.BOLD);
-            card.addView(name, params(-1, -2, 12));
-
-            TextView action = text(14, R.color.text_color_secondary);
-            action.setText(R.string.pp_select);
-            action.setGravity(Gravity.CENTER);
-            card.addView(action, params(-1, -2, 5));
-
-            return new ParticipantHolder(card, image, name);
+            return new ParticipantHolder(view);
         }
 
         @Override
         public void onBindViewHolder(@NonNull ParticipantHolder holder, int position) {
             favoriteItem item = visible.get(position);
-            String label = item.team ? item.teamName : item.driverName + " " + item.familyName;
-            holder.name.setText(label.trim());
-            holder.itemView.setContentDescription(label.trim() + ". "
+            Context context = holder.itemView.getContext();
+
+            holder.driverName.setVisibility(View.GONE);
+            holder.familyName.setVisibility(View.GONE);
+            holder.teamName.setVisibility(View.GONE);
+            holder.plus.setVisibility(View.GONE);
+            holder.image.setVisibility(View.VISIBLE);
+            holder.subtitle.setText(R.string.pp_select);
+
+            String label;
+
+            if (item.team) {
+                label = item.teamName;
+
+                holder.imageFrame.setBackgroundTintList(ColorStateList.valueOf(Color.TRANSPARENT));
+                holder.teamName.setVisibility(View.VISIBLE);
+                holder.teamName.setText(item.teamName);
+            } else {
+                label = item.driverName + " " + item.familyName;
+
+                holder.imageFrame.setBackgroundTintList(ColorStateList.valueOf(
+                        ContextCompat.getColor(context, R.color.colorPrimary)
+                ));
+                holder.driverName.setVisibility(View.VISIBLE);
+                holder.familyName.setVisibility(View.VISIBLE);
+                holder.driverName.setText(item.driverName);
+                holder.familyName.setText(item.familyName);
+            }
+
+            holder.itemView.setContentDescription(String.valueOf(label).trim() + ". "
                     + getContext().getString(R.string.pp_select));
             holder.bound = item;
 
@@ -312,48 +279,25 @@ public final class predictionParticipantPickerDialog extends Dialog {
     }
 
     private static final class ParticipantHolder extends RecyclerView.ViewHolder {
+        final FrameLayout imageFrame;
         final ImageView image;
-        final TextView name;
+        final TextView plus;
+        final TextView driverName;
+        final TextView familyName;
+        final TextView teamName;
+        final TextView subtitle;
         favoriteItem bound;
 
-        ParticipantHolder(View view, ImageView image, TextView name) {
+        ParticipantHolder(View view) {
             super(view);
-            this.image = image;
-            this.name = name;
+            imageFrame = view.findViewById(R.id.image_frame);
+            image = view.findViewById(R.id.itemImage);
+            plus = view.findViewById(R.id.itemPlus);
+            driverName = view.findViewById(R.id.itemDriverName);
+            familyName = view.findViewById(R.id.itemFamilyName);
+            teamName = view.findViewById(R.id.itemTeamName);
+            subtitle = view.findViewById(R.id.itemSubtitle);
         }
-    }
-
-    private TextView text(int size, int colorId) {
-        TextView view = new TextView(getContext());
-        view.setTextSize(size);
-        view.setTextColor(color(colorId));
-        return view;
-    }
-
-    private GradientDrawable background(int fill, int radius, boolean stroke) {
-        GradientDrawable drawable = new GradientDrawable();
-        drawable.setColor(color(fill));
-        drawable.setCornerRadius(dp(radius));
-
-        if (stroke) {
-            drawable.setStroke(dp(1), color(R.color.stroke_option_color));
-        }
-
-        return drawable;
-    }
-
-    private LinearLayout.LayoutParams params(int width, int height, int top) {
-        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(width, height);
-        params.topMargin = dp(top);
-        return params;
-    }
-
-    private int color(int resource) {
-        return ContextCompat.getColor(getContext(), resource);
-    }
-
-    private int dp(int value) {
-        return Math.round(value * getContext().getResources().getDisplayMetrics().density);
     }
 
     @Override
