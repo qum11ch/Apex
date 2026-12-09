@@ -34,6 +34,12 @@ public class leaderboardActivity extends AppCompatActivity {
     private Button seasonButton;
     private Button globalButton;
 
+    private static final String SCOPE_S1 = "s1";
+    private static final String SCOPE_S2 = "s2";
+
+    private Button split1Button;
+    private Button split2Button;
+
     private leaderboardScreenController screenController;
 
     @Override
@@ -62,6 +68,8 @@ public class leaderboardActivity extends AppCompatActivity {
         errorText = findViewById(R.id.leaderboardError);
         seasonButton = findViewById(R.id.seasonScopeButton);
         globalButton = findViewById(R.id.globalScopeButton);
+        split1Button = findViewById(R.id.split1ScopeButton);
+        split2Button = findViewById(R.id.split2ScopeButton);
 
         findViewById(R.id.backButton).setOnClickListener(v -> finish());
 
@@ -77,6 +85,14 @@ public class leaderboardActivity extends AppCompatActivity {
                     styleScopeButton(
                             seasonButton,
                             SCOPE_SEASON.equals(selectedScope)
+                    );
+                    styleScopeButton(
+                            split1Button,
+                            SCOPE_S1.equals(selectedScope)
+                    );
+                    styleScopeButton(
+                            split2Button,
+                            SCOPE_S2.equals(selectedScope)
                     );
                     styleScopeButton(
                             globalButton,
@@ -116,8 +132,13 @@ public class leaderboardActivity extends AppCompatActivity {
 
         String season = currentSeason == null ? "" : currentSeason.trim();
 
+        boolean splits = leaderboardScreenController.splitsEnabled(season);
+
+        split1Button.setVisibility(splits ? View.VISIBLE : View.GONE);
+        split2Button.setVisibility(splits ? View.VISIBLE : View.GONE);
+
         seasonButton.setText(
-                season.isEmpty()
+                season.isEmpty() || splits
                         ? getString(R.string.leaderboard_season)
                         : getString(R.string.leaderboard_season) + " " + season
         );

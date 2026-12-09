@@ -1554,4 +1554,8 @@
     <string name="forecast_precip">precip. %s</string>
 
     <string name="prediction_stats_previous_season">Statistics for %1$s (season %2$s has not started yet)</string>
+
+    <string name="leaderboard_split_1">Split 1</string>
+    <string name="leaderboard_split_2">Split 2</string>
+    <string name="leaderboard_split_empty">No results in this split yet. Only race weekend predictions count here.</string>
 </resources>

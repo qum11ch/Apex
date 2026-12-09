@@ -1537,4 +1537,8 @@
     <string name="forecast_precip">осадки %s</string>
 
     <string name="prediction_stats_previous_season">Статистика за %1$s (сезон %2$s ещё не начался)</string>
+
+    <string name="leaderboard_split_1">Сплит 1</string>
+    <string name="leaderboard_split_2">Сплит 2</string>
+    <string name="leaderboard_split_empty">В этом сплите пока нет результатов. Здесь считаются только прогнозы на гоночные уик-энды.</string>
 </resources>

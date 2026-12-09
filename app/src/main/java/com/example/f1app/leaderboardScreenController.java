@@ -96,7 +96,8 @@ public final class leaderboardScreenController {
         near = activity.getPreferences(Context.MODE_PRIVATE)
                 .getBoolean(PREF_NEAR, false);
 
-        if (!"global".equals(scope)) scope = "season";
+        boolean split = ("s1".equals(scope) || "s2".equals(scope)) && splitsEnabled(season);
+        if (!"global".equals(scope) && !split) scope = "season";
 
         list = activity.findViewById(R.id.leaderboardList);
         progress = activity.findViewById(R.id.leaderboardProgress);
@@ -225,6 +226,10 @@ public final class leaderboardScreenController {
                 ViewGroup.LayoutParams.WRAP_CONTENT
         ));
 
+        View split1 = activity.findViewById(R.id.split1ScopeButton);
+        View split2 = activity.findViewById(R.id.split2ScopeButton);
+        if (split1 != null) split1.setOnClickListener(v -> selectScope("s1"));
+        if (split2 != null) split2.setOnClickListener(v -> selectScope("s2"));
 
         activity.findViewById(R.id.seasonScopeButton)
                 .setOnClickListener(v -> selectScope("season"));
@@ -239,6 +244,31 @@ public final class leaderboardScreenController {
 
         setupInsets();
         reload();
+    }
+
+    public static boolean splitsEnabled(String season) {
+        try {
+            return Integer.parseInt(season.trim()) >= 2027;
+        } catch (NumberFormatException | NullPointerException e) {
+            return false;
+        }
+    }
+
+    private boolean isSplit() {
+        return "s1".equals(scope) || "s2".equals(scope);
+    }
+
+    private String scopeTitle() {
+        if ("global".equals(scope)) {
+            return activity.getString(R.string.leaderboard_global);
+        }
+        if ("s1".equals(scope)) {
+            return activity.getString(R.string.leaderboard_split_1) + " " + season;
+        }
+        if ("s2".equals(scope)) {
+            return activity.getString(R.string.leaderboard_split_2) + " " + season;
+        }
+        return activity.getString(R.string.leaderboard_season) + " " + season;
     }
 
     private void selectScope(String value) {
@@ -270,7 +300,9 @@ public final class leaderboardScreenController {
     }
 
     private String databaseScope() {
-        return "global".equals(scope) ? "global" : season;
+        if ("global".equals(scope)) return "global";
+        if (isSplit()) return season + "_" + scope;
+        return season;
     }
 
     public void reload() {
@@ -577,7 +609,7 @@ public final class leaderboardScreenController {
         schedulePersonalVisibility();
 
         if (entries.isEmpty()) {
-            empty.setText(R.string.leaderboard_empty);
+            empty.setText(isSplit() ? R.string.leaderboard_split_empty : R.string.leaderboard_empty);
             empty.setVisibility(View.VISIBLE);
         }
 
