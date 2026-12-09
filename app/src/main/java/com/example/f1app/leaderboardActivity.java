@@ -39,6 +39,7 @@ public class leaderboardActivity extends AppCompatActivity {
 
     private Button split1Button;
     private Button split2Button;
+    private TextView splitHint;
 
     private leaderboardScreenController screenController;
 
@@ -70,8 +71,10 @@ public class leaderboardActivity extends AppCompatActivity {
         globalButton = findViewById(R.id.globalScopeButton);
         split1Button = findViewById(R.id.split1ScopeButton);
         split2Button = findViewById(R.id.split2ScopeButton);
+        splitHint = findViewById(R.id.splitHint);
 
         findViewById(R.id.backButton).setOnClickListener(v -> finish());
+        findViewById(R.id.infoButton).setOnClickListener(v -> showInfo());
 
         setupScopeAppearance();
 
@@ -98,6 +101,7 @@ public class leaderboardActivity extends AppCompatActivity {
                             globalButton,
                             SCOPE_GLOBAL.equals(selectedScope)
                     );
+                    updateSplitHint(selectedScope);
                 }
         );
     }
@@ -108,6 +112,34 @@ public class leaderboardActivity extends AppCompatActivity {
             screenController.destroy();
         }
         super.onDestroy();
+    }
+
+    private void showInfo() {
+        if (getSupportFragmentManager().isStateSaved()
+                || getSupportFragmentManager().findFragmentByTag(leaderboardInfoSheet.TAG) != null) {
+            return;
+        }
+
+        new leaderboardInfoSheet().show(
+                getSupportFragmentManager(),
+                leaderboardInfoSheet.TAG
+        );
+    }
+
+    private void updateSplitHint(String scope) {
+        int text = SCOPE_S1.equals(scope)
+                ? R.string.lb_info_hint_split_1
+                : SCOPE_S2.equals(scope)
+                ? R.string.lb_info_hint_split_2
+                : 0;
+
+        if (text == 0) {
+            splitHint.setVisibility(View.GONE);
+            return;
+        }
+
+        splitHint.setText(text);
+        splitHint.setVisibility(View.VISIBLE);
     }
 
     private int dp(float value) {

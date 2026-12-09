@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="lb_info_button">How leaderboards and splits work</string>
+    <string name="lb_info_title">How leaderboards &amp; splits work</string>
+    <string name="lb_info_season_body">All predictions of the season count: race weekend predictions and long-term predictions for the whole championship (the champion, the constructors title and others). Points are counted from the first to the final race of the season.</string>
+    <string name="lb_info_split1_title">Split 1 (spring — summer)</string>
+    <string name="lb_info_split1_body">Only race weekend predictions of the first half of the championship count: from the season opener to the F1 summer break. Long-term season predictions do not count towards the split. After Split 1, the top 3 players receive their own medals.</string>
+    <string name="lb_info_split2_title">Split 2 (autumn — finale)</string>
+    <string name="lb_info_split2_body">Points are counted from zero, starting with the first round after the F1 summer break, up to the final race of the season. Only race weekend predictions of this half count, without long-term season predictions. After Split 2, the top 3 players receive their own set of medals.</string>
+    <string name="lb_info_global_body">Your total points across all seasons: every prediction you have made since you started playing Apex.</string>
+    <string name="lb_info_hint_split_1">First half of the season — before the F1 summer break</string>
+    <string name="lb_info_hint_split_2">Second half of the season — after the F1 summer break</string>
+</resources>

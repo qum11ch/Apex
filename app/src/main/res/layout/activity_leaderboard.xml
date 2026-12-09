@@ -48,6 +48,17 @@
                     android:paddingEnd="15dp"
                     android:src="@drawable/back_arrow" />
 
+                <ImageButton
+                    android:id="@+id/infoButton"
+                    android:layout_width="48dp"
+                    android:layout_height="48dp"
+                    android:layout_gravity="end|center_vertical"
+                    android:background="?attr/selectableItemBackgroundBorderless"
+                    android:contentDescription="@string/lb_info_button"
+                    android:padding="12dp"
+                    android:scaleType="fitCenter"
+                    android:src="@drawable/ic_info_outline" />
+
             </FrameLayout>
 
             <LinearLayout
@@ -130,6 +141,19 @@
                     android:textSize="13sp" />
 
             </LinearLayout>
+
+            <TextView
+                android:id="@+id/splitHint"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="20dp"
+                android:layout_marginEnd="20dp"
+                android:layout_marginTop="8dp"
+                android:accessibilityLiveRegion="polite"
+                android:gravity="center"
+                android:textColor="@color/grey"
+                android:textSize="12sp"
+                android:visibility="gone" />
 
         </LinearLayout>
 
