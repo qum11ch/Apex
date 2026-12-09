@@ -40,7 +40,6 @@ import com.google.firebase.database.FirebaseDatabase;
 import com.google.firebase.database.ValueEventListener;
 import com.google.firebase.functions.FirebaseFunctions;
 import com.google.firebase.storage.FirebaseStorage;
-import com.google.firebase.storage.StorageReference;
 
 import java.text.SimpleDateFormat;
 import java.time.LocalDate;
@@ -693,14 +692,24 @@ public class predictionFormActivity extends AppCompatActivity {
                     private boolean outdated() {
                         return request != singleCardRequest || isFinishing() || isDestroyed();
                     }
-                    @Override public void onLoaded(predictionSingleCardLoader.Data data) {
+                    @Override
+                    public void onLoaded(predictionSingleCardLoader.Data data) {
                         if (outdated()) return;
                         predictionStatsProgress.setVisibility(View.GONE);
                         predictionSingleCardRenderer.render(predictionStatsCustomContent, data);
+
+                        boolean previous = data.season != null && predictionSeason != null
+                                && !data.season.equals(predictionSeason);
+
+                        predictionStatsTitle.setText(previous
+                                ? getString(R.string.prediction_stats_previous_season, data.season, predictionSeason)
+                                : getString(R.string.prediction_stats_title));
+
                         predictionStatsBody.setVisibility(View.GONE);
                         predictionStatsCustomContent.setVisibility(View.VISIBLE);
                     }
-                    @Override public void onError() {
+                    @Override
+                    public void onError() {
                         if (!outdated()) showStatsError();
                     }
                 });
@@ -1148,25 +1157,14 @@ public class predictionFormActivity extends AppCompatActivity {
 
         favoriteItem item = participantItems.get(option.getId());
 
-        if (item == null || item.imagePath == null) {
-            return;
-        }
+        if (item == null || item.imagePath == null) return;
 
-        String requestedId = option.getId();
-
-        storage.getReference().child(item.imagePath).getDownloadUrl()
-                .addOnSuccessListener(uri -> {
-                    if (isFinishing() || isDestroyed()
-                            || !java.util.Objects.equals(requestedId, selectedOptionId)) {
-                        return;
-                    }
-
-                    Glide.with(this)
-                            .load(uri)
-                            .placeholder(R.drawable.placeholder_driver)
-                            .error(R.drawable.placeholder_driver)
-                            .into(selectedOptionImage);
-                });
+        seasonPhotos.load(
+                selectedOptionImage,
+                item.imagePath,
+                "constructor".equals(optionType)
+                        ? R.drawable.placeholder_car
+                        : R.drawable.placeholder_driver);
     }
 
     private void updateSelectedOption(int index) {
@@ -1738,7 +1736,11 @@ public class predictionFormActivity extends AppCompatActivity {
     }
 
     private void loadStandingsPointsCard() {
-        final int request = ++standingsPointsRequest;
+        loadStandingsPointsCard(predictionSeason, false);
+    }
+
+    private void loadStandingsPointsCard(final String season, final boolean previousSeason) {
+        final int request = standingsPointsRequest;
         final boolean teams = "constructor".equals(optionType);
         if (!teams && !"driver".equals(optionType)) {
             showStatsUnavailable();
@@ -1756,7 +1758,6 @@ public class predictionFormActivity extends AppCompatActivity {
             afterRound = null;
         }
 
-        final String season = predictionSeason;
         final String idA = headToHeadChoiceAId;
         final String nameA = headToHeadChoiceATitle;
         final String idB = headToHeadChoiceBId;
@@ -1764,7 +1765,9 @@ public class predictionFormActivity extends AppCompatActivity {
 
         showTextStatsContent();
         predictionStatsCard.setVisibility(View.VISIBLE);
-        predictionStatsTitle.setText(R.string.sp_title);
+        predictionStatsTitle.setText(previousSeason
+                ? getString(R.string.prediction_stats_previous_season, season, predictionSeason)
+                : getString(R.string.sp_title));
         predictionStatsBody.setText(R.string.prediction_stats_loading);
         predictionStatsProgress.setVisibility(View.VISIBLE);
 
@@ -1862,9 +1865,36 @@ public class predictionFormActivity extends AppCompatActivity {
                                     }
                                 });
                     }
-                    @Override public void onError(String message) {
+                    @Override
+                    public void onError(String message) {
                         if (outdated()) return;
-                        showStatsError();
+
+                        int previous = seasonPhotos.fallbackSeason(season);
+
+                        if (previousSeason || afterRound != null || previous <= 0) {
+                            showStatsError();
+                            return;
+                        }
+
+                        rootRef.child("raceResults").child(season).limitToFirst(1)
+                                .addListenerForSingleValueEvent(new ValueEventListener() {
+                                    @Override
+                                    public void onDataChange(@NonNull DataSnapshot snapshot) {
+                                        if (outdated()) return;
+
+                                        if (snapshot.exists()) {
+                                            showStatsError();
+                                            return;
+                                        }
+
+                                        loadStandingsPointsCard(String.valueOf(previous), true);
+                                    }
+
+                                    @Override
+                                    public void onCancelled(@NonNull DatabaseError error) {
+                                        if (!outdated()) showStatsError();
+                                    }
+                                });
                     }
                 });
     }
@@ -2012,20 +2042,10 @@ public class predictionFormActivity extends AppCompatActivity {
             fileId = option.getId().toLowerCase(Locale.ROOT);
         }
 
-        String fileName = fileId + "_" + predictionSeason + ".png";
-
-        StorageReference imageRef = storage.getReference().child(folder).child(fileName);
-
-        imageRef.getDownloadUrl()
-                .addOnSuccessListener(uri ->
-                        Glide.with(predictionFormActivity.this)
-                                .load(uri)
-                                .placeholder(R.drawable.placeholder_driver)
-                                .error(R.drawable.placeholder_driver)
-                                .into(imageView)
-                )
-                .addOnFailureListener(error ->
-                        imageView.setImageResource(R.drawable.placeholder_driver));
+        seasonPhotos.load(
+                imageView,
+                folder + "/" + fileId + "_" + predictionSeason + ".png",
+                "teams".equals(folder) ? R.drawable.placeholder_car : R.drawable.placeholder_driver);
     }
 
     private void selectHeadToHeadCard(int selectedIndex) {

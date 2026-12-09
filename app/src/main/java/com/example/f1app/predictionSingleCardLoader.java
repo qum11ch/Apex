@@ -130,24 +130,58 @@ public final class predictionSingleCardLoader {
         });
     }
 
-    private void loadInternal(String season, Integer beforeRound, boolean team, String id, String title, Callback callback) {
+    private void loadInternal(String season, Integer beforeRound, boolean team,
+                              String id, String title, Callback callback) {
+        loadInternal(season, beforeRound, team, id, title, callback, true);
+    }
+
+    private void loadInternal(String season, Integer beforeRound, boolean team,
+                              String id, String title, Callback callback, boolean allowPrevious) {
         if (beforeRound != null && beforeRound < 1) {
             callback.onError();
-
             return;
         }
 
         Integer standingsRound = beforeRound == null ? null : beforeRound - 1;
+        final int previous = seasonPhotos.fallbackSeason(season);
+        final boolean canFallBack = allowPrevious && beforeRound == null && previous > 0;
 
         standings.loadSingle(team, season, standingsRound, id, title, new jolpicaPointsLoader.Callback() {
             @Override
             public void onError(String message) {
                 Log.e("SingleCard", "standings failed: " + message);
-                callback.onError();
+
+                if (!canFallBack) {
+                    callback.onError();
+                    return;
+                }
+
+                root.child("raceResults").child(season).limitToFirst(1)
+                        .addListenerForSingleValueEvent(new ValueEventListener() {
+                            @Override
+                            public void onDataChange(DataSnapshot snapshot) {
+                                if (snapshot.exists()) {
+                                    callback.onError();
+                                    return;
+                                }
+
+                                loadInternal(String.valueOf(previous), null, team, id, title, callback, false);
+                            }
+
+                            @Override
+                            public void onCancelled(DatabaseError error) {
+                                callback.onError();
+                            }
+                        });
             }
 
             @Override
             public void onLoaded(jolpicaPointsLoader.Result total) {
+                if (canFallBack && total.round == 0) {
+                    loadInternal(String.valueOf(previous), null, team, id, title, callback, false);
+                    return;
+                }
+
                 Data data = createData(title, season, team, total);
 
                 loadCalendar(season, beforeRound, team, id, title, total, data, callback);

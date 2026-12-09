@@ -1552,4 +1552,6 @@
     <string name="fact_retired_sub">started</string>
     <string name="info_pole_prev">Pole %s</string>
     <string name="forecast_precip">precip. %s</string>
+
+    <string name="prediction_stats_previous_season">Statistics for %1$s (season %2$s has not started yet)</string>
 </resources>

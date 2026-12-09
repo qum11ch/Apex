@@ -1535,4 +1535,6 @@
     <string name="fact_retired_sub">стартовавших</string>
     <string name="info_pole_prev">Поул %s</string>
     <string name="forecast_precip">осадки %s</string>
+
+    <string name="prediction_stats_previous_season">Статистика за %1$s (сезон %2$s ещё не начался)</string>
 </resources>
